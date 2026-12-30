@@ -8,7 +8,7 @@ import (
 
 var (
 	ErrNotFound           = errors.New("not found")
-	ErrAlreadyExist       = errors.New("already exists")
+	ErrAlreadyExists       = errors.New("already exists")
 	ErrInvalidArgument    = errors.New("invalid argument")
 	ErrPermissionDenied   = errors.New("permission denied")
 	ErrFailedPrecondition = errors.New("failed precondition")
@@ -25,7 +25,7 @@ func (e *NotFoundError) Is(t error) bool { return t == ErrNotFound }
 type AlreadyExistsError struct{ Msg string }
 
 func (e *AlreadyExistsError) Error() string   { return e.Msg }
-func (e *AlreadyExistsError) Is(t error) bool { return t == ErrAlreadyExist }
+func (e *AlreadyExistsError) Is(t error) bool { return t == ErrAlreadyExists }
 
 type InvalidArgumentError struct{ Msg string }
 

@@ -10,6 +10,8 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.Align;
 import com.dang.dragonboy.item.Item;
 import com.badlogic.gdx.graphics.Texture;
+import com.dang.dragonboy.skill.SkillCatalog;
+import com.dang.dragonboy.skill.SkillDef;
 import com.dang.dragonboy.hien_thi.VeHUD;
 import java.util.*;
 
@@ -122,11 +124,12 @@ public class DeTu {
     private String trangthai = "Đi theo";
 
     private int[] capSkill = new int[4];  // Mặc định toàn 0
-    private String[] tenSkill = new String[4];
-    private String[] danhSachSkill1 = {"Chiêu đấm Galick","Chiêu đấm Dragon","Chiêu đấm Demon"};
-    private String[] danhSachSkill2 = {"Chiêu Kamejoko","Chiêu Antomic","Chiêu Masenko"};
-    private String[] danhSachSkill3 = {"Thái Dương Hạ San","Tái tạo năng lượng","Kaioken"};
-    private String[] danhSachSkill4 = {"Biến hình","Khiên năng lượng","Đẻ trứng"};
+    // Mã skill theo SkillCatalog (td-1, xd-4...), tên hiển thị lấy từ catalog.
+    private String[] maSkill = new String[4];
+    private String[] danhSachSkill1 = {"xd-1", "td-1", "nk-1"};
+    private String[] danhSachSkill2 = {"td-2", "xd-2", "nk-2"};
+    private String[] danhSachSkill3 = {"td-3", "xd-3", "td-4"};
+    private String[] danhSachSkill4 = {"xd-4", "xd-9", "nk-5"};
 
     private boolean flipX;
     private int frame;
@@ -235,32 +238,32 @@ public class DeTu {
         this.ChiMangDeTu = ChiMangGoc;
         this.SatThuongChiMang = 150;
         this.TiemNangDeTu = 99999999999L;
-        iconSkill.put("Chiêu đấm Galick",new Texture("kynang/iconkynang/xayda/skill1_xayda.png"));
-        iconSkill.put("Chiêu đấm Dragon",new Texture("kynang/iconkynang/xayda/skill1_xayda.png"));
-        iconSkill.put("Chiêu đấm Demon",new Texture("kynang/iconkynang/xayda/skill1_xayda.png"));
-        iconSkill.put("Chiêu Kamejoko",new Texture("kynang/iconkynang/xayda/skill2_xayda.png"));
-        iconSkill.put("Chiêu Antomic",new Texture("kynang/iconkynang/xayda/skill2_xayda.png"));
-        iconSkill.put("Chiêu Masenko",new Texture("kynang/iconkynang/xayda/skill2_xayda.png"));
-        iconSkill.put("Thái Dương Hạ San",new Texture("kynang/iconkynang/traidat/skill3_traidat.png"));
-        iconSkill.put("Tái tạo năng lượng",new Texture("kynang/iconkynang/xayda/skill3_xayda.png"));
-        iconSkill.put("Kaioken",new Texture("kynang/iconkynang/traidat/skill4_traidat.png"));
-        iconSkill.put("Biến hình",new Texture("kynang/iconkynang/xayda/skill4_xayda.png"));
-        iconSkill.put("Khiên năng lượng",new Texture("kynang/iconkynang/xayda/skill9_xayda.png"));
-        iconSkill.put("Đẻ trứng",new Texture("kynang/iconkynang/namek/skill5_namek.png"));
+        iconSkill.put("xd-1",new Texture("kynang/iconkynang/xayda/skill1_xayda.png"));
+        iconSkill.put("td-1",new Texture("kynang/iconkynang/xayda/skill1_xayda.png"));
+        iconSkill.put("nk-1",new Texture("kynang/iconkynang/xayda/skill1_xayda.png"));
+        iconSkill.put("td-2",new Texture("kynang/iconkynang/xayda/skill2_xayda.png"));
+        iconSkill.put("xd-2",new Texture("kynang/iconkynang/xayda/skill2_xayda.png"));
+        iconSkill.put("nk-2",new Texture("kynang/iconkynang/xayda/skill2_xayda.png"));
+        iconSkill.put("td-3",new Texture("kynang/iconkynang/traidat/skill3_traidat.png"));
+        iconSkill.put("xd-3",new Texture("kynang/iconkynang/xayda/skill3_xayda.png"));
+        iconSkill.put("td-4",new Texture("kynang/iconkynang/traidat/skill4_traidat.png"));
+        iconSkill.put("xd-4",new Texture("kynang/iconkynang/xayda/skill4_xayda.png"));
+        iconSkill.put("xd-9",new Texture("kynang/iconkynang/xayda/skill9_xayda.png"));
+        iconSkill.put("nk-5",new Texture("kynang/iconkynang/namek/skill5_namek.png"));
         for (int i = 0; i < 4; i++) {
             capSkill[i]=1;
         }
-        if (sucManh >= 0 && tenSkill[0]==null) {
-            tenSkill[0] = danhSachSkill1[MathUtils.random(danhSachSkill1.length - 1)];
+        if (sucManh >= 0 && maSkill[0]==null) {
+            maSkill[0] = danhSachSkill1[MathUtils.random(danhSachSkill1.length - 1)];
         }
-        if (sucManh >= 150_000_000 && tenSkill[1]==null) {
-            tenSkill[1] = danhSachSkill2[MathUtils.random(danhSachSkill2.length - 1)];
+        if (sucManh >= 150_000_000 && maSkill[1]==null) {
+            maSkill[1] = danhSachSkill2[MathUtils.random(danhSachSkill2.length - 1)];
         }
-        if (sucManh >= 1_500_000_000 && tenSkill[2]==null) {
-            tenSkill[2] = danhSachSkill3[MathUtils.random(danhSachSkill3.length - 1)];
+        if (sucManh >= 1_500_000_000 && maSkill[2]==null) {
+            maSkill[2] = danhSachSkill3[MathUtils.random(danhSachSkill3.length - 1)];
         }
-        if (sucManh >= 20_000_000_000L && tenSkill[3]==null) {
-            tenSkill[3] = danhSachSkill4[MathUtils.random(danhSachSkill4.length - 1)];
+        if (sucManh >= 20_000_000_000L && maSkill[3]==null) {
+            maSkill[3] = danhSachSkill4[MathUtils.random(danhSachSkill4.length - 1)];
         }
         this.avtdangmac = this.hanhtinh+"_base";
         this.dau_dung = dau_dung;
@@ -391,32 +394,42 @@ public class DeTu {
         }
         return -1;
     }
-    public String getTenSkill(int index) {
-        if (index >= 0 && index < tenSkill.length) {
-            return tenSkill[index];
+    public String getMaSkill(int index) {
+        if (index >= 0 && index < maSkill.length) {
+            return maSkill[index];
         }
         return null;
     }
 
+    public SkillDef getSkillDef(int index) {
+        String ma = getMaSkill(index);
+        return ma == null ? null : SkillCatalog.byCode(ma);
+    }
+
+    public String getTenSkill(int index) {
+        SkillDef def = getSkillDef(index);
+        return def == null ? null : def.name;
+    }
+
     public void tangSucManh(long SucManhCongThem){
         this.sucManh += SucManhCongThem;
-        if (sucManh >= 0 && tenSkill[0]==null) {
-            tenSkill[0] = danhSachSkill1[MathUtils.random(danhSachSkill1.length - 1)];
+        if (sucManh >= 0 && maSkill[0]==null) {
+            maSkill[0] = danhSachSkill1[MathUtils.random(danhSachSkill1.length - 1)];
         }
-        if (sucManh >= 150_000_000 && tenSkill[1]==null) {
-            tenSkill[1] = danhSachSkill2[MathUtils.random(danhSachSkill2.length - 1)];
+        if (sucManh >= 150_000_000 && maSkill[1]==null) {
+            maSkill[1] = danhSachSkill2[MathUtils.random(danhSachSkill2.length - 1)];
             if (!this.getTrangthai().equals("Về nhà") && SucManhCongThem!=0) {
                 setTinNhanDeTuChat("Sư phụ ơi con lên cấp rồi", 3f);
             }
         }
-        if (sucManh >= 1_500_000_000 && tenSkill[2]==null) {
-            tenSkill[2] = danhSachSkill3[MathUtils.random(danhSachSkill3.length - 1)];
+        if (sucManh >= 1_500_000_000 && maSkill[2]==null) {
+            maSkill[2] = danhSachSkill3[MathUtils.random(danhSachSkill3.length - 1)];
             if (!this.getTrangthai().equals("Về nhà") && SucManhCongThem!=0) {
                 setTinNhanDeTuChat("Sư phụ ơi con lên cấp rồi", 3f);
             }
         }
-        if (sucManh >= 20_000_000_000L && tenSkill[3]==null) {
-            tenSkill[3] = danhSachSkill4[MathUtils.random(danhSachSkill4.length - 1)];
+        if (sucManh >= 20_000_000_000L && maSkill[3]==null) {
+            maSkill[3] = danhSachSkill4[MathUtils.random(danhSachSkill4.length - 1)];
             if (!this.getTrangthai().equals("Về nhà") && SucManhCongThem!=0) {
                 setTinNhanDeTuChat("Sư phụ ơi con lên cấp rồi", 3f);
             }
@@ -712,7 +725,7 @@ public class DeTu {
     }
 
     public void tangCapSkill(int i) {
-        if (i >= 0 && i < 4 && (capSkill[i] < 7 || capSkill[i] < 8 && tenSkill[i].equals("Biến hình"))) {
+        if (i >= 0 && i < 4 && (capSkill[i] < 7 || capSkill[i] < 8 && "xd-4".equals(maSkill[i]))) {
             capSkill[i]++;
         }
     }
@@ -1536,7 +1549,7 @@ public class DeTu {
         this.ten = ten;
     }
     public void doiSkillDeTu(int Skill) {
-        if (tenSkill[Skill-1] != null) {
+        if (maSkill[Skill-1] != null) {
             String[] danhSachSKill = new String[0];
             switch (Skill) {
                 case 1:
@@ -1554,15 +1567,15 @@ public class DeTu {
                 default:
                     danhSachSKill = new String[0];
             }
-            tenSkill[Skill - 1] = danhSachSKill[MathUtils.random(danhSachSKill.length - 1)];
+            maSkill[Skill - 1] = danhSachSKill[MathUtils.random(danhSachSKill.length - 1)];
             veHUD.setTinNhanPet("Kỹ năng đệ tử đã được thay đổi thành công",2f);
         } else {
             veHUD.setTinNhanPet("Sức mạnh đệ tử không đủ",2f);
         }
     }
-    public void setSkillDeTu(int Skill,String tenSkillCanSet) {
-        if (tenSkill[Skill-1] != null) {
-            tenSkill[Skill - 1] = tenSkillCanSet;
+    public void setSkillDeTu(int Skill,String maSkillCanSet) {
+        if (maSkill[Skill-1] != null) {
+            maSkill[Skill - 1] = maSkillCanSet;
             veHUD.setTinNhanPet("Kỹ năng đệ tử đã được thay đổi thành công",2f);
         } else {
             veHUD.setTinNhanPet("Sức mạnh đệ tử không đủ",2f);

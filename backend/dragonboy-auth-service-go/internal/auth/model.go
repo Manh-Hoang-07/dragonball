@@ -12,7 +12,7 @@ type User struct {
 	Username     string
 	Email        string
 	Realname     string
-	BiBan        bool
+	IsBanned        bool
 	Role         string // default 'USER'
 	TokenVersion int64  // default 0
 	Password     string // nullable; bcrypt hash
@@ -42,7 +42,7 @@ type IdempotencyKey struct {
 	ExpiresAt time.Time
 }
 
-// RegisterPayload — JSON trong cột payload của register_outbox.
+// RegisterPayload — JSON trong cột payload của register_outboxes.
 // TS: RegisterPayload extends RegisterRequest + sagaId + authId (sagaId không bao giờ
 // được set trong code hiện tại, giữ để tương thích payload cũ).
 type RegisterPayload struct {
@@ -63,7 +63,7 @@ const (
 	OutboxFailed     = "FAILED"
 )
 
-// OutboxEvent khớp @Entity('register_outbox').
+// OutboxEvent — bảng register_outboxes (cũ: @Entity('register_outbox')).
 // TS: @PrimaryGeneratedColumn('uuid') -> Go dùng string uuid; retries default 0, maxRetries default 3.
 type OutboxEvent struct {
 	ID          string

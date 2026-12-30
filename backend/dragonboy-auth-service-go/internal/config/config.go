@@ -8,17 +8,19 @@ import (
 
 type Config struct {
 	GRPCPort  string
+	InternalToken string // GRPC_INTERNAL_TOKEN (xac thuc caller giua cac service)
 	HTTPPort  string // healthcheck (TS: PORT, deploy port 3001)
 	PG        PGConfig
 	Mail      MailConfig
 	PayURL    string
 	UserURL   string
 	JWTSecret string
-	Rabbit    RabbitConfig
+	Rabbit    QueueConfig
 	RedisURL  string
 	CacheNS   string // NAME_SPACE_CACHE_KEY (TS CacheModule namespace)
 	Google    GoogleConfig
 	LogLevel  string
+	PGMigrate bool // PG_AUTOMIGRATE=true -> Migrate() khi khá»Ÿi Ä‘á»™ng
 }
 
 type PGConfig struct {
@@ -44,14 +46,16 @@ type MailConfig struct {
 	Port int    // TS: 465
 }
 
-// RabbitConfig — 2 client riêng như TS: RABBIT_SERVICE (email queue-service)
-// và RABBIT_USER_SERVICE (UserProfileUpdated).
-type RabbitConfig struct {
-	EmailClientName string // RABBIT_SERVICE (chỉ để giữ tên, publisher dùng URL/queue)
-	EmailURL        string // RABBIT_URL
-	EmailQueue      string // RABBIT_QUEUE
-	UserClientName  string // RABBIT_USER_SERVICE
-	UserQueue       string // RABBIT_USER_QUEUE
+// QueueConfig — 2 stream Redis riêng: email queue (queue-service consumer)
+// và user queue ('UserProfileUpdated'). Tên biến giữ nguyên RABBIT_* để
+// tương thích .env cũ; giá trị là tên stream (vd. "email_queue").
+// Transport đã chuyển từ RabbitMQ sang Redis Streams (XADD/XREADGROUP).
+type QueueConfig struct {
+	EmailClientName string // RABBIT_SERVICE (chỉ để giữ tên)
+	EmailURL        string // RABBIT_URL (không còn dùng — giữ cho tương thích)
+	EmailQueue      string // RABBIT_QUEUE — tên Redis Stream cho email
+	UserClientName  string // RABBIT_USER_SERVICE (chỉ để giữ tên)
+	UserQueue       string // RABBIT_USER_QUEUE — tên Redis Stream cho user events
 }
 
 // GoogleConfig — audience khác theo platform (khớp verifyGoogleToken TS).
@@ -64,6 +68,7 @@ func Load() (*Config, error) {
 	cfg := &Config{
 		// TS dùng AUTH_URL (addr đầy đủ) và PORT; Go dùng port thuần như các service khác.
 		GRPCPort: getEnv("GRPC_PORT", "50051"),
+	InternalToken: os.Getenv("GRPC_INTERNAL_TOKEN"),
 		HTTPPort: getEnv("PORT", "3001"),
 		PG: PGConfig{
 			Host:     getEnv("PG_HOST", "localhost"),
@@ -81,12 +86,12 @@ func Load() (*Config, error) {
 		PayURL:    os.Getenv("PAY_URL"),
 		UserURL:   os.Getenv("USER_URL"),
 		JWTSecret: os.Getenv("JWT_SECRET"),
-		Rabbit: RabbitConfig{
+		Rabbit: QueueConfig{
 			EmailClientName: os.Getenv("RABBIT_SERVICE"),
 			EmailURL:        os.Getenv("RABBIT_URL"),
-			EmailQueue:      os.Getenv("RABBIT_QUEUE"),
+			EmailQueue:      getEnv("RABBIT_QUEUE", "email_queue"),
 			UserClientName:  os.Getenv("RABBIT_USER_SERVICE"),
-			UserQueue:       os.Getenv("RABBIT_USER_QUEUE"),
+			UserQueue:       getEnv("RABBIT_USER_QUEUE", "user_events"),
 		},
 		RedisURL: os.Getenv("REDIS_URL"),
 		CacheNS:  os.Getenv("NAME_SPACE_CACHE_KEY"),
@@ -95,10 +100,14 @@ func Load() (*Config, error) {
 			GameClientID: os.Getenv("GOOGLE_GAME_CLIENT_ID"),
 		},
 		LogLevel: getEnv("LOG_LEVEL", "info"),
+		PGMigrate: strings.EqualFold(os.Getenv("PG_AUTOMIGRATE"), "true"),
 	}
 
 	if cfg.PG.Name == "" {
 		return nil, fmt.Errorf("PG_NAME is required")
+	}
+	if cfg.InternalToken == "" {
+		return nil, fmt.Errorf("GRPC_INTERNAL_TOKEN is required")
 	}
 	if cfg.PG.User == "" {
 		return nil, fmt.Errorf("PG_USER is required")
@@ -130,13 +139,13 @@ func atoi(s string, def int) int {
 	return n
 }
 
-// TrimHost rỗng -> không kết nối (app giữ nil, các path phụ thuộc sẽ trả lỗi rõ ràng).
+// Stream chỉ publish khi có REDIS_URL và tên stream không trống.
 func (c *Config) HasEmailQueue() bool {
-	return strings.TrimSpace(c.Rabbit.EmailURL) != "" && strings.TrimSpace(c.Rabbit.EmailQueue) != ""
+	return strings.TrimSpace(c.RedisURL) != "" && strings.TrimSpace(c.Rabbit.EmailQueue) != ""
 }
 
 func (c *Config) HasUserQueue() bool {
-	return strings.TrimSpace(c.Rabbit.EmailURL) != "" && strings.TrimSpace(c.Rabbit.UserQueue) != ""
+	return strings.TrimSpace(c.RedisURL) != "" && strings.TrimSpace(c.Rabbit.UserQueue) != ""
 }
 
 func (c *Config) HasRedis() bool { return strings.TrimSpace(c.RedisURL) != "" }

@@ -8,14 +8,15 @@ import (
 
 	"github.com/DANG-PH/auth-service-go/internal/auth"
 	"github.com/DANG-PH/auth-service-go/internal/auth/cache"
-	"github.com/DANG-PH/auth-service-go/internal/auth/jwt"
+	"github.com/DANG-PH/auth-service-go/internal/auth/tokens"
 	"github.com/DANG-PH/auth-service-go/internal/auth/mail"
 	"github.com/DANG-PH/auth-service-go/internal/auth/postgres"
-	"github.com/DANG-PH/auth-service-go/internal/auth/rmq"
+	"github.com/DANG-PH/auth-service-go/internal/auth/redisqueue"
 	"github.com/DANG-PH/auth-service-go/internal/config"
+	"github.com/DANG-PH/auth-service-go/internal/db"
 	pb "github.com/DANG-PH/auth-service-go/internal/protocol/pb"
-	grpcserver "github.com/DANG-PH/auth-service-go/internal/transport/grpc"
-	httpserver "github.com/DANG-PH/auth-service-go/internal/transport/http"
+	grpcserver "github.com/DANG-PH/auth-service-go/internal/transport/grpcserver"
+	httpserver "github.com/DANG-PH/auth-service-go/internal/transport/httpserver"
 
 	"gorm.io/gorm"
 )
@@ -36,17 +37,17 @@ type App struct {
 
 func New(cfg *config.Config, log *slog.Logger) (*App, error) {
 	// 1. Postgres (GORM + AutoMigrate khớp TS synchronize: true).
-	db, err := postgres.Open(cfg.PG.DSN())
+	db, err := db.Open(cfg.PG.DSN(), log)
 	if err != nil {
-		return nil, fmt.Errorf("connect db: %w", err)
+		return nil, err
 	}
-	sqlDB, err := db.DB()
-	if err != nil {
-		return nil, fmt.Errorf("get sql.DB: %w", err)
+	// Migrate chi khi PG_AUTOMIGRATE=true (mac dinh dung schema san co).
+	if cfg.PGMigrate {
+		if err := postgres.Migrate(db); err != nil {
+			return nil, fmt.Errorf("migrate: %w", err)
+		}
+		log.Info("automigrate done")
 	}
-	sqlDB.SetMaxOpenConns(50)
-	sqlDB.SetMaxIdleConns(10)
-	log.Info("db connected", "host", cfg.PG.Host, "name", cfg.PG.Name)
 
 	// 2. Hạ tầng phụ: Redis (OTP/LOCK/blacklist) — REDIS_URL trống thì cache nil.
 	var c *cache.Cache
@@ -60,23 +61,23 @@ func New(cfg *config.Config, log *slog.Logger) (*App, error) {
 		log.Warn("REDIS_URL empty: OTP/LOCK/blacklist disabled")
 	}
 
-	jwtMgr, err := jwt.New(cfg.JWTSecret)
+	jwtMgr, err := tokens.New(cfg.JWTSecret)
 	if err != nil {
 		return nil, fmt.Errorf("jwt init: %w", err)
 	}
 
 	// 3. gRPC clients (PAY_URL / USER_URL trống -> nil client, service tự báo lỗi rõ).
-	payClient, err := auth.NewPayClient(cfg.PayURL)
+	payClient, err := auth.NewPayClient(cfg.PayURL, cfg.InternalToken)
 	if err != nil {
 		return nil, fmt.Errorf("pay client: %w", err)
 	}
-	userClient, err := auth.NewUserClient(cfg.UserURL)
+	userClient, err := auth.NewUserClient(cfg.UserURL, cfg.InternalToken)
 	if err != nil {
 		return nil, fmt.Errorf("user client: %w", err)
 	}
 
 	// 4. Wire domain.
-	repo := postgres.New(db)
+	repo := postgres.NewRepository(db)
 	var payClientI auth.PayClient = auth.NoopPayClient{}
 	if payClient != nil {
 		payClientI = payClient
@@ -92,8 +93,8 @@ func New(cfg *config.Config, log *slog.Logger) (*App, error) {
 		Mailer: mail.New(mail.Config{
 			User: cfg.Mail.User, Pass: cfg.Mail.Pass, Host: cfg.Mail.Host, Port: cfg.Mail.Port,
 		}),
-		EmailRMQ: rmq.New(cfg.Rabbit.EmailURL, cfg.Rabbit.EmailQueue, log),
-		UserRMQ:  rmq.New(cfg.Rabbit.EmailURL, cfg.Rabbit.UserQueue, log),
+		EmailRMQ: redisqueue.New(cfg.RedisURL, cfg.Rabbit.EmailQueue, log),
+		UserRMQ:  redisqueue.New(cfg.RedisURL, cfg.Rabbit.UserQueue, log),
 		Pay:      payClientI,
 		User:     userClientI,
 		Log:      log,
@@ -102,7 +103,7 @@ func New(cfg *config.Config, log *slog.Logger) (*App, error) {
 	handler := auth.NewHandler(svc)
 
 	// 5. gRPC + HTTP healthcheck.
-	gs := grpcserver.NewServer(log, cfg.GRPCPort)
+	gs := grpcserver.NewServer(log, cfg.GRPCPort, cfg.InternalToken)
 	pb.RegisterAuthServiceServer(gs.GRPC(), handler)
 	hs := httpserver.NewHealthServer(log, cfg.HTTPPort)
 
@@ -170,8 +171,6 @@ func (a *App) Shutdown(_ context.Context) error {
 		_ = a.cache.Close()
 	}
 	a.log.Info("closing db")
-	if sqlDB, err := a.db.DB(); err == nil {
-		_ = sqlDB.Close()
-	}
+	if err := db.Close(a.db); err != nil { return err }
 	return nil
 }

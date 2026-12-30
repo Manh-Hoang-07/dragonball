@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rabbitmq/amqp091-go"
+	"github.com/redis/go-redis/v9"
 
 	"github.com/DANG-PH/queue-service-go/internal/email"
 	pb "github.com/DANG-PH/queue-service-go/internal/protocol/pb"
@@ -51,12 +51,17 @@ func (f *fakeItem) HandleSwapItem(_ context.Context, _ *pb.SwapItemRequest) (*pb
 }
 
 type fakePublisher struct {
-	published []amqp091.Publishing
+	published []redis.XAddArgs
+	err       error
 }
 
-func (f *fakePublisher) PublishWithContext(_ context.Context, _, _ string, _, _ bool, msg amqp091.Publishing) error {
-	f.published = append(f.published, msg)
-	return nil
+func (f *fakePublisher) XAdd(ctx context.Context, args *redis.XAddArgs) *redis.StringCmd {
+	f.published = append(f.published, *args)
+	cmd := redis.NewStringCmd(ctx)
+	if f.err != nil {
+		cmd.SetErr(f.err)
+	}
+	return cmd
 }
 
 func newTestHandler(fe *fakeEmail, fi *fakeItem, pub *fakePublisher) *Handler {
@@ -76,7 +81,7 @@ func TestSendEmailRetriesOnce(t *testing.T) {
 	h := newTestHandler(fe, &fakeItem{}, nil)
 	body, _ := json.Marshal(sendEmailPayload{To: "a@b.c", Subject: "s", HTML: "<p>hi</p>"})
 	start := time.Now()
-	if err := h.Handle(context.Background(), amqp091.Delivery{Type: PatternSendEmail, Body: body}); err != nil {
+	if err := h.Handle(context.Background(), PatternSendEmail, body); err != nil {
 		t.Fatalf("handleSendEmail should not return error after retries: %v", err)
 	}
 	if fe.calls != 2 {
@@ -93,7 +98,7 @@ func TestSaveItemRetriesThreeTimesThenErrors(t *testing.T) {
 	fi := &fakeItem{addErr: errors.New("grpc down")}
 	h := newTestHandler(&fakeEmail{}, fi, nil)
 	body, _ := json.Marshal(SaveItemPayload{Data: &pb.Item{UserId: 42, Uuid: "u1"}})
-	if err := h.Handle(context.Background(), amqp091.Delivery{Type: PatternSaveItem, Body: body}); err == nil {
+	if err := h.Handle(context.Background(), PatternSaveItem, body); err == nil {
 		t.Fatal("want error after 3 attempts")
 	}
 	if fi.addCalls != 3 {
@@ -108,7 +113,7 @@ func TestSwapSkipsEmptyOffers(t *testing.T) {
 		{ItemUUIDs: nil, SwapUserID: 1},
 		{ItemUUIDs: []string{"x"}, SwapUserID: 2},
 	}})
-	if err := h.Handle(context.Background(), amqp091.Delivery{Type: PatternSwap, Body: body}); err != nil {
+	if err := h.Handle(context.Background(), PatternSwap, body); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if fi.swapCalls != 1 {
@@ -120,33 +125,38 @@ func TestSendEmailsPublishesOnePerRecipient(t *testing.T) {
 	pub := &fakePublisher{}
 	h := newTestHandler(&fakeEmail{}, &fakeItem{}, pub)
 	body, _ := json.Marshal(sendEmailsPayload{Emails: []string{"a@b.c", "c@d.e"}, Subject: "s", HTML: "<p>hi</p>"})
-	if err := h.Handle(context.Background(), amqp091.Delivery{Type: PatternSendEmails, Body: body}); err != nil {
+	if err := h.Handle(context.Background(), PatternSendEmails, body); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if len(pub.published) != 2 {
 		t.Fatalf("want 2 published, got %d", len(pub.published))
 	}
 	for _, m := range pub.published {
-		if m.Type != PatternSendEmail {
-			t.Fatalf("want type %q, got %q", PatternSendEmail, m.Type)
+		if m.Stream != "email_queue" {
+			t.Fatalf("want stream %q, got %q", "email_queue", m.Stream)
+		}
+		vals, _ := m.Values.(map[string]any)
+		if pattern, _ := vals["pattern"].(string); pattern != PatternSendEmail {
+			t.Fatalf("want pattern %q, got %q", PatternSendEmail, pattern)
 		}
 	}
+	vals, _ := pub.published[0].Values.(map[string]any)
 	var first sendEmailPayload
-	if err := json.Unmarshal(pub.published[0].Body, &first); err != nil || first.To != "a@b.c" {
+	if err := json.Unmarshal([]byte(vals["body"].(string)), &first); err != nil || first.To != "a@b.c" {
 		t.Fatalf("first published payload wrong: %+v err=%v", first, err)
 	}
 }
 
 func TestUnknownPatternDropped(t *testing.T) {
 	h := newTestHandler(&fakeEmail{}, &fakeItem{}, nil)
-	if err := h.Handle(context.Background(), amqp091.Delivery{Type: "nope", Body: []byte("{}")}); err != nil {
+	if err := h.Handle(context.Background(), "nope", []byte("{}")); err != nil {
 		t.Fatalf("unknown pattern should be dropped without error: %v", err)
 	}
 }
 
 func TestInvalidJSONReturnsError(t *testing.T) {
 	h := newTestHandler(&fakeEmail{}, &fakeItem{}, nil)
-	if err := h.Handle(context.Background(), amqp091.Delivery{Type: PatternSaveItem, Body: []byte("{bad")}); err == nil {
+	if err := h.Handle(context.Background(), PatternSaveItem, []byte("{bad")); err == nil {
 		t.Fatal("want decode error")
 	}
 }

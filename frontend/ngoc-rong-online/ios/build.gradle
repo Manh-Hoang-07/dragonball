@@ -1,0 +1,66 @@
+/*
+ * Module iOS — bản đóng gói cho iPhone/iPad qua MetalANGLE + RoboVM/MobiVM.
+ *
+ * Bắt buộc build trên Mac + Xcode + Apple Developer account (ký app).
+ * Xem IOS-BUILD.md để biết quy trình đầy đủ.
+ *
+ * Phiên bản RoboVM/MobiVM phải khớp với gdxVersion=1.14.2 (versions.robovm
+ * trong repo libGDX 1.14.2 là 2.3.24). Plugin robovm-gradle-plugin cùng
+ * phiên bản 2.3.24 dùng được với Gradle 8.x.
+ */
+
+plugins {
+    id 'java'
+    id 'com.mobidevelop.robovm' version "$robovmPluginVersion"
+}
+
+// Mã nguồn Java 7 (MobiVM): không dùng switch-expression, var, java.time,
+// java.nio.file, java.util.function/stream, record, List.of/Map.of...
+java {
+    sourceCompatibility = JavaVersion.VERSION_1_7
+    targetCompatibility = JavaVersion.VERSION_1_7
+}
+
+// Root build.gradle ép Java 17 lên mọi module trừ :android; :ios bị trừ
+// ra khỏi nhóm đó (xem root build.gradle) để giữ Java 7 cho MobiVM.
+
+sourceSets {
+    main {
+        java.srcDirs = ['src/main/java']
+        resources.srcDirs = ['src/main/resources']
+    }
+}
+
+// Assets dùng chung với các nền tảng khác: pack vào bundle iOS.
+sourceSets.main.resources.srcDirs += [rootProject.file('assets').path]
+
+dependencies {
+    implementation "com.mobidevelop.robovm:robovm-rt:$robovmVersion"
+    implementation "com.mobidevelop.robovm:robovm-cocoatouch:$robovmVersion"
+    implementation "com.mobidevelop.robovm:robovm-objc:$robovmVersion"
+    implementation project(':core')
+    // MetalANGLE: dịch OpenGL -> Metal, thay gdx-backend-robovm (OpenGL).
+    implementation "com.badlogicgames.gdx:gdx-backend-robovm-metalangle:$gdxVersion"
+    implementation "com.badlogicgames.gdx:gdx-box2d-platform:$gdxVersion"
+    implementation "com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion"
+    implementation "com.badlogicgames.gdx:gdx-controllers-platform:$gdxVersion"
+    // gson, socket.io-client, Java-WebSocket, protobuf đã do :core khai báo.
+}
+
+robovm {
+    // iPhone + iPad, arch arm64 (device + simulator).
+    archs = 'arm64'
+    // Đặt trước ký: set 'Apple Developer' identity sau khi cài chứng chỉ.
+    // iosSignIdentity = 'Apple Distribution: Ten'
+    // iosProvisioningProfile = 'ProvisioningProfileName'
+    // iosSkipSigning = false
+    // Info.plist / bundle identifier / icon được cấu hình trong ios/Info.plist
+    // và qua robovm.properties (xem IOS-BUILD.md).
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// Tiện ích: ./gradlew :ios:launchIPhoneSimulator / :ios:launchIOSDevice /
+// :ios:createIPA (cần Mac + Xcode).

@@ -10,8 +10,8 @@ import (
 // Tách riêng để service không cần biết gì về gRPC status code.
 var (
 	ErrNotFound     = errors.New("not found")
-	ErrAlreadyExist = errors.New("already exists")
-	ErrInvalidArg   = errors.New("invalid argument")
+	ErrAlreadyExists = errors.New("already exists")
+	ErrInvalidArgument   = errors.New("invalid argument")
 )
 
 // NotFoundError giữ thông điệp tiếng Việt của bản TS (vd `Map id=3 không tồn tại`).
@@ -25,13 +25,13 @@ type AlreadyExistsError struct{ Msg string }
 
 func (e *AlreadyExistsError) Error() string { return e.Msg }
 
-func (e *AlreadyExistsError) Is(target error) bool { return target == ErrAlreadyExist }
+func (e *AlreadyExistsError) Is(target error) bool { return target == ErrAlreadyExists }
 
-type InvalidArgError struct{ Msg string }
+type InvalidArgumentError struct{ Msg string }
 
-func (e *InvalidArgError) Error() string { return e.Msg }
+func (e *InvalidArgumentError) Error() string { return e.Msg }
 
-func (e *InvalidArgError) Is(target error) bool { return target == ErrInvalidArg }
+func (e *InvalidArgumentError) Is(target error) bool { return target == ErrInvalidArgument }
 
 // MusicStatus — giá trị số khớp enum MusicStatus trong proto
 // (0 unspecified, 1 PROCESSING, 2 ACTIVE, 3 INACTIVE, 4 FAILED).
@@ -49,15 +49,15 @@ const (
 type Service interface {
 	// Map base
 	ListMaps(ctx context.Context) ([]MapBase, error)
-	CreateMap(ctx context.Context, ten string) (*MapBase, error)
-	UpdateMap(ctx context.Context, id int32, ten string) (*MapBase, error)
+	CreateMap(ctx context.Context, Name string) (*MapBase, error)
+	UpdateMap(ctx context.Context, id int32, Name string) (*MapBase, error)
 	DeleteMap(ctx context.Context, id int32) error
 	GetNpcTheoMap(ctx context.Context, mapID int32) ([]NpcSpawn, error)
 
 	// Npc base
 	ListNpcBases(ctx context.Context) ([]NpcBase, error)
-	CreateNpcBase(ctx context.Context, ten, loai string) (*NpcBase, error)
-	UpdateNpcBase(ctx context.Context, id int32, ten, loai string) (*NpcBase, error)
+	CreateNpcBase(ctx context.Context, Name, Type string) (*NpcBase, error)
+	UpdateNpcBase(ctx context.Context, id int32, Name, Type string) (*NpcBase, error)
 	DeleteNpcBase(ctx context.Context, id int32) error
 
 	// Npc spawn
@@ -67,8 +67,8 @@ type Service interface {
 
 	// Item base
 	ListItemBases(ctx context.Context) ([]ItemBase, error)
-	CreateItemBase(ctx context.Context, ten, ma string) (*ItemBase, error)
-	UpdateItemBase(ctx context.Context, id int32, ten, ma string) (*ItemBase, error)
+	CreateItemBase(ctx context.Context, Name, Code string) (*ItemBase, error)
+	UpdateItemBase(ctx context.Context, id int32, Name, Code string) (*ItemBase, error)
 	DeleteItemBase(ctx context.Context, id int32) error
 
 	// Npc shop item
@@ -88,8 +88,8 @@ type Service interface {
 type ShopItemPatch struct {
 	ID         int32
 	ItemBaseID *int32
-	Gia        *int64
-	LoaiTien   *string
+	Price        *int64
+	CurrencyType   *string
 	Tab        *string
 	IsActive   *bool
 	// StartAt/EndAt dùng **int64 để phân biệt 3 trạng thái:
@@ -111,7 +111,7 @@ type MusicPatch struct {
 // end_at phải lớn hơn start_at (bằng nhau cũng bị từ chối).
 func validateTimeRange(startAt, endAt *int64) error {
 	if startAt != nil && endAt != nil && *endAt <= *startAt {
-		return &InvalidArgError{Msg: "end_at phải lớn hơn start_at"}
+		return &InvalidArgumentError{Msg: "end_at phải lớn hơn start_at"}
 	}
 	return nil
 }

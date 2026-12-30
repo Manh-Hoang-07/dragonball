@@ -3,12 +3,11 @@ package auth
 import (
 	"context"
 	"errors"
-	"strconv"
 
 	paypb "github.com/DANG-PH/auth-service-go/internal/protocol/pb/pay"
 
+	"github.com/DANG-PH/auth-service-go/internal/grpcinternal"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 // PayClient khớp PayService TS (pay.service.ts): getPayByUserId / updateMoney.
@@ -24,11 +23,11 @@ type payClientImpl struct {
 	conn   *grpc.ClientConn
 }
 
-func NewPayClient(addr string) (*payClientImpl, error) {
+func NewPayClient(addr, internalToken string) (PayClient, error) {
 	if addr == "" {
 		return nil, nil // PAY_URL trống: changeRolePartner sẽ trả lỗi rõ ràng, không crash app.
 	}
-	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(addr, grpcinternal.DialOptions(internalToken)...)
 	if err != nil {
 		return nil, err
 	}
@@ -56,16 +55,12 @@ func (p *payClientImpl) Close() error {
 	return p.conn.Close()
 }
 
-// ParsePayTien khớp TS: Number(payResp.pay?.tien) || 0.
-func ParsePayTien(resp *paypb.PayResponse) int64 {
+// ParsePayBalance trả về số dư int64 (proto field balance, VND nguyên).
+func ParsePayBalance(resp *paypb.PayResponse) int64 {
 	if resp == nil || resp.Pay == nil {
 		return 0
 	}
-	f, err := strconv.ParseFloat(resp.Pay.Tien, 64)
-	if err != nil {
-		return 0
-	}
-	return int64(f)
+	return resp.Pay.Balance
 }
 
 var errPayUnavailable = errors.New("pay client not configured (PAY_URL empty)")

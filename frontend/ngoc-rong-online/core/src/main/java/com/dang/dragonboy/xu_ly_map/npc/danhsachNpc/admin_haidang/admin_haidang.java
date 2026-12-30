@@ -696,9 +696,15 @@ public class admin_haidang extends renderUInpc {
         long tongVangCong = 0;
         int tongVeNhan = 0;
         switch (nutThemDangChon) {
-            case 0 -> { tongVangCong = 100_000_000L; tongVeNhan = 1; }
-            case 1 -> { tongVangCong = 1_000_000_000L; tongVeNhan = 10; }
-            case 2 -> { tongVangCong = 10_000_000_000L; tongVeNhan = 100; }
+            case 0:
+                { tongVangCong = 100_000_000L; tongVeNhan = 1; }
+                break;
+            case 1:
+                { tongVangCong = 1_000_000_000L; tongVeNhan = 10; }
+                break;
+            case 2:
+                { tongVangCong = 10_000_000_000L; tongVeNhan = 100; }
+                break;
         }
 
         String loi = null;
@@ -720,9 +726,15 @@ public class admin_haidang extends renderUInpc {
         int tongNgocCong = 0;
         int tongVeNhan = 0;
         switch (nutThemDangChon) {
-            case 0 -> { tongNgocCong = 100; tongVeNhan = 1; }
-            case 1 -> { tongNgocCong = 1000; tongVeNhan = 10; }
-            case 2 -> { tongNgocCong = 10000; tongVeNhan = 100; }
+            case 0:
+                { tongNgocCong = 100; tongVeNhan = 1; }
+                break;
+            case 1:
+                { tongNgocCong = 1000; tongVeNhan = 10; }
+                break;
+            case 2:
+                { tongNgocCong = 10000; tongVeNhan = 100; }
+                break;
         }
 
         String loi = null;

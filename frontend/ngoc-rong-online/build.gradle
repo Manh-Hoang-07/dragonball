@@ -26,7 +26,9 @@ allprojects {
   }
 }
 
-configure(subprojects - project(':android')) {
+// :ios dùng Java 7 (MobiVM), tự khai báo sourceCompatibility trong
+// ios/build.gradle nên loại khỏi nhóm ép Java 17 ở đây.
+configure(subprojects - project(':android') - project(':ios')) {
   apply plugin: 'java-library'
   sourceCompatibility = 17
 

@@ -44,11 +44,11 @@ func (s *service) Register(ctx context.Context, authID int32, gameName string) e
 		gameName = "user"
 	}
 	stats := &GameStats{
-		Vang: 1000, Ngoc: 20, SucManh: 2000,
-		VangNapTuWeb: 0, NgocNapTuWeb: 0,
-		DaVaoTaiKhoanLanDau: false, CoDeTu: false,
+		Gold: 1000, Gems: 20, Power: 2000,
+		WebGold: 0, WebGems: 0,
+		EnteredAccountFirstTime: false, HasDisciple: false,
 	}
-	pos := &Position{X: 100, Y: 175, MapHienTai: defaultMap}
+	pos := &Position{X: 100, Y: 175, CurrentMap: defaultMap}
 	u := &User{AuthID: authID, GameName: gameName, AvatarURL: defaultAvatar, Stats: stats, Position: pos}
 	if err := s.repo.Register(ctx, u, stats, pos); err != nil {
 		return err
@@ -69,7 +69,7 @@ func (s *service) GetProfile(ctx context.Context, authID int32) (*User, error) {
 		return nil, err
 	}
 	if u == nil {
-		return nil, ErrUserNotFound
+		return nil, ErrNotFound
 	}
 	return u, nil
 }
@@ -83,18 +83,18 @@ func (s *service) SaveGame(ctx context.Context, u *User) error {
 		return err
 	}
 	if found == nil {
-		return ErrUserNotFound
+		return ErrNotFound
 	}
-	found.Stats.Vang = u.Stats.Vang
-	found.Stats.Ngoc = u.Stats.Ngoc
-	found.Stats.SucManh = u.Stats.SucManh
-	found.Stats.CoDeTu = u.Stats.CoDeTu
-	if !found.Stats.DaVaoTaiKhoanLanDau {
-		found.Stats.DaVaoTaiKhoanLanDau = true
+	found.Stats.Gold = u.Stats.Gold
+	found.Stats.Gems = u.Stats.Gems
+	found.Stats.Power = u.Stats.Power
+	found.Stats.HasDisciple = u.Stats.HasDisciple
+	if !found.Stats.EnteredAccountFirstTime {
+		found.Stats.EnteredAccountFirstTime = true
 	}
 	found.Position.X = float64(u.Position.X)
 	found.Position.Y = float64(u.Position.Y)
-	found.Position.MapHienTai = u.Position.MapHienTai
+	found.Position.CurrentMap = u.Position.CurrentMap
 	if err := s.repo.Save(ctx, found); err != nil {
 		return err
 	}
@@ -112,7 +112,7 @@ func (s *service) mustStats(ctx context.Context, authID int32) (*User, error) {
 		return nil, err
 	}
 	if u == nil {
-		return nil, ErrUserNotFound
+		return nil, ErrNotFound
 	}
 	return u, nil
 }
@@ -126,7 +126,7 @@ func (s *service) GetBalance(ctx context.Context, authID int32) (*GameStats, err
 }
 
 // UseVangNapTuWeb: amount == 0 → lỗi; thiếu → lỗi kèm số hiện có.
-func (s *service) UseVangNapTuWeb(ctx context.Context, authID int32, amount int64) (*GameStats, error) {
+func (s *service) UseWebGold(ctx context.Context, authID int32, amount int64) (*GameStats, error) {
 	u, err := s.mustStats(ctx, authID)
 	if err != nil {
 		return nil, err
@@ -134,17 +134,17 @@ func (s *service) UseVangNapTuWeb(ctx context.Context, authID int32, amount int6
 	if amount == 0 {
 		return nil, fmt.Errorf("vàng bị trừ phải > 0")
 	}
-	if u.Stats.VangNapTuWeb < amount {
-		return nil, fmt.Errorf("Không đủ vàng nạp, vàng nạp hiện có: %d", u.Stats.VangNapTuWeb)
+	if u.Stats.WebGold < amount {
+		return nil, fmt.Errorf("Không đủ vàng nạp, vàng nạp hiện có: %d", u.Stats.WebGold)
 	}
-	u.Stats.VangNapTuWeb -= amount
+	u.Stats.WebGold -= amount
 	if err := s.repo.Save(ctx, u); err != nil {
 		return nil, err
 	}
 	return u.Stats, nil
 }
 
-func (s *service) UseNgocNapTuWeb(ctx context.Context, authID int32, amount int64) (*GameStats, error) {
+func (s *service) UseWebGems(ctx context.Context, authID int32, amount int64) (*GameStats, error) {
 	u, err := s.mustStats(ctx, authID)
 	if err != nil {
 		return nil, err
@@ -152,10 +152,10 @@ func (s *service) UseNgocNapTuWeb(ctx context.Context, authID int32, amount int6
 	if amount == 0 {
 		return nil, fmt.Errorf("ngọc bị trừ phải > 0")
 	}
-	if u.Stats.NgocNapTuWeb < amount {
-		return nil, fmt.Errorf("Không đủ ngọc nạp, ngọc nạp hiện có: %d", u.Stats.NgocNapTuWeb)
+	if u.Stats.WebGems < amount {
+		return nil, fmt.Errorf("Không đủ ngọc nạp, ngọc nạp hiện có: %d", u.Stats.WebGems)
 	}
-	u.Stats.NgocNapTuWeb -= amount
+	u.Stats.WebGems -= amount
 	if err := s.repo.Save(ctx, u); err != nil {
 		return nil, err
 	}
@@ -169,9 +169,9 @@ func (s *service) UpdateBalance(ctx context.Context, authID int32, typ string, a
 	}
 	switch typ {
 	case "vangNapTuWeb":
-		u.Stats.VangNapTuWeb = amount
+		u.Stats.WebGold = amount
 	case "ngocNapTuWeb":
-		u.Stats.NgocNapTuWeb = amount
+		u.Stats.WebGems = amount
 	default:
 		return nil, ErrInvalidBalanceType
 	}
@@ -181,7 +181,7 @@ func (s *service) UpdateBalance(ctx context.Context, authID int32, typ string, a
 	return u.Stats, nil
 }
 
-func (s *service) AddVangNapTuWeb(ctx context.Context, authID int32, amount int64) (*GameStats, error) {
+func (s *service) AddWebGold(ctx context.Context, authID int32, amount int64) (*GameStats, error) {
 	u, err := s.mustStats(ctx, authID)
 	if err != nil {
 		return nil, err
@@ -189,14 +189,14 @@ func (s *service) AddVangNapTuWeb(ctx context.Context, authID int32, amount int6
 	if amount <= 0 {
 		return nil, ErrInvalidAmount
 	}
-	u.Stats.VangNapTuWeb += amount
+	u.Stats.WebGold += amount
 	if err := s.repo.Save(ctx, u); err != nil {
 		return nil, err
 	}
 	return u.Stats, nil
 }
 
-func (s *service) AddNgocNapTuWeb(ctx context.Context, authID int32, amount int64) (*GameStats, error) {
+func (s *service) AddWebGems(ctx context.Context, authID int32, amount int64) (*GameStats, error) {
 	u, err := s.mustStats(ctx, authID)
 	if err != nil {
 		return nil, err
@@ -204,17 +204,17 @@ func (s *service) AddNgocNapTuWeb(ctx context.Context, authID int32, amount int6
 	if amount <= 0 {
 		return nil, ErrInvalidAmount
 	}
-	u.Stats.NgocNapTuWeb += amount
+	u.Stats.WebGems += amount
 	if err := s.repo.Save(ctx, u); err != nil {
 		return nil, err
 	}
 	return u.Stats, nil
 }
 
-func (s *service) GetTop10BySucManh(ctx context.Context) ([]TopEntry, error) {
+func (s *service) GetTop10ByPower(ctx context.Context) ([]TopEntry, error) {
 	return s.repo.Top10BySucManh(ctx)
 }
-func (s *service) GetTop10ByVang(ctx context.Context) ([]TopEntry, error) {
+func (s *service) GetTop10ByGold(ctx context.Context) ([]TopEntry, error) {
 	return s.repo.Top10ByVang(ctx)
 }
 
@@ -233,7 +233,7 @@ func (s *service) AddItemWeb(ctx context.Context, authID int32, itemID int32) (s
 		return "", err
 	}
 	if u == nil {
-		return "", ErrUserNotFound
+		return "", ErrNotFound
 	}
 	balance, err := s.pay.GetPayBalance(ctx, u.AuthID)
 	if err != nil {
@@ -265,7 +265,7 @@ func (s *service) GetItemsWeb(ctx context.Context, authID int32) ([]*WebItem, er
 		return nil, err
 	}
 	if u == nil {
-		return nil, ErrUserNotFound
+		return nil, ErrNotFound
 	}
 	return u.Items, nil
 }
@@ -276,7 +276,7 @@ func (s *service) UseItemWeb(ctx context.Context, authID int32, itemIDs []int32)
 		return err
 	}
 	if u == nil {
-		return ErrUserNotFound
+		return ErrNotFound
 	}
 	requested := map[int32]int{}
 	for _, id := range itemIDs {
@@ -334,7 +334,7 @@ func (s *service) SavePosition(ctx context.Context, userID int32, x, y int32, ma
 	}
 	pos.X = float64(x)
 	pos.Y = float64(y)
-	pos.MapHienTai = mapName
+	pos.CurrentMap = mapName
 	return s.repo.SavePositionByUserID(ctx, pos)
 }
 

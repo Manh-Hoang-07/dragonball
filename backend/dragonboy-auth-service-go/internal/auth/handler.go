@@ -82,7 +82,13 @@ func (h *Handler) Login(ctx context.Context, req *pb.LoginRequest) (*pb.LoginRes
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	return &pb.LoginResponse{SessionId: res.SessionID}, nil
+	return &pb.LoginResponse{
+		SessionId:    res.SessionID,
+		AccessToken:  res.AccessToken,
+		RefreshToken: res.RefreshToken,
+		AuthId:        int32(res.AuthID),
+		Role:          res.Role,
+	}, nil
 }
 
 func (h *Handler) VerifyOTP(ctx context.Context, req *pb.VerifyOtpRequest) (*pb.VerifyOtpResponse, error) {
@@ -204,7 +210,7 @@ func (h *Handler) GetProfile(ctx context.Context, req *pb.GetProfileRequest) (*p
 		return nil, mapErr(err)
 	}
 	return &pb.GetProfileReponse{
-		BiBan: res.BiBan, Role: res.Role, AvatarUrl: res.AvatarURL, Username: res.Username,
+		BiBan: res.IsBanned, Role: res.Role, AvatarUrl: res.AvatarURL, Username: res.Username,
 	}, nil
 }
 

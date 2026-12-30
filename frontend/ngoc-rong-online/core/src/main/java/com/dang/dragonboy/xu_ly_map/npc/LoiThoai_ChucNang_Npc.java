@@ -39,13 +39,13 @@ public class LoiThoai_ChucNang_Npc {
     }
 
     public static String[] getLoiThoaiTrong(String npcName) {
-        return LOITHOAI_TRONG_DATA.getOrDefault(npcName, new String[] {"null"});
+        return LOITHOAI_TRONG_DATA.containsKey(npcName) ? LOITHOAI_TRONG_DATA.get(npcName) : new String[] {"null"};
     }
 
     public static String[] getLoiThoaiNgoai(String npcName) {
-        return LOITHOAI_NGOAI_DATA.getOrDefault(npcName, new String[] {"null"});
+        return LOITHOAI_NGOAI_DATA.containsKey(npcName) ? LOITHOAI_NGOAI_DATA.get(npcName) : new String[] {"null"};
     }
     public static String[] getChucNang(String npcName) {
-        return CHUCNANG_DATA.getOrDefault(npcName, new String[] {"null"});
+        return CHUCNANG_DATA.containsKey(npcName) ? CHUCNANG_DATA.get(npcName) : new String[] {"null"};
     }
 }

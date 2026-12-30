@@ -18,7 +18,7 @@ type Handler struct {
 func NewHandler(svc Service) *Handler { return &Handler{svc: svc} }
 
 func (h *Handler) CreateFinanceRecord(ctx context.Context, req *pb.CreateFinanceRequest) (*pb.FinanceResponse, error) {
-	f, err := h.svc.CreateFinanceRecord(ctx, req.UserId, req.Type, req.Amount)
+	f, err := h.svc.CreateFinanceRecord(ctx, req.UserId, req.Type, int64(req.Amount))
 	if err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}

@@ -6,6 +6,13 @@ public class MapIdHelper {
             case "Nhà Gôhan":   return 1;
             case "Làng Aru":    return 2;
             case "Đồi Hoa Cúc": return 3;
+            case "Map 39":      return 39;
+            case "Map 40":      return 40;
+            case "Map 41":      return 41;
+            case "Map 147":     return 147;
+            case "Map 153":     return 153;
+            case "Map 182":     return 182;
+            case "Map 200":     return 200;
             default: return 0;
         }
     }

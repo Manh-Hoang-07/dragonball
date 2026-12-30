@@ -9,8 +9,8 @@ import (
 // Tách riêng để service không cần biết gì về gRPC status code.
 var (
 	ErrNotFound     = errors.New("not found")
-	ErrAlreadyExist = errors.New("already exists")
-	ErrInvalidArg   = errors.New("invalid argument")
+	ErrAlreadyExists = errors.New("already exists")
+	ErrInvalidArgument   = errors.New("invalid argument")
 )
 
 // NotFoundError giữ thông điệp tiếng Việt của bản TS.
@@ -25,14 +25,14 @@ type AlreadyExistsError struct{ Msg string }
 
 func (e *AlreadyExistsError) Error() string { return e.Msg }
 
-func (e *AlreadyExistsError) Is(target error) bool { return target == ErrAlreadyExist }
+func (e *AlreadyExistsError) Is(target error) bool { return target == ErrAlreadyExists }
 
-// InvalidArgError giữ thông điệp tiếng Việt của bản TS.
-type InvalidArgError struct{ Msg string }
+// InvalidArgumentError giữ thông điệp tiếng Việt của bản TS.
+type InvalidArgumentError struct{ Msg string }
 
-func (e *InvalidArgError) Error() string { return e.Msg }
+func (e *InvalidArgumentError) Error() string { return e.Msg }
 
-func (e *InvalidArgError) Is(target error) bool { return target == ErrInvalidArg }
+func (e *InvalidArgumentError) Is(target error) bool { return target == ErrInvalidArgument }
 
 // PermissionDeniedError — bản TS dùng status.PERMISSION_DENIED ở Accept/Reject,
 // GetMessage (dm/group không thuộc về user), Update/DeleteComment.

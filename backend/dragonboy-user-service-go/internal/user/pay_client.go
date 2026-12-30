@@ -2,12 +2,11 @@ package user
 
 import (
 	"context"
-	"strconv"
 
 	paypb "github.com/DANG-PH/user-service-go/internal/protocol/pb/pay"
 
+	"github.com/DANG-PH/user-service-go/internal/grpcinternal"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 // PayClientImpl gá»i pay-service qua gRPC (paypb.NewPayServiceClient).
@@ -18,11 +17,11 @@ type PayClientImpl struct {
 	client paypb.PayServiceClient
 }
 
-func NewPayClient(addr string) (*PayClientImpl, error) {
+func NewPayClient(addr, internalToken string) (PayClient, error) {
 	if addr == "" {
 		return nil, nil // PAY_URL trá»‘ng: fast-path/cron sáº½ log lá»—i, khÃ´ng crash app.
 	}
-	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(addr, grpcinternal.DialOptions(internalToken)...)
 	if err != nil {
 		return nil, err
 	}
@@ -58,11 +57,7 @@ func (p *PayClientImpl) GetPayBalance(ctx context.Context, userID int32) (int64,
 		return 0, nil
 	}
 	// TS: Number(payResp.pay?.tien) || 0 — chấp nhận cả "10000" và "10000.5".
-	f, err := strconv.ParseFloat(resp.Pay.Tien, 64)
-	if err != nil {
-		return 0, nil // TS: Number(...) -> NaN -> || 0
-	}
-	return int64(f), nil
+	return resp.Pay.Balance, nil
 }
 
 var errPayUnavailable = &payUnavailableError{}

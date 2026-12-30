@@ -151,6 +151,37 @@ func (h *Hub) OnKickUser(userID int32) {
 
 // === API PUBLIC — call site không thay đổi ===
 
+// SendTextToUser gửi JSON text (kênh quái) về đúng 1 conn theo userID.
+// Phase 1 single-instance, như BroadcastTextToMap.
+func (h *Hub) SendTextToUser(userID int32, data []byte) {
+	h.mu.RLock()
+	c, ok := h.connsByUser[userID]
+	h.mu.RUnlock()
+	if ok {
+		c.SendText(data)
+	}
+}
+
+// BroadcastTextToMap gửi JSON text (kênh quái) tới tất cả conn trong map.
+// Không đi qua bus cross-instance như BroadcastToMap: kênh quái Phase 1
+// chạy single-instance; multi-instance cần thêm publish job riêng sau này.
+func (h *Hub) BroadcastTextToMap(mapID string, data []byte) {
+	h.mu.RLock()
+	room, ok := h.roomsByMap[mapID]
+	if !ok {
+		h.mu.RUnlock()
+		return
+	}
+	conns := make([]*Conn, 0, len(room))
+	for c := range room {
+		conns = append(conns, c)
+	}
+	h.mu.RUnlock()
+	for _, c := range conns {
+		c.SendText(data)
+	}
+}
+
 // BroadcastToMap gửi message tới tất cả conn trong map, TRỪ conn excludeConn.
 // excludeConn = nil để gửi tới tất cả.
 //

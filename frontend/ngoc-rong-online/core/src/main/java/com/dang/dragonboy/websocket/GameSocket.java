@@ -7,8 +7,11 @@ import com.dang.dragonboy.he_thong.AppConfig;
 import com.dang.dragonboy.item.Item;
 import com.dang.dragonboy.network.DTO.ItemCanLuu;
 import com.dang.dragonboy.nhan_vat.NhanVat;
+import com.dang.dragonboy.skill.SkillCatalog;
+
 import io.socket.client.IO;
 import io.socket.client.Socket;
+import io.socket.emitter.Emitter;
 import org.json.JSONObject;
 import java.util.*;
 import com.google.gson.Gson;
@@ -25,6 +28,15 @@ public class GameSocket {
     public static int retryCount = 0;
 
     public static void connect(String token) {
+        // Go game-service (dragonboy-game-service-go, ws-game :3012) là server
+        // realtime duy nhất còn chạy. Socket.IO NestJS production
+        // (ws.dangpham.id.vn) không còn dùng nữa nên kết nối thẳng Go.
+        GameSocketGo.connect(token);
+    }
+
+    // Phần Socket.IO master cũ đã bị loại bỏ: cần Socket.IO thì khôi phục từ
+    // git history (GameSocket.java, trước commit này).
+    private static void connectSocketIoLegacy(String token) {
         if (isConnected()) return;
         if (isReconnecting) return;
 
@@ -41,43 +53,52 @@ public class GameSocket {
 
             socket = IO.socket(AppConfig.get("ws.nestjs.url"), opts);
 
-            socket.on(Socket.EVENT_CONNECT, args -> {
-                System.out.println("WS CONNECTED");
-                retryCount = 0;
-                isReconnecting = false;
-                if (!eventsRegistered) {
-                    // Lần đầu connect
-                    registerGameEvents();
-                    eventsRegistered = true;
-                    isManualDisconnect = false;
-                } else {
-                    // Reconnect (dưới hoặc trên 10s)
-                    // Push lại state thật vì A, C, D có thể đang thấy state cũ
-                    syncMyState();
-                    try {
-                        guiPlayerMove(State_Management.getNhanVat());
-                    } catch (Exception e) {
+            socket.on(Socket.EVENT_CONNECT, new Emitter.Listener() {
+                @Override
+                public void call(Object... args) {
+                    System.out.println("WS CONNECTED");
+                    retryCount = 0;
+                    isReconnecting = false;
+                    if (!eventsRegistered) {
+                        // Lần đầu connect
+                        registerGameEvents();
+                        eventsRegistered = true;
+                        isManualDisconnect = false;
+                    } else {
+                        // Reconnect (dưới hoặc trên 10s)
+                        // Push lại state thật vì A, C, D có thể đang thấy state cũ
+                        syncMyState();
+                        try {
+                            guiPlayerMove(State_Management.getNhanVat());
+                        } catch (Exception e) {
 
+                        }
                     }
+
+                    // === connect Go sau khi Socket.IO master OK ===
+                    GameSocketGo.connect(token);
                 }
-
-                // === connect Go sau khi Socket.IO master OK ===
-                GameSocketGo.connect(token);
             });
 
-            socket.on(Socket.EVENT_CONNECT_ERROR, args -> {
-                System.out.println("WS CONNECT ERROR: " + args[0]);
-                scheduleReconnect();
-            });
-
-            socket.on(Socket.EVENT_DISCONNECT, args -> {
-                String reason = args.length > 0 ? args[0].toString() : "";
-                if (!reason.equals("io server disconnect")) {
+            socket.on(Socket.EVENT_CONNECT_ERROR, new Emitter.Listener() {
+                @Override
+                public void call(Object... args) {
+                    System.out.println("WS CONNECT ERROR: " + args[0]);
                     scheduleReconnect();
                 }
+            });
 
-                // === master mất → kill luôn slave ===
-                GameSocketGo.disconnect();
+            socket.on(Socket.EVENT_DISCONNECT, new Emitter.Listener() {
+                @Override
+                public void call(Object... args) {
+                    String reason = args.length > 0 ? args[0].toString() : "";
+                    if (!reason.equals("io server disconnect")) {
+                        scheduleReconnect();
+                    }
+
+                    // === master mất → kill luôn slave ===
+                    GameSocketGo.disconnect();
+                }
             });
 
             socket.connect();
@@ -95,68 +116,74 @@ public class GameSocket {
         retryCount++;
 
 //        long delay = (long) Math.pow(2, retryCount) * 1000L;
-        long delay = 5 * 1000L;
+        final long delay = 5 * 1000L;
 
-        new Thread(() -> {
-            try {
-                Thread.sleep(delay);
-            } catch (InterruptedException ignored) {}
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Thread.sleep(delay);
+                } catch (InterruptedException ignored) {}
 
-            if (isManualDisconnect) return;
+                if (isManualDisconnect) return;
 
-            callPlayThenConnect();
+                callPlayThenConnect();
+            }
         }).start();
     }
 
     private static void callPlayThenConnect() {
-        new Thread(() -> {
-            try {
-                if (isManualDisconnect) return;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (isManualDisconnect) return;
 
-                URL url = new URL(AppConfig.get("api.base.url")+"/game/play");
-                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                conn.setRequestMethod("POST");
-                conn.setRequestProperty("Authorization", "Bearer " + State_Management.getToken());
-                conn.setRequestProperty("Content-Type", "application/json");
-                conn.setDoOutput(true);
+                    URL url = new URL(AppConfig.get("api.base.url")+"/game/play");
+                    HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                    conn.setRequestMethod("POST");
+                    conn.setRequestProperty("Authorization", "Bearer " + State_Management.getToken());
+                    conn.setRequestProperty("Content-Type", "application/json");
+                    conn.setDoOutput(true);
 
-                int responseCode = conn.getResponseCode();
+                    int responseCode = conn.getResponseCode();
 
-                if (responseCode == 200 || responseCode == 201) {
-                    // Đọc gameSessionId từ response
-                    Scanner scanner = new Scanner(conn.getInputStream());
-                    StringBuilder responseBody = new StringBuilder();
-                    while (scanner.hasNextLine()) responseBody.append(scanner.nextLine());
-                    scanner.close();
+                    if (responseCode == 200 || responseCode == 201) {
+                        // Đọc gameSessionId từ response
+                        Scanner scanner = new Scanner(conn.getInputStream());
+                        StringBuilder responseBody = new StringBuilder();
+                        while (scanner.hasNextLine()) responseBody.append(scanner.nextLine());
+                        scanner.close();
 
-                    JSONObject json = new JSONObject(responseBody.toString());
-                    String gameSessionId = json.getString("gameSessionId");
-                    State_Management.gameSessionId = gameSessionId;
+                        JSONObject json = new JSONObject(responseBody.toString());
+                        String gameSessionId = json.getString("gameSessionId");
+                        State_Management.gameSessionId = gameSessionId;
 
-                    System.out.println("/play success → gameSessionId: " + gameSessionId);
-                    isReconnecting = false;
+                        System.out.println("/play success → gameSessionId: " + gameSessionId);
+                        isReconnecting = false;
 
-                    if (socket != null) {
-                        socket.off();
-                        socket.close();
+                        if (socket != null) {
+                            socket.off();
+                            socket.close();
+                        }
+                        eventsRegistered = false;
+                        connect(State_Management.getToken());
+
+                    } else if (responseCode == 401) {
+                        System.out.println("Token expired, need re-login");
+                        handleTokenExpired();
+                    } else {
+                        System.out.println("/play failed: " + responseCode);
+                        isReconnecting = false;
+                        scheduleReconnect();
                     }
-                    eventsRegistered = false;
-                    connect(State_Management.getToken());
 
-                } else if (responseCode == 401) {
-                    System.out.println("Token expired, need re-login");
-                    handleTokenExpired();
-                } else {
-                    System.out.println("/play failed: " + responseCode);
+                    conn.disconnect();
+                } catch (Exception e) {
+                    e.printStackTrace();
                     isReconnecting = false;
                     scheduleReconnect();
                 }
-
-                conn.disconnect();
-            } catch (Exception e) {
-                e.printStackTrace();
-                isReconnecting = false;
-                scheduleReconnect();
             }
         }).start();
     }
@@ -203,78 +230,207 @@ public class GameSocket {
 
     private static void registerGameEvents() {
         // ===== PLAYER STATE (đụng Texture → postRunnable) =====
-        socket.on("mapSnapshot", args ->
-            Gdx.app.postRunnable(() -> WorldState.onMapSnapshot(args)));
-
-        socket.on("playerSpawn", args ->
-            Gdx.app.postRunnable(() -> {
-                System.out.println("===== playerSpawn =====");
-                System.out.println(args[0]);
-                WorldState.onPlayerSpawn(args);
-            }));
-
-        socket.on("playerDespawn", args ->
-            Gdx.app.postRunnable(() -> {
-                System.out.println("===== playerDespawn =====");
-                System.out.println(args[0]);
-                WorldState.onPlayerDespawn(args);
-            }));
-
-        // Race condition không đáng kể với game → không cần postRunnable
-        if (PlayerState.modServer == MOD_SERVER.NESTJS) {
-            socket.on("playerSync", args -> WorldState.onPlayerSync(args)); // PlayerSync giờ đến từ Go k phải NestJS nữa
-        }
-        socket.on("playerChat", args -> WorldState.onPlayerChat(args));
-
-        // ===== SKILL (không đụng Texture) =====
-        socket.on("useSkill", args -> WorldState.onUseSkill(args));
-        socket.on("cancelSkill", args -> WorldState.onCancelSkill(args));
-        socket.on("syncSkills", args -> WorldState.onSyncSkills(args));
-
-        // ===== DEO LUNG (đụng Texture → postRunnable) =====
-        socket.on("useCosmetic", args ->
-            Gdx.app.postRunnable(() -> WorldState.onPlayerUseCosmetic(args)));
-        socket.on("cancelCosmetic", args ->
-            Gdx.app.postRunnable(() -> WorldState.onPlayerCancelCosmetic(args)));
-
-        // ===== ITEM (không đụng Texture) =====
-        socket.on("addItem", args -> WorldState.onAddItem(args));
-
-        // ===== TRADE (không đụng Texture) =====
-        socket.on("trade:request", args -> WorldState.onTradeItem(args));
-        socket.on("trade:open", args -> WorldState.onTradeOpen(args));
-        socket.on("trade:cancelled", args -> WorldState.onTradeCancel(args));
-        socket.on("trade:offer:update", args -> WorldState.onTradeUpdate(args));
-        socket.on("trade:bothLocked", WorldState::onTradeBothLock);
-        socket.on("trade:check:ok", WorldState::onTradeCheckOk);
-        socket.on("trade:success", WorldState::onTradeSuccess);
-
-        // ===== NOTIFICATION (không đụng Texture) =====
-        socket.on("notification", args -> WorldState.onNotification(args));
-
-        // ===== Gọi Rồng Thần =====
-        socket.on("uocRongThanResult", args -> WorldState.onRongThanResult(args));
-        socket.on("uocRongThan", args -> WorldState.onRongThan(args));
-
-        // ===== FORCE LOGOUT =====
-        socket.on("force_logout", args -> {
-            try {
-                JSONObject data = (JSONObject) args[0];
-                String message = data.getString("message");
-
-                System.out.println("FORCE LOGOUT: " + message);
-
-                State_Management.setForceLogout(true);
-                State_Management.setForceLogoutMessage(message);
-
-                retryCount = MAX_RETRY;
-                eventsRegistered = false;
-            } catch (Exception e) {
-                e.printStackTrace();
+        socket.on("mapSnapshot", new Emitter.Listener() {
+            @Override
+            public void call(Object... args) {
+                Gdx.app.postRunnable(new Runnable() {
+                    @Override
+                    public void run() {
+                        WorldState.onMapSnapshot(args);
+                    }
+                });
             }
         });
 
-        socket.on("reloadShop", args -> WorldState.onReloadShop(args));
+        socket.on("playerSpawn", new Emitter.Listener() {
+            @Override
+            public void call(Object... args) {
+                Gdx.app.postRunnable(new Runnable() {
+                    @Override
+                    public void run() {
+                        System.out.println("===== playerSpawn =====");
+                        System.out.println(args[0]);
+                        WorldState.onPlayerSpawn(args);
+                    }
+                });
+            }
+        });
+
+        socket.on("playerDespawn", new Emitter.Listener() {
+            @Override
+            public void call(Object... args) {
+                Gdx.app.postRunnable(new Runnable() {
+                    @Override
+                    public void run() {
+                        System.out.println("===== playerDespawn =====");
+                        System.out.println(args[0]);
+                        WorldState.onPlayerDespawn(args);
+                    }
+                });
+            }
+        });
+
+        // Race condition không đáng kể với game → không cần postRunnable
+        if (PlayerState.modServer == MOD_SERVER.NESTJS) {
+            socket.on("playerSync", new Emitter.Listener() {
+                @Override
+                public void call(Object... args) {
+                    WorldState.onPlayerSync(args);
+                }
+            }); // PlayerSync giờ đến từ Go k phải NestJS nữa
+        }
+        socket.on("playerChat", new Emitter.Listener() {
+            @Override
+            public void call(Object... args) {
+                WorldState.onPlayerChat(args);
+            }
+        });
+
+        // ===== SKILL (không đụng Texture) =====
+        socket.on("useSkill", new Emitter.Listener() {
+            @Override
+            public void call(Object... args) {
+                WorldState.onUseSkill(args);
+            }
+        });
+        socket.on("cancelSkill", new Emitter.Listener() {
+            @Override
+            public void call(Object... args) {
+                WorldState.onCancelSkill(args);
+            }
+        });
+        socket.on("syncSkills", new Emitter.Listener() {
+            @Override
+            public void call(Object... args) {
+                WorldState.onSyncSkills(args);
+            }
+        });
+
+        // ===== DEO LUNG (đụng Texture → postRunnable) =====
+        socket.on("useCosmetic", new Emitter.Listener() {
+            @Override
+            public void call(Object... args) {
+                Gdx.app.postRunnable(new Runnable() {
+                    @Override
+                    public void run() {
+                        WorldState.onPlayerUseCosmetic(args);
+                    }
+                });
+            }
+        });
+        socket.on("cancelCosmetic", new Emitter.Listener() {
+            @Override
+            public void call(Object... args) {
+                Gdx.app.postRunnable(new Runnable() {
+                    @Override
+                    public void run() {
+                        WorldState.onPlayerCancelCosmetic(args);
+                    }
+                });
+            }
+        });
+
+        // ===== ITEM (không đụng Texture) =====
+        socket.on("addItem", new Emitter.Listener() {
+            @Override
+            public void call(Object... args) {
+                WorldState.onAddItem(args);
+            }
+        });
+
+        // ===== TRADE (không đụng Texture) =====
+        socket.on("trade:request", new Emitter.Listener() {
+            @Override
+            public void call(Object... args) {
+                WorldState.onTradeItem(args);
+            }
+        });
+        socket.on("trade:open", new Emitter.Listener() {
+            @Override
+            public void call(Object... args) {
+                WorldState.onTradeOpen(args);
+            }
+        });
+        socket.on("trade:cancelled", new Emitter.Listener() {
+            @Override
+            public void call(Object... args) {
+                WorldState.onTradeCancel(args);
+            }
+        });
+        socket.on("trade:offer:update", new Emitter.Listener() {
+            @Override
+            public void call(Object... args) {
+                WorldState.onTradeUpdate(args);
+            }
+        });
+        socket.on("trade:bothLocked", new Emitter.Listener() {
+            @Override
+            public void call(Object... args) {
+                WorldState.onTradeBothLock(args);
+            }
+        });
+        socket.on("trade:check:ok", new Emitter.Listener() {
+            @Override
+            public void call(Object... args) {
+                WorldState.onTradeCheckOk(args);
+            }
+        });
+        socket.on("trade:success", new Emitter.Listener() {
+            @Override
+            public void call(Object... args) {
+                WorldState.onTradeSuccess(args);
+            }
+        });
+
+        // ===== NOTIFICATION (không đụng Texture) =====
+        socket.on("notification", new Emitter.Listener() {
+            @Override
+            public void call(Object... args) {
+                WorldState.onNotification(args);
+            }
+        });
+
+        // ===== Gọi Rồng Thần =====
+        socket.on("uocRongThanResult", new Emitter.Listener() {
+            @Override
+            public void call(Object... args) {
+                WorldState.onRongThanResult(args);
+            }
+        });
+        socket.on("uocRongThan", new Emitter.Listener() {
+            @Override
+            public void call(Object... args) {
+                WorldState.onRongThan(args);
+            }
+        });
+
+        // ===== FORCE LOGOUT =====
+        socket.on("force_logout", new Emitter.Listener() {
+            @Override
+            public void call(Object... args) {
+                try {
+                    JSONObject data = (JSONObject) args[0];
+                    String message = data.getString("message");
+
+                    System.out.println("FORCE LOGOUT: " + message);
+
+                    State_Management.setForceLogout(true);
+                    State_Management.setForceLogoutMessage(message);
+
+                    retryCount = MAX_RETRY;
+                    eventsRegistered = false;
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+        });
+
+        socket.on("reloadShop", new Emitter.Listener() {
+            @Override
+            public void call(Object... args) {
+                WorldState.onReloadShop(args);
+            }
+        });
     }
 
     public static boolean isConnected() {
@@ -282,6 +438,10 @@ public class GameSocket {
     }
 
     public static void guiSetMap(String oldMap, String newMap, NhanVat nhanVat) {
+        // Đường realtime hiện tại là Go (GameSocketGo, chỉ sync player-move);
+        // Socket.IO đã bỏ nên không emit setMap nữa. Chuyển map vẫn chạy
+        // ở client; guard này tránh NPE/stack trace khi socket == null.
+        if (socket == null || !socket.connected()) return;
         try {
             JSONObject data = new JSONObject();
             data.put("oldMap", oldMap);
@@ -472,20 +632,11 @@ public class GameSocket {
         socket.emit("add-item", data);
     }
 
-    public static void useSkill(String skillId, int timeSkill) throws Exception {
-        JSONObject data = new JSONObject();
-        data.put("skillId", skillId);
-        data.put("timeSkill", timeSkill);
-
-        socket.emit("use-skill", data);
-    }
-
-    public static void cancelSkill(String skillId) throws Exception {
-        JSONObject data = new JSONObject();
-        data.put("skillId", skillId);
-
-        socket.emit("cancel-skill", data);
-    }
+    /** Gửi skill theo mã duy nhất (vd {@code "td-2"}). */
+    // useSkill/cancelSkill đã bị loại bỏ: Socket.IO đã bị gỡ khỏi game
+    // (GameSocket.connect chỉ còn gọi GameSocketGo), socket luôn null nên
+    // mọi emit đều ném NPE. Skill đánh quái đi qua GameSocketGo.guiSkill
+    // (kênh JSON text tới game-service Go).
 
     private static void syncMyState() {
         try {

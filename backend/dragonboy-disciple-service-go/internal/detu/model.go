@@ -7,9 +7,9 @@ import (
 // DeTu là domain model — không có DB tag, không biết gì về GORM/proto.
 // Layer khác (handler / repository) sẽ map qua/lại với type cụ thể của họ.
 type DeTu struct {
-	ID      int32
-	UserId  int32
-	SucManh int64
+	ID     int32
+	UserID int32
+	Power  int64
 }
 
 // FromProto convert proto message → domain.
@@ -19,8 +19,8 @@ func FromProto(p *pb.DeTu) DeTu {
 	}
 	return DeTu{
 		ID:      p.Id,
-		UserId:  p.UserId,
-		SucManh: p.SucManh,
+		UserID:  p.UserId,
+		Power:   p.SucManh,
 	}
 }
 
@@ -28,7 +28,7 @@ func FromProto(p *pb.DeTu) DeTu {
 func (d DeTu) ToProto() *pb.DeTu {
 	return &pb.DeTu{
 		Id:      d.ID,
-		UserId:  d.UserId,
-		SucManh: d.SucManh,
+		UserId:  d.UserID,
+		SucManh: d.Power,
 	}
 }

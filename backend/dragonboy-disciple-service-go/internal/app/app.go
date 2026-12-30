@@ -7,14 +7,13 @@ import (
 
 	"github.com/DANG-PH/disciple-service-go/internal/config"
 	"github.com/DANG-PH/disciple-service-go/internal/detu"
-	detumysql "github.com/DANG-PH/disciple-service-go/internal/detu/mysql"
+	detupostgres "github.com/DANG-PH/disciple-service-go/internal/detu/postgres"
+	"github.com/DANG-PH/disciple-service-go/internal/db"
 	pb "github.com/DANG-PH/disciple-service-go/internal/protocol/pb"
-	grpcserver "github.com/DANG-PH/disciple-service-go/internal/transport/grpc"
-	httpserver "github.com/DANG-PH/disciple-service-go/internal/transport/http"
+	grpcserver "github.com/DANG-PH/disciple-service-go/internal/transport/grpcserver"
+	httpserver "github.com/DANG-PH/disciple-service-go/internal/transport/httpserver"
 
-	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
-	gormlogger "gorm.io/gorm/logger"
 )
 
 type App struct {
@@ -26,28 +25,27 @@ type App struct {
 }
 
 func New(cfg *config.Config, log *slog.Logger) (*App, error) {
-	// 1. Open DB.
-	db, err := gorm.Open(mysql.Open(cfg.DB.DSN()), &gorm.Config{
-		Logger: gormlogger.Default.LogMode(gormlogger.Warn),
-	})
+	// 1. Open PostgreSQL qua internal/db (điểm mở DB duy nhất).
+	db, err := db.Open(cfg.PG.DSN(), log)
 	if err != nil {
-		return nil, fmt.Errorf("connect db: %w", err)
+		return nil, err
 	}
-	sqlDB, err := db.DB()
-	if err != nil {
-		return nil, fmt.Errorf("get sql.DB: %w", err)
+
+	// AutoMigrate chỉ khi PG_AUTOMIGRATE=true (mặc định false: dùng schema sẵn có).
+	if cfg.PGMigrate {
+		if err := detupostgres.Migrate(db); err != nil {
+			return nil, fmt.Errorf("migrate: %w", err)
+		}
+		log.Info("automigrate done")
 	}
-	sqlDB.SetMaxOpenConns(50)
-	sqlDB.SetMaxIdleConns(10)
-	log.Info("db connected", "host", cfg.DB.Host, "name", cfg.DB.Name)
 
 	// 2. Wire deps.
-	repo := detumysql.NewRepository(db)
+	repo := detupostgres.NewRepository(db)
 	svc := detu.NewService(repo)
 	handler := detu.NewHandler(svc)
 
 	// 3. gRPC server.
-	gs := grpcserver.NewServer(log, cfg.GRPCPort)
+	gs := grpcserver.NewServer(log, cfg.GRPCPort, cfg.InternalToken)
 	pb.RegisterDeTuServiceServer(gs.GRPC(), handler)
 
 	// 4. HTTP healthcheck server.
@@ -84,8 +82,8 @@ func (a *App) Run(ctx context.Context) error {
 
 func (a *App) Shutdown(_ context.Context) error {
 	a.log.Info("closing db")
-	if sqlDB, err := a.db.DB(); err == nil {
-		_ = sqlDB.Close()
+	if err := db.Close(a.db); err != nil {
+		return err
 	}
 	return nil
 }

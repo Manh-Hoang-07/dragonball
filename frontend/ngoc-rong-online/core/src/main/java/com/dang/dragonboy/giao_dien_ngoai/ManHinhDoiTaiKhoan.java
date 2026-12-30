@@ -13,7 +13,6 @@ import com.badlogic.gdx.InputAdapter;
 
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
-import com.dang.dragonboy.du_lieu.LocalStorage;
 import com.dang.dragonboy.hien_thi.QuanLyCamera;
 import com.dang.dragonboy.network.DTO.ProfileResult;
 import com.dang.dragonboy.network.DTO.UserResponse;
@@ -24,14 +23,25 @@ import com.dang.dragonboy.network.*;
 
 enum TrangThaiManHinh {
     NONE,
-    DANGKY_STEP1,
-    DANGKY_STEP2,
-    DANGKY_STEP3,
-    VERIFY_OTP,
+    DANGKY,
     THONGBAO,
 }
 
 public class ManHinhDoiTaiKhoan implements Screen {
+    // Form đăng ký: 1 màn hình duy nhất, 5 ô nhập xếp dọc theo các hàng này (tọa độ y của ĐÁY ô,
+    // giống oY1/oY2 của form đăng nhập — ô chiếm từ y đến y + CHIEU_CAO_O_NHAP_DANGKY).
+    private static final float[] Y_CAC_O_NHAP_DANGKY = {364f, 320f, 276f, 232f, 188f};
+    private static final float CHIEU_CAO_O_NHAP_DANGKY = 36f;
+    // Panel chứa 5 ô: x, y của góc dưới trái, và kích thước.
+    private static final float DANGKY_PANEL_X = 327.5f;
+    private static final float DANGKY_PANEL_Y = 178f;
+    private static final float DANGKY_PANEL_W = 365f;
+    private static final float DANGKY_PANEL_H = 240f;
+    // Nút "Đăng ký" / "Quay lại" nằm dưới panel, cùng hàng với các nút của form đăng nhập.
+    private static final float DANGKY_NUT_Y = 118f;
+    private static final String KY_TU_HOP_LE =
+        "[a-zA-Z0-9 !@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>\\/?`~]";
+
     private TrangThaiManHinh trangThaiManHinh = TrangThaiManHinh.NONE;
     private Main game;
     private final QuanLyCamera camManager = new QuanLyCamera();
@@ -39,7 +49,7 @@ public class ManHinhDoiTaiKhoan implements Screen {
     private SpriteBatch batch;
     private BitmapFont font, fontText, fontThuong;
     private GlyphLayout layout;
-    private Texture sky, nuixa, nui, nuicay, nuithap;
+    private Texture sky, nuixa, nui, cayco, thap;
     private Texture logo, nutdn, nutclick;
     private Texture khungdangnhap;
 
@@ -59,24 +69,17 @@ public class ManHinhDoiTaiKhoan implements Screen {
     private boolean isThongBaoOKPressed = false;
     private String noiDungThongBao = "Để lấy lại mật khẩu xin vui lòng truy cập website https://nronline.vercel.app";
 
+    // Form đăng ký: đủ 5 trường trên 1 màn hình, bấm "Đăng ký" là gọi API luôn.
     private String tenTaiKhoanDky = "";
     private String matKhauDky = "";
-    private boolean oNhapTaiKhoanDuocChonDky = false;
-    private boolean oNhapMatKhauDuocChonDky = false;
-
     private String tenEmailDky = "";
     private String RealnameDky = "";
+    private String GameNameDky = "";
+    private boolean oNhapTaiKhoanDuocChonDky = false;
+    private boolean oNhapMatKhauDuocChonDky = false;
     private boolean oNhapEmailDuocChonDky = false;
     private boolean oNhapRealnameDuocChonDky = false;
-
-    private String GameNameDky = "";
     private boolean oNhapGameNameDuocChonDky = false;
-
-    private String maOTP = "";
-    private String maCapcha = "";
-    private String maRandomCapcha = ""; // random Capcha mỗi lần login
-    private boolean oNhapMaOTP = false;
-    private boolean oNhapMaCapcha = false;
 
     private String tenTaiKhoan = "";
     private String matKhau = "";
@@ -84,8 +87,6 @@ public class ManHinhDoiTaiKhoan implements Screen {
     private boolean oNhapMatKhauDuocChon = false;
 
     private int nutManHinhDangKyChon = -1;
-
-    private String sessionId = "";
 
     private boolean isGooglePressed = false;
 
@@ -101,15 +102,15 @@ public class ManHinhDoiTaiKhoan implements Screen {
         this.tenTaiKhoanDky = tenNhanVat;
         this.RealnameDky = tenNhanVat;
         this.GameNameDky = tenNhanVat;
-        this.trangThaiManHinh = TrangThaiManHinh.DANGKY_STEP1;
+        this.doiTrangThai(TrangThaiManHinh.DANGKY);
     }
 
     @Override public void show() {
         sky = new Texture("hud/giaodienngoai/"+"traidat"+ "/" + "sky_" + "traidat" + ".png");
         nuixa = new Texture("hud/giaodienngoai/"+"traidat"+ "/" + "nuixa_" + "traidat" + ".png");
         nui = new Texture("hud/giaodienngoai/" + "traidat" + "/" + "nui_" + "traidat" + ".png");
-        nuicay = new Texture("hud/giaodienngoai/"+"traidat"+ "/" + "nuicay_" + "traidat" + ".png");
-        nuithap = new Texture("hud/giaodienngoai/"+"traidat"+ "/" + "nuithap_" + "traidat" + ".png");
+        cayco = new Texture("hud/giaodienngoai/"+"traidat"+ "/" + "nuicay_" + "traidat" + ".png");
+        thap = new Texture("hud/giaodienngoai/"+"traidat"+ "/" + "nuithap_" + "traidat" + ".png");
 
         logo = new Texture("hud/giaodienngoai/chung/chuberong.png");
         nutdn = new Texture("hud/giaodienngoai/chung/nutdangnhap3.png");
@@ -146,15 +147,12 @@ public class ManHinhDoiTaiKhoan implements Screen {
             @Override
             public boolean keyTyped(char character) {
                 // Bàn phím ảo Android gửi ký tự '\n' khi bấm Enter/Done — coi như bấm nút xác nhận
-                // chính của màn hình hiện tại (OK / Tiếp theo / Xác nhận), giống hệt lúc tap chuột.
+                // chính của màn hình hiện tại (OK / Đăng ký / Xác nhận), giống hệt lúc tap chuột.
                 if (character == '\n' || character == '\r') {
                     if (trangThaiManHinh == TrangThaiManHinh.NONE) {
                         chuyenManHinhOK = true;
                         thoiGianHienNutClick = 0.1f;
-                    } else if (trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP1
-                        || trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP2
-                        || trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP3
-                        || trangThaiManHinh == TrangThaiManHinh.VERIFY_OTP) {
+                    } else if (trangThaiManHinh == TrangThaiManHinh.DANGKY) {
                         nutManHinhDangKyChon = 0;
                         thoiGianHienNutClick = 0.1f;
                     }
@@ -163,104 +161,47 @@ public class ManHinhDoiTaiKhoan implements Screen {
                 if (trangThaiManHinh == TrangThaiManHinh.NONE) {
                     if (oNhapTaiKhoanDuocChon) {
                         if (character == '\b') {
-                            if (!tenTaiKhoan.isEmpty()) {
-                                tenTaiKhoan = tenTaiKhoan.substring(0, tenTaiKhoan.length() - 1);
-                            }
-                        } else if (Character.toString(character).matches("[a-zA-Z0-9 !@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>\\/?`~]")) {
-                            if (tenTaiKhoan.length() < 30) {
-                                tenTaiKhoan += character;
-                            }
+                            tenTaiKhoan = xoaKyTuCuoi(tenTaiKhoan);
+                        } else {
+                            tenTaiKhoan = themKyTuVaoOnhap(tenTaiKhoan, character, 30);
                         }
                     } else if (oNhapMatKhauDuocChon) {
                         if (character == '\b') {
-                            if (!matKhau.isEmpty()) {
-                                matKhau = matKhau.substring(0, matKhau.length() - 1);
-                            }
-                        } else if (Character.toString(character).matches("[a-zA-Z0-9 !@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>\\/?`~]")) {
-                            if (matKhau.length() < 30) {
-                                matKhau += character;
-                            }
+                            matKhau = xoaKyTuCuoi(matKhau);
+                        } else {
+                            matKhau = themKyTuVaoOnhap(matKhau, character, 30);
                         }
                     }
-                } else if (trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP1) {
+                } else if (trangThaiManHinh == TrangThaiManHinh.DANGKY) {
                     if (oNhapTaiKhoanDuocChonDky) {
                         if (character == '\b') {
-                            if (!tenTaiKhoanDky.isEmpty()) {
-                                tenTaiKhoanDky = tenTaiKhoanDky.substring(0, tenTaiKhoanDky.length() - 1);
-                            }
-                        } else if (Character.toString(character).matches("[a-zA-Z0-9 !@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>\\/?`~]")) {
-                            if (tenTaiKhoanDky.length() < 30) {
-                                tenTaiKhoanDky += character;
-                            }
+                            tenTaiKhoanDky = xoaKyTuCuoi(tenTaiKhoanDky);
+                        } else {
+                            tenTaiKhoanDky = themKyTuVaoOnhap(tenTaiKhoanDky, character, 30);
                         }
                     } else if (oNhapMatKhauDuocChonDky) {
                         if (character == '\b') {
-                            if (!matKhauDky.isEmpty()) {
-                                matKhauDky = matKhauDky.substring(0, matKhauDky.length() - 1);
-                            }
-                        } else if (Character.toString(character).matches("[a-zA-Z0-9 !@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>\\/?`~]")) {
-                            if (matKhauDky.length() < 30) {
-                                matKhauDky += character;
-                            }
+                            matKhauDky = xoaKyTuCuoi(matKhauDky);
+                        } else {
+                            matKhauDky = themKyTuVaoOnhap(matKhauDky, character, 30);
                         }
-                    }
-                }
-                else if (trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP2) {
-                    if (oNhapEmailDuocChonDky) {
+                    } else if (oNhapEmailDuocChonDky) {
                         if (character == '\b') {
-                            if (!tenEmailDky.isEmpty()) {
-                                tenEmailDky = tenEmailDky.substring(0, tenEmailDky.length() - 1);
-                            }
-                        } else if (Character.toString(character).matches("[a-zA-Z0-9 !@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>\\/?`~]")) {
-                            if (tenEmailDky.length() < 50) {
-                                tenEmailDky += character;
-                            }
+                            tenEmailDky = xoaKyTuCuoi(tenEmailDky);
+                        } else {
+                            tenEmailDky = themKyTuVaoOnhap(tenEmailDky, character, 50);
                         }
                     } else if (oNhapRealnameDuocChonDky) {
                         if (character == '\b') {
-                            if (!RealnameDky.isEmpty()) {
-                                RealnameDky = RealnameDky.substring(0, RealnameDky.length() - 1);
-                            }
-                        } else if (Character.toString(character).matches("[a-zA-Z0-9 !@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>\\/?`~]")) {
-                            if (RealnameDky.length() < 30) {
-                                RealnameDky += character;
-                            }
+                            RealnameDky = xoaKyTuCuoi(RealnameDky);
+                        } else {
+                            RealnameDky = themKyTuVaoOnhap(RealnameDky, character, 30);
                         }
-                    }
-                }
-                else if (trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP3) {
-                    if (oNhapGameNameDuocChonDky) {
+                    } else if (oNhapGameNameDuocChonDky) {
                         if (character == '\b') {
-                            if (!GameNameDky.isEmpty()) {
-                                GameNameDky = GameNameDky.substring(0, GameNameDky.length() - 1);
-                            }
-                        } else if (Character.toString(character).matches("[a-zA-Z0-9 !@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>\\/?`~]")) {
-                            if (GameNameDky.length() < 50) {
-                                GameNameDky += character;
-                            }
-                        }
-                    }
-                }
-                else if (trangThaiManHinh == TrangThaiManHinh.VERIFY_OTP) {
-                    if (oNhapMaOTP) {
-                        if (character == '\b') {
-                            if (!maOTP.isEmpty()) {
-                                maOTP= maOTP.substring(0, maOTP.length() - 1);
-                            }
-                        } else if (Character.toString(character).matches("[a-zA-Z0-9 !@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>\\/?`~]")) {
-                            if (maOTP.length() < 50) {
-                                maOTP += character;
-                            }
-                        }
-                    } else if (oNhapMaCapcha) {
-                        if (character == '\b') {
-                            if (!maCapcha.isEmpty()) {
-                                maCapcha = maCapcha.substring(0, maCapcha.length() - 1);
-                            }
-                        } else if (Character.toString(character).matches("[a-zA-Z0-9 !@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>\\/?`~]")) {
-                            if (maCapcha.length() < 30) {
-                                maCapcha += character;
-                            }
+                            GameNameDky = xoaKyTuCuoi(GameNameDky);
+                        } else {
+                            GameNameDky = themKyTuVaoOnhap(GameNameDky, character, 50);
                         }
                     }
                 }
@@ -276,8 +217,131 @@ public class ManHinhDoiTaiKhoan implements Screen {
         return oNhapTaiKhoanDuocChon || oNhapMatKhauDuocChon
             || oNhapTaiKhoanDuocChonDky || oNhapMatKhauDuocChonDky
             || oNhapEmailDuocChonDky || oNhapRealnameDuocChonDky
-            || oNhapGameNameDuocChonDky
-            || oNhapMaOTP || oNhapMaCapcha;
+            || oNhapGameNameDuocChonDky;
+    }
+
+    // Reset toàn bộ cờ chọn ô nhập khi chuyển trạng thái, nếu không cờ cũ của màn hình trước còn
+    // dính sang màn hình mới: gõ phím rơi vào ô không tồn tại, bàn phím ảo ở trạng thái lạ.
+    private void resetOnhapDangChon() {
+        oNhapTaiKhoanDuocChon = false;
+        oNhapMatKhauDuocChon = false;
+        oNhapTaiKhoanDuocChonDky = false;
+        oNhapMatKhauDuocChonDky = false;
+        oNhapEmailDuocChonDky = false;
+        oNhapRealnameDuocChonDky = false;
+        oNhapGameNameDuocChonDky = false;
+    }
+
+    private void doiTrangThai(TrangThaiManHinh trangThaiMoi) {
+        resetOnhapDangChon();
+        trangThaiManHinh = trangThaiMoi;
+    }
+
+    // Chọn 1 trong 5 ô của form đăng ký theo thứ tự hàng: 0=tài khoản, 1=mật khẩu, 2=email,
+    // 3=tên thật, 4=tên nhân vật. Hàng ngoài khoảng thì bỏ chọn tất cả.
+    private void chonOnhapDangKy(int hang) {
+        resetOnhapDangChon();
+        switch (hang) {
+            case 0: oNhapTaiKhoanDuocChonDky = true; break;
+            case 1: oNhapMatKhauDuocChonDky = true; break;
+            case 2: oNhapEmailDuocChonDky = true; break;
+            case 3: oNhapRealnameDuocChonDky = true; break;
+            case 4: oNhapGameNameDuocChonDky = true; break;
+            default: break;
+        }
+    }
+
+    private int hangDangChonDangKy() {
+        if (oNhapTaiKhoanDuocChonDky) return 0;
+        if (oNhapMatKhauDuocChonDky) return 1;
+        if (oNhapEmailDuocChonDky) return 2;
+        if (oNhapRealnameDuocChonDky) return 3;
+        if (oNhapGameNameDuocChonDky) return 4;
+        return -1;
+    }
+
+    private static String xoaKyTuCuoi(String chuoi) {
+        if (chuoi != null && !chuoi.isEmpty()) {
+            return chuoi.substring(0, chuoi.length() - 1);
+        }
+        return chuoi;
+    }
+
+    private static String themKyTuVaoOnhap(String chuoi, char kyTu, int gioiHan) {
+        if (chuoi != null && chuoi.length() < gioiHan
+            && Character.toString(kyTu).matches(KY_TU_HOP_LE)) {
+            return chuoi + kyTu;
+        }
+        return chuoi;
+    }
+
+    // Vẽ 1 ô nhập của form đăng ký: nền trong suốt (panel đã vẽ nền), chữ căn giữa theo chiều cao
+    // của ô (y là đáy ô). Ô mật khẩu ẩn bằng dấu *.
+    private void veOnhapDangKy(String giaTri, String placeholder, float x, float y, boolean anMatKhau) {
+        if (giaTri == null || giaTri.isEmpty()) {
+            fontText.setColor(1.0f, 0.956f, 0.863f, 1f);
+            layout.setText(fontText, placeholder);
+        } else {
+            fontText.setColor(83 / 255f, 41 / 255f, 5 / 255f, 1f);
+            layout.setText(fontText, anMatKhau ? layChuoiLap("*", giaTri.length()) : giaTri);
+        }
+        fontText.draw(batch, layout, x + 10, y + CHIEU_CAO_O_NHAP_DANGKY - 8);
+    }
+
+    private void dangKy() {
+        if (tenTaiKhoanDky.isEmpty() || matKhauDky.isEmpty() || tenEmailDky.isEmpty()
+            || RealnameDky.isEmpty() || GameNameDky.isEmpty()) {
+            noiDungThongBao = "Vui lòng điền đầy đủ thông tin đăng ký.";
+            doiTrangThai(TrangThaiManHinh.THONGBAO);
+            return;
+        }
+        final String ten = tenTaiKhoanDky;
+        final String mk = matKhauDky;
+        final String email = tenEmailDky;
+        final String tenThat = RealnameDky;
+        final String gameName = GameNameDky;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final boolean ok = ApiService.register(ten, mk, tenThat, email, gameName);
+                Gdx.app.postRunnable(new Runnable() {
+                    @Override
+                    public void run() {
+                        xuLyKetQuaDangKy(ok);
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private void xuLyKetQuaDangKy(boolean ok) {
+        if (ok) {
+            System.out.println("Đăng ký thành công!");
+            tenTaiKhoan = tenTaiKhoanDky; // điền sẵn để đăng nhập ngay sau khi đăng ký
+            tenTaiKhoanDky = "";
+            matKhauDky = "";
+            tenEmailDky = "";
+            RealnameDky = "";
+            GameNameDky = "";
+            doiTrangThai(TrangThaiManHinh.NONE);
+        } else if (ApiService.loiMangGanNhat) {
+            noiDungThongBao = "Mất kết nối mạng, vui lòng kiểm tra Internet rồi thử lại.";
+            doiTrangThai(TrangThaiManHinh.THONGBAO);
+        } else if (!ApiService.loiDangKyGanNhat.isEmpty()) {
+            noiDungThongBao = ApiService.loiDangKyGanNhat;
+            doiTrangThai(TrangThaiManHinh.THONGBAO);
+        } else {
+            System.out.println("Đăng ký thất bại!");
+        }
+    }
+
+    // Thay the String.repeat (Java 11) de bien dich duoc tren Java 7.
+    private static String layChuoiLap(String chuoi, int soLan) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < soLan; i++) {
+            sb.append(chuoi);
+        }
+        return sb.toString();
     }
 
     @Override
@@ -285,132 +349,59 @@ public class ManHinhDoiTaiKhoan implements Screen {
         Gdx.input.setOnscreenKeyboardVisible(coOnhapDangDuocChon());
         thoiGianHienNutClick -= delta;
         if (thoiGianHienNutClick <= 0) {
-            if (trangThaiManHinh == TrangThaiManHinh.VERIFY_OTP) {
-                if (nutManHinhDangKyChon == 1) {
-                    trangThaiManHinh = TrangThaiManHinh.NONE;
-                    nutManHinhDangKyChon = -1;
-                }
-                if (nutManHinhDangKyChon == 0) {
-                    nutManHinhDangKyChon = -1;
-                    boolean duDieuKien = maCapcha.equals(this.maRandomCapcha);
-                    duDieuKien = true; // Dev
-                    if (duDieuKien) {
-                        new Thread(() -> {
-                            ProfileResult profileResult = ApiService.verifyOTP(this.sessionId, maOTP);
-
-                            Gdx.app.postRunnable(() -> {
-                                if (profileResult != null && profileResult.status == ProfileResult.Status.OK) {
-                                    System.out.println("Đăng nhập thành công!");
-                                    State_Management.setUserResponse(profileResult.user);
-                                    game.setScreen(new ManHinhMenu(game, null, null));
-                                } else if (ApiService.loiMangGanNhat) {
-                                    noiDungThongBao = "Mất kết nối mạng, vui lòng kiểm tra Internet rồi thử lại.";
-                                    trangThaiManHinh = TrangThaiManHinh.THONGBAO;
-                                } else {
-                                    System.out.println("Đăng nhập thất bại!");
-                                }
-                            });
-                        }).start();
-                    } else {
-                        System.out.println("Sai ma capcha");
-                    }
-                }
-            }
-
             if (trangThaiManHinh == TrangThaiManHinh.NONE) {
                 if (chuyenManHinhOK) {
                     chuyenManHinhOK = false;
 
-                    new Thread(() -> {
-                        // chạy ở thread phụ
-                        String sessionId = ApiService.login(tenTaiKhoan, matKhau);
+                    new Thread(new Runnable() {
+                        @Override
+                        public void run() {
+                            // chạy ở thread phụ
+                            final ProfileResult profileResult = ApiService.login(tenTaiKhoan, matKhau);
 
-                        // gửi nhiệm vụ về main thread
-                        Gdx.app.postRunnable(() -> {
-                            // chỗ này chạy ở main thread
-//                            if (user != null) {
-//                                System.out.println("Đăng nhập thành công!");
-//                                State_Management.setUserResponse(user);
-//                                game.setScreen(new ManHinhMenu(game, null));
-//                            } else {
-//                                System.out.println("Đăng nhập thất bại!");
-//                            }
-                            if (sessionId != null) {
-                                this.sessionId = sessionId;
-                                trangThaiManHinh = TrangThaiManHinh.VERIFY_OTP;
-                                this.maRandomCapcha = taoCaptcha6KyTu();
-                            } else if (ApiService.loiMangGanNhat) {
-                                noiDungThongBao = "Mất kết nối mạng, vui lòng kiểm tra Internet rồi thử lại.";
-                                trangThaiManHinh = TrangThaiManHinh.THONGBAO;
-                            }
-                        });
+                            // gửi nhiệm vụ về main thread
+                            Gdx.app.postRunnable(new Runnable() {
+                                @Override
+                                public void run() {
+                                    if (profileResult != null && profileResult.status == ProfileResult.Status.OK) {
+                                        System.out.println("Đăng nhập thành công!");
+                                        State_Management.setUserResponse(profileResult.user);
+                                        game.setScreen(new ManHinhMenu(game, null, null));
+                                    } else if (ApiService.loiMangGanNhat) {
+                                        noiDungThongBao = "Mất kết nối mạng, vui lòng kiểm tra Internet rồi thử lại.";
+                                        doiTrangThai(TrangThaiManHinh.THONGBAO);
+                                    } else {
+                                        System.out.println("Đăng nhập thất bại!");
+                                    }
+                                }
+                            });
+                        }
                     }).start();
                 }
                 else if (chuyenManHinhDong) {
                     game.setScreen(new ManHinhMenu(game, null, null));
                     chuyenManHinhDong = false;
                 } else if (isQuenMKPressed) {
-                    trangThaiManHinh = TrangThaiManHinh.THONGBAO;
+                    doiTrangThai(TrangThaiManHinh.THONGBAO);
                 } else if (isDangKyPressed) {
-                    trangThaiManHinh = TrangThaiManHinh.DANGKY_STEP1;
+                    doiTrangThai(TrangThaiManHinh.DANGKY);
                 }
             }
 
-            if (trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP3) {
+            if (trangThaiManHinh == TrangThaiManHinh.DANGKY) {
                 if (nutManHinhDangKyChon == 1) {
                     nutManHinhDangKyChon = -1;
-                    trangThaiManHinh = TrangThaiManHinh.DANGKY_STEP2;
+                    doiTrangThai(TrangThaiManHinh.NONE);
                 }
                 if (nutManHinhDangKyChon == 0) {
                     nutManHinhDangKyChon = -1;
-                    new Thread(() -> {
-                        boolean ok = ApiService.register(tenTaiKhoanDky, matKhauDky, RealnameDky, tenEmailDky, GameNameDky);
-
-                        Gdx.app.postRunnable(() -> {
-                            if (ok) {
-                                System.out.println("Đăng ký thành công!");
-                                trangThaiManHinh = TrangThaiManHinh.NONE;
-                                tenTaiKhoanDky = "";
-                                matKhauDky = "";
-                                tenEmailDky = "";
-                                RealnameDky = "";
-                                GameNameDky = "";
-                            } else if (ApiService.loiMangGanNhat) {
-                                noiDungThongBao = "Mất kết nối mạng, vui lòng kiểm tra Internet rồi thử lại.";
-                                trangThaiManHinh = TrangThaiManHinh.THONGBAO;
-                            } else {
-                                System.out.println("Đăng ký thất bại!");
-                            }
-                        });
-                    }).start();
-                }
-            }
-
-            if (trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP2) {
-                if (nutManHinhDangKyChon == 1) {
-                    trangThaiManHinh = TrangThaiManHinh.DANGKY_STEP1;
-                    nutManHinhDangKyChon = -1;
-                }
-                if (nutManHinhDangKyChon == 0) {
-                    nutManHinhDangKyChon = -1;
-                    trangThaiManHinh = TrangThaiManHinh.DANGKY_STEP3;
-                }
-            }
-
-            if (trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP1) {
-                if (nutManHinhDangKyChon == 1) {
-                    trangThaiManHinh = TrangThaiManHinh.NONE;
-                    nutManHinhDangKyChon = -1;
-                }
-                if (nutManHinhDangKyChon == 0) {
-                    nutManHinhDangKyChon = -1;
-                    trangThaiManHinh = TrangThaiManHinh.DANGKY_STEP2;
+                    dangKy();
                 }
             }
 
             if (trangThaiManHinh == TrangThaiManHinh.THONGBAO) {
                 if (isThongBaoOKPressed) {
-                    trangThaiManHinh = TrangThaiManHinh.NONE;
+                    doiTrangThai(TrangThaiManHinh.NONE);
                     isThongBaoOKPressed = false;
                 }
             }
@@ -430,51 +421,32 @@ public class ManHinhDoiTaiKhoan implements Screen {
             float oY1 = 272;
             float oY2 = 196;
 
-            if (mouseX >= oX && mouseX <= oX + 340 && mouseY >= oY1 && mouseY <= oY1 + 40) {
+            // Bấm chọn ô nhập. Form đăng ký có 5 hàng, mỗi hàng cao 36, cách nhau 8px.
+            if (trangThaiManHinh == TrangThaiManHinh.DANGKY) {
+                int hang = -1;
+                for (int i = 0; i < Y_CAC_O_NHAP_DANGKY.length; i++) {
+                    float y = Y_CAC_O_NHAP_DANGKY[i];
+                    if (mouseX >= oX && mouseX <= oX + 340
+                        && mouseY >= y && mouseY <= y + CHIEU_CAO_O_NHAP_DANGKY) {
+                        hang = i;
+                        break;
+                    }
+                }
+                chonOnhapDangKy(hang);
+            } else if (mouseX >= oX && mouseX <= oX + 340 && mouseY >= oY1 && mouseY <= oY1 + 40) {
                 if (trangThaiManHinh == TrangThaiManHinh.NONE) {
                     oNhapTaiKhoanDuocChon = true;
                     oNhapMatKhauDuocChon = false;
-                } else if (trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP1) {
-                    oNhapTaiKhoanDuocChonDky = true;
-                    oNhapMatKhauDuocChonDky = false;
-                } else if (trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP2) {
-                    oNhapEmailDuocChonDky = true;
-                    oNhapRealnameDuocChonDky = false;
-                } else if (trangThaiManHinh == TrangThaiManHinh.VERIFY_OTP) {
-                    oNhapMaOTP = true;
-                    oNhapMaCapcha = false;
-                } else if (trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP3) {
-                    oNhapGameNameDuocChonDky = true;
                 }
             } else if (mouseX >= oX && mouseX <= oX + 340 && mouseY >= oY2 && mouseY <= oY2 + 40) {
                 if (trangThaiManHinh == TrangThaiManHinh.NONE) {
                     oNhapTaiKhoanDuocChon = false;
                     oNhapMatKhauDuocChon = true;
-                } else if (trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP1) {
-                    oNhapTaiKhoanDuocChonDky = false;
-                    oNhapMatKhauDuocChonDky = true;
-                } else if (trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP2) {
-                    oNhapEmailDuocChonDky = false;
-                    oNhapRealnameDuocChonDky = true;
-                } else if (trangThaiManHinh == TrangThaiManHinh.VERIFY_OTP) {
-                    oNhapMaOTP = false;
-                    oNhapMaCapcha = true;
                 }
             } else {
                 if (trangThaiManHinh == TrangThaiManHinh.NONE) {
                     oNhapTaiKhoanDuocChon = false;
                     oNhapMatKhauDuocChon = false;
-                } else if (trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP1) {
-                    oNhapTaiKhoanDuocChonDky = false;
-                    oNhapMatKhauDuocChonDky = false;
-                } else if (trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP2) {
-                    oNhapEmailDuocChonDky = false;
-                    oNhapRealnameDuocChonDky = false;
-                } else if (trangThaiManHinh == TrangThaiManHinh.VERIFY_OTP) {
-                    oNhapMaOTP = false;
-                    oNhapMaCapcha = false;
-                } else if (trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP3) {
-                    oNhapGameNameDuocChonDky = false;
                 }
             }
             if (trangThaiManHinh == TrangThaiManHinh.THONGBAO) {
@@ -507,20 +479,14 @@ public class ManHinhDoiTaiKhoan implements Screen {
                     thoiGianHienNutClick = 0.1f;
                     chuyenManHinhOK = true;
                 }
-                if (trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP1) {
-                    thoiGianHienNutClick = 0.1f;
-                    nutManHinhDangKyChon = 0;
-                }
-                if (trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP2) {
-                    thoiGianHienNutClick = 0.1f;
-                    nutManHinhDangKyChon = 0;
-                }
-                if (trangThaiManHinh == TrangThaiManHinh.VERIFY_OTP) {
-                    thoiGianHienNutClick = 0.1f;
-                    nutManHinhDangKyChon = 0;
-                } if (trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP3) {
-                    thoiGianHienNutClick = 0.1f;
-                    nutManHinhDangKyChon = 0;
+                if (trangThaiManHinh == TrangThaiManHinh.DANGKY) {
+                    // okX/okY của form đăng nhập rơi vào ô nhập của form đăng ký, nên form
+                    // đăng ký dùng tọa độ riêng (DANGKY_PANEL_X + 18, DANGKY_NUT_Y).
+                    if (mouseX >= DANGKY_PANEL_X + 18 && mouseX <= DANGKY_PANEL_X + 160
+                        && mouseY >= DANGKY_NUT_Y && mouseY <= DANGKY_NUT_Y + 48) {
+                        thoiGianHienNutClick = 0.1f;
+                        nutManHinhDangKyChon = 0;
+                    }
                 }
             }
 
@@ -529,20 +495,12 @@ public class ManHinhDoiTaiKhoan implements Screen {
                     isQuenMKPressed = true;
                     thoiGianHienNutClick = 0.1f;
                 }
-                if (trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP1) {
-                    thoiGianHienNutClick = 0.1f;
-                    nutManHinhDangKyChon = 1;
-                }
-                if (trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP2) {
-                    thoiGianHienNutClick = 0.1f;
-                    nutManHinhDangKyChon = 1;
-                }
-                if (trangThaiManHinh == TrangThaiManHinh.VERIFY_OTP) {
-                    thoiGianHienNutClick = 0.1f;
-                    nutManHinhDangKyChon = 1;
-                } if (trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP3) {
-                    thoiGianHienNutClick = 0.1f;
-                    nutManHinhDangKyChon = 1;
+                if (trangThaiManHinh == TrangThaiManHinh.DANGKY) {
+                    if (mouseX >= DANGKY_PANEL_X + 200 && mouseX <= DANGKY_PANEL_X + 342
+                        && mouseY >= DANGKY_NUT_Y && mouseY <= DANGKY_NUT_Y + 48) {
+                        thoiGianHienNutClick = 0.1f;
+                        nutManHinhDangKyChon = 1;
+                    }
                 }
             }
 
@@ -568,58 +526,73 @@ public class ManHinhDoiTaiKhoan implements Screen {
 
                     com.dang.dragonboy.he_thong.PlatformBridge.googleOAuth.login(new GoogleLoginCallback() {
                         @Override
-                        public void onSuccess(String idToken) {
-                            new Thread(() -> {
-                                ApiService.LoginWithGoogleResponse res =
-                                    ApiService.loginWithGoogle(idToken);
+                        public void onSuccess(final String idToken) {
+                            new Thread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    ApiService.LoginWithGoogleResponse res =
+                                        ApiService.loginWithGoogle(idToken);
 
-                                if (res != null) {
-                                    State_Management.setToken(res.accessToken);
-                                    State_Management.setAuth_id(res.authId);
-                                    State_Management.setRefresh_token(res.refreshToken);
+                                    if (res != null) {
+                                        State_Management.setToken(res.accessToken);
+                                        State_Management.setAuth_id(res.authId);
+                                        State_Management.setRefresh_token(res.refreshToken);
 
-                                    // Gọi getProfile
-                                    ProfileResult user = ApiService.getProfile(res.accessToken);
+                                        // Gọi getProfile
+                                        final ProfileResult user = ApiService.getProfile(res.accessToken);
 
-                                    Gdx.app.postRunnable(() -> {
-                                        if (user != null && user.status == ProfileResult.Status.OK) {
-                                            game.setScreen(new ManHinhMenu(game, null, null));
-                                        } else if (user != null && user.status == ProfileResult.Status.BANNED) {
-                                            game.setScreen(new ManHinhMenu(game, null, ManHinhMenu.TrangThai.BAN));
-                                        } else if (ApiService.loiMangGanNhat) {
-                                            noiDungThongBao = "Mất kết nối mạng, vui lòng kiểm tra Internet rồi thử lại.";
-                                            trangThaiManHinh = TrangThaiManHinh.THONGBAO;
-                                        } else {
-                                            System.out.println("Google login thất bại: không lấy được profile");
-                                        }
-                                    });
-                                } else if (ApiService.loiMangGanNhat) {
-                                    Gdx.app.postRunnable(() -> {
-                                        noiDungThongBao = "Mất kết nối mạng, vui lòng kiểm tra Internet rồi thử lại.";
-                                        trangThaiManHinh = TrangThaiManHinh.THONGBAO;
-                                    });
-                                } else {
-                                    Gdx.app.postRunnable(() -> {
-                                        System.out.println("Google login thất bại: server từ chối idToken");
-                                        // Nếu Android dùng Credential Manager thì idToken có "aud" là
-                                        // Web Client ID (google.client.id.web), khác với Desktop client
-                                        // ID cũ — backend cần chấp nhận CẢ HAI client ID làm audience
-                                        // hợp lệ, nếu không mọi lượt đăng nhập Google từ Android sẽ luôn
-                                        // bị từ chối ở bước này dù chọn tài khoản thành công.
-                                        noiDungThongBao = "Đăng nhập Google thất bại: server từ chối token. " +
-                                            "Có thể backend chưa chấp nhận audience của client Android/Web.";
-                                        trangThaiManHinh = TrangThaiManHinh.THONGBAO;
-                                    });
+                                        Gdx.app.postRunnable(new Runnable() {
+                                            @Override
+                                            public void run() {
+                                                if (user != null && user.status == ProfileResult.Status.OK) {
+                                                    game.setScreen(new ManHinhMenu(game, null, null));
+                                                } else if (user != null && user.status == ProfileResult.Status.BANNED) {
+                                                    game.setScreen(new ManHinhMenu(game, null, ManHinhMenu.TrangThai.BAN));
+                                                } else if (ApiService.loiMangGanNhat) {
+                                                    noiDungThongBao = "Mất kết nối mạng, vui lòng kiểm tra Internet rồi thử lại.";
+                                                    doiTrangThai(TrangThaiManHinh.THONGBAO);
+                                                } else {
+                                                    System.out.println("Google login thất bại: không lấy được profile");
+                                                }
+                                            }
+                                        });
+                                    } else if (ApiService.loiMangGanNhat) {
+                                        Gdx.app.postRunnable(new Runnable() {
+                                            @Override
+                                            public void run() {
+                                                noiDungThongBao = "Mất kết nối mạng, vui lòng kiểm tra Internet rồi thử lại.";
+                                                doiTrangThai(TrangThaiManHinh.THONGBAO);
+                                            }
+                                        });
+                                    } else {
+                                        Gdx.app.postRunnable(new Runnable() {
+                                            @Override
+                                            public void run() {
+                                                System.out.println("Google login thất bại: server từ chối idToken");
+                                                // Nếu Android dùng Credential Manager thì idToken có "aud" là
+                                                // Web Client ID (google.client.id.web), khác với Desktop client
+                                                // ID cũ — backend cần chấp nhận CẢ HAI client ID làm audience
+                                                // hợp lệ, nếu không mọi lượt đăng nhập Google từ Android sẽ luôn
+                                                // bị từ chối ở bước này dù chọn tài khoản thành công.
+                                                noiDungThongBao = "Đăng nhập Google thất bại: server từ chối token. " +
+                                                    "Có thể backend chưa chấp nhận audience của client Android/Web.";
+                                                doiTrangThai(TrangThaiManHinh.THONGBAO);
+                                            }
+                                        });
+                                    }
                                 }
                             }).start();
                         }
 
                         @Override
-                        public void onFailure(String error) {
-                            Gdx.app.postRunnable(() -> {
-                                System.out.println("Lỗi đăng nhập Google: " + error);
-                                noiDungThongBao = "Đăng nhập Google thất bại: " + error;
-                                trangThaiManHinh = TrangThaiManHinh.THONGBAO;
+                        public void onFailure(final String error) {
+                            Gdx.app.postRunnable(new Runnable() {
+                                @Override
+                                public void run() {
+                                    System.out.println("Lỗi đăng nhập Google: " + error);
+                                    noiDungThongBao = "Đăng nhập Google thất bại: " + error;
+                                    doiTrangThai(TrangThaiManHinh.THONGBAO);
+                                }
                             });
                         }
                     });
@@ -648,10 +621,10 @@ public class ManHinhDoiTaiKhoan implements Screen {
             batch.draw(nui, i * 510, 280, 510, 170);
         }
         for (int i = 0; i < 4; i++) {
-            batch.draw(nuicay, scrollX_cay + i * 340, 140, 340, 220);
+            batch.draw(cayco, scrollX_cay + i * 340, 140, 340, 220);
         }
         for (int i = 0; i < 4; i++) {
-            batch.draw(nuithap, scrollX_thap + i * 340, 0, 340, 280);
+            batch.draw(thap, scrollX_thap + i * 340, 0, 340, 280);
         }
         batch.end();
 
@@ -698,7 +671,7 @@ public class ManHinhDoiTaiKhoan implements Screen {
                 layout.setText(fontText, "Mật khẩu");
             } else {
                 fontText.setColor(83 / 255f, 41 / 255f, 5 / 255f, 1); // nâu
-                layout.setText(fontText, "*".repeat(matKhau.length()));
+                layout.setText(fontText, layChuoiLap("*", matKhau.length()));
             }
             fontText.draw(batch, layout, oX + 10, oY2 + 25);
 
@@ -742,39 +715,30 @@ public class ManHinhDoiTaiKhoan implements Screen {
             batch.end();
         }
 
-        if (trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP1) {
-
+        if (trangThaiManHinh == TrangThaiManHinh.DANGKY) {
+            // Panel + 5 ô vẽ bằng ShapeRenderer, không dùng ảnh khungdangnhap: ảnh đó có sẵn 2 ô
+            // nhập vẽ sẵn trong ảnh, kéo dãn lên cao hơn 210px sẽ làm 2 ô phình to và che form.
             shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+            // Viền nâu đậm quanh panel.
             shapeRenderer.setColor(108f / 255f, 74f / 255f, 0f, 1f);
-            shapeRenderer.rect((QuanLyCamera.VIRTUAL_WIDTH - 369) / 2f, 214 - 49, 369, 214);
+            shapeRenderer.rect(DANGKY_PANEL_X - 2, DANGKY_PANEL_Y - 2, DANGKY_PANEL_W + 4, DANGKY_PANEL_H + 4);
+            // Thân panel: nền kem nhạt, giống nền của ảnh khung đăng nhập.
+            shapeRenderer.setColor(245f / 255f, 231f / 255f, 196f / 255f, 1f);
+            shapeRenderer.rect(DANGKY_PANEL_X, DANGKY_PANEL_Y, DANGKY_PANEL_W, DANGKY_PANEL_H);
+            // Nền từng ô nhập: kem đậm hơn, cách đều nhau.
+            shapeRenderer.setColor(238f / 255f, 213f / 255f, 158f / 255f, 1f);
+            float oX = (QuanLyCamera.VIRTUAL_WIDTH - 320) / 2f;
+            for (int i = 0; i < Y_CAC_O_NHAP_DANGKY.length; i++) {
+                shapeRenderer.rect(oX, Y_CAC_O_NHAP_DANGKY[i], 320, CHIEU_CAO_O_NHAP_DANGKY);
+            }
             shapeRenderer.end();
 
             batch.begin();
-            float kdnW = 365;
-            float kdnH = 210;
-            batch.draw(khungdangnhap, (QuanLyCamera.VIRTUAL_WIDTH - kdnW) / 2f, kdnH - 43, kdnW, kdnH);
-            // Hiển thị ô tên tài khoản
-            float oX = (QuanLyCamera.VIRTUAL_WIDTH - 320) / 2f;
-            float oY1 = 272;
-            float oY2 = 196;
-            if (tenTaiKhoanDky.isEmpty()) {
-                fontText.setColor(1.0f, 0.956f, 0.863f, 1f);
-                layout.setText(fontText, "Tên tài khoản đăng ký");
-            } else {
-                fontText.setColor(83 / 255f, 41 / 255f, 5 / 255f, 1); // nâu
-                layout.setText(fontText, tenTaiKhoanDky);
-            }
-            fontText.draw(batch, layout, oX + 10, oY1 + 25);
-
-            // Hiển thị ô mật khẩu (ẩn bằng ***)
-            if (matKhauDky.isEmpty()) {
-                fontText.setColor(1.0f, 0.956f, 0.863f, 1f); // xám
-                layout.setText(fontText, "Mật khẩu đăng ký");
-            } else {
-                fontText.setColor(83 / 255f, 41 / 255f, 5 / 255f, 1); // nâu
-                layout.setText(fontText, "*".repeat(matKhauDky.length()));
-            }
-            fontText.draw(batch, layout, oX + 10, oY2 + 25);
+            veOnhapDangKy(tenTaiKhoanDky, "Tên tài khoản", oX, Y_CAC_O_NHAP_DANGKY[0], false);
+            veOnhapDangKy(matKhauDky, "Mật khẩu", oX, Y_CAC_O_NHAP_DANGKY[1], true);
+            veOnhapDangKy(tenEmailDky, "Email", oX, Y_CAC_O_NHAP_DANGKY[2], false);
+            veOnhapDangKy(RealnameDky, "Tên thật", oX, Y_CAC_O_NHAP_DANGKY[3], false);
+            veOnhapDangKy(GameNameDky, "Tên nhân vật trong game", oX, Y_CAC_O_NHAP_DANGKY[4], false);
 
             batch.draw(logo, 355, 325, 320, 210);
 
@@ -785,204 +749,19 @@ public class ManHinhDoiTaiKhoan implements Screen {
             fontThuong.draw(batch, layout, QuanLyCamera.VIRTUAL_WIDTH - layout.width - 10, 580);
 
             font.setColor(83 / 255f, 41 / 255f, 5 / 255f, 1);
-            float nutOkX = (QuanLyCamera.VIRTUAL_WIDTH - kdnW) / 2f + 18;
-            float nutOkY = kdnH - 110;
-            float nutQuenX = (QuanLyCamera.VIRTUAL_WIDTH - kdnW) / 2f + 200;
-            float nutQuenY = kdnH - 110;
+            float nutOkX = DANGKY_PANEL_X + 18;
+            float nutQuenX = DANGKY_PANEL_X + 200;
 
-            batch.draw(thoiGianHienNutClick > 0 && nutManHinhDangKyChon == 0 ? nutclick : nutdn, nutOkX, nutOkY, 142, 48);
-            layout.setText(font, "OK");
-            font.draw(batch, layout, nutOkX + (142 - layout.width) / 2, nutOkY + 30);
-
-            batch.draw(thoiGianHienNutClick > 0 && nutManHinhDangKyChon == 1 ? nutclick : nutdn, nutQuenX, nutQuenY, 142, 48);
-            layout.setText(font, "Đăng nhập");
-            font.draw(batch, layout, nutQuenX + (142 - layout.width) / 2, nutQuenY + 30);
-
-            batch.end();
-        }
-
-        if (trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP2) {
-
-            shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-            shapeRenderer.setColor(108f / 255f, 74f / 255f, 0f, 1f);
-            shapeRenderer.rect((QuanLyCamera.VIRTUAL_WIDTH - 369) / 2f, 214 - 49, 369, 214);
-            shapeRenderer.end();
-
-            batch.begin();
-            float kdnW = 365;
-            float kdnH = 210;
-            batch.draw(khungdangnhap, (QuanLyCamera.VIRTUAL_WIDTH - kdnW) / 2f, kdnH - 43, kdnW, kdnH);
-            // Hiển thị ô tên tài khoản
-            float oX = (QuanLyCamera.VIRTUAL_WIDTH - 320) / 2f;
-            float oY1 = 272;
-            float oY2 = 196;
-            if (tenEmailDky.isEmpty()) {
-                fontText.setColor(1.0f, 0.956f, 0.863f, 1f);
-                layout.setText(fontText, "Email đăng ký");
-            } else {
-                fontText.setColor(83 / 255f, 41 / 255f, 5 / 255f, 1); // nâu
-                layout.setText(fontText, tenEmailDky);
-            }
-            fontText.draw(batch, layout, oX + 10, oY1 + 25);
-
-            if (RealnameDky.isEmpty()) {
-                fontText.setColor(1.0f, 0.956f, 0.863f, 1f); // xám
-                layout.setText(fontText, "Tên thật đăng ký");
-            } else {
-                fontText.setColor(83 / 255f, 41 / 255f, 5 / 255f, 1); // nâu
-                layout.setText(fontText, RealnameDky);
-            }
-            fontText.draw(batch, layout, oX + 10, oY2 + 25);
-
-            batch.draw(logo, 355, 325, 320, 210);
-
-            layout.setText(fontThuong, "nronline.vercel.app");
-            fontThuong.setColor(1, 1, 1, 1);
-            fontThuong.draw(batch, layout, QuanLyCamera.VIRTUAL_WIDTH - layout.width - 10, 600);
-            layout.setText(fontThuong, "V0.0.0");
-            fontThuong.draw(batch, layout, QuanLyCamera.VIRTUAL_WIDTH - layout.width - 10, 580);
-
-            font.setColor(83 / 255f, 41 / 255f, 5 / 255f, 1);
-            float nutOkX = (QuanLyCamera.VIRTUAL_WIDTH - kdnW) / 2f + 18;
-            float nutOkY = kdnH - 110;
-            float nutQuenX = (QuanLyCamera.VIRTUAL_WIDTH - kdnW) / 2f + 200;
-            float nutQuenY = kdnH - 110;
-
-            batch.draw(thoiGianHienNutClick > 0 && nutManHinhDangKyChon == 0 ? nutclick : nutdn, nutOkX, nutOkY, 142, 48);
-            layout.setText(font, "OK");
-            font.draw(batch, layout, nutOkX + (142 - layout.width) / 2, nutOkY + 30);
-
-            batch.draw(thoiGianHienNutClick > 0 && nutManHinhDangKyChon == 1 ? nutclick : nutdn, nutQuenX, nutQuenY, 142, 48);
-            layout.setText(font, "Quay lại");
-            font.draw(batch, layout, nutQuenX + (142 - layout.width) / 2, nutQuenY + 30);
-
-            batch.end();
-        }
-
-        if (trangThaiManHinh == TrangThaiManHinh.DANGKY_STEP3) {
-
-            shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-            shapeRenderer.setColor(108f / 255f, 74f / 255f, 0f, 1f);
-            shapeRenderer.rect((QuanLyCamera.VIRTUAL_WIDTH - 369) / 2f, 214 - 49, 369, 214);
-            shapeRenderer.end();
-
-            batch.begin();
-            float kdnW = 365;
-            float kdnH = 210;
-            batch.draw(khungdangnhap, (QuanLyCamera.VIRTUAL_WIDTH - kdnW) / 2f, kdnH - 43, kdnW, kdnH);
-
-            float oX = (QuanLyCamera.VIRTUAL_WIDTH - 320) / 2f;
-            float oY1 = 272; // ô trên → nhập GameName
-            float oY2 = 196; // ô dưới → text cố định "Chào mừng bạn!"
-
-            // Ô trên: nhập tên nhân vật
-            if (GameNameDky.isEmpty()) {
-                fontText.setColor(1.0f, 0.956f, 0.863f, 1f);
-                layout.setText(fontText, "Tên nhân vật trong game");
-            } else {
-                fontText.setColor(83 / 255f, 41 / 255f, 5 / 255f, 1f);
-                layout.setText(fontText, GameNameDky);
-            }
-            fontText.draw(batch, layout, oX + 10, oY1 + 25);
-
-            // Ô dưới: text cố định, không nhập được
-            fontText.setColor(1.0f, 0.956f, 0.863f, 1f);
-            layout.setText(fontText, "Chào mừng bạn tới NRO!");
-            fontText.draw(batch, layout, oX + 10, oY2 + 25);
-
-            batch.draw(logo, 355, 325, 320, 210);
-
-            layout.setText(fontThuong, "nronline.vercel.app");
-            fontThuong.setColor(1, 1, 1, 1);
-            fontThuong.draw(batch, layout, QuanLyCamera.VIRTUAL_WIDTH - layout.width - 10, 600);
-            layout.setText(fontThuong, "V0.0.0");
-            fontThuong.draw(batch, layout, QuanLyCamera.VIRTUAL_WIDTH - layout.width - 10, 580);
-
-            font.setColor(83 / 255f, 41 / 255f, 5 / 255f, 1);
-            float nutOkX = (QuanLyCamera.VIRTUAL_WIDTH - kdnW) / 2f + 18;
-            float nutOkY = kdnH - 110;
-            float nutQuenX = (QuanLyCamera.VIRTUAL_WIDTH - kdnW) / 2f + 200;
-            float nutQuenY = kdnH - 110;
-
-            batch.draw(thoiGianHienNutClick > 0 && nutManHinhDangKyChon == 0 ? nutclick : nutdn, nutOkX, nutOkY, 142, 48);
+            batch.draw(thoiGianHienNutClick > 0 && nutManHinhDangKyChon == 0 ? nutclick : nutdn, nutOkX, DANGKY_NUT_Y, 142, 48);
             layout.setText(font, "Đăng ký");
-            font.draw(batch, layout, nutOkX + (142 - layout.width) / 2, nutOkY + 30);
+            font.draw(batch, layout, nutOkX + (142 - layout.width) / 2, DANGKY_NUT_Y + 30);
 
-            batch.draw(thoiGianHienNutClick > 0 && nutManHinhDangKyChon == 1 ? nutclick : nutdn, nutQuenX, nutQuenY, 142, 48);
+            batch.draw(thoiGianHienNutClick > 0 && nutManHinhDangKyChon == 1 ? nutclick : nutdn, nutQuenX, DANGKY_NUT_Y, 142, 48);
             layout.setText(font, "Quay lại");
-            font.draw(batch, layout, nutQuenX + (142 - layout.width) / 2, nutQuenY + 30);
+            font.draw(batch, layout, nutQuenX + (142 - layout.width) / 2, DANGKY_NUT_Y + 30);
 
             batch.end();
         }
-
-        if (trangThaiManHinh == TrangThaiManHinh.VERIFY_OTP) {
-
-            shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-            shapeRenderer.setColor(108f / 255f, 74f / 255f, 0f, 1f);
-            shapeRenderer.rect((QuanLyCamera.VIRTUAL_WIDTH - 369) / 2f, 214 - 49, 369, 214);
-            shapeRenderer.end();
-
-            batch.begin();
-            float kdnW = 365;
-            float kdnH = 210;
-            batch.draw(khungdangnhap, (QuanLyCamera.VIRTUAL_WIDTH - kdnW) / 2f, kdnH - 43, kdnW, kdnH);
-            // Hiển thị ô tên tài khoản
-            float oX = (QuanLyCamera.VIRTUAL_WIDTH - 320) / 2f;
-            float oY1 = 272;
-            float oY2 = 196;
-            if (maOTP.isEmpty()) {
-                fontText.setColor(1.0f, 0.956f, 0.863f, 1f);
-                layout.setText(fontText, "Mã OTP");
-            } else {
-                fontText.setColor(83 / 255f, 41 / 255f, 5 / 255f, 1); // nâu
-                layout.setText(fontText, maOTP);
-            }
-            fontText.draw(batch, layout, oX + 10, oY1 + 25);
-
-            if (maCapcha.isEmpty()) {
-                fontText.setColor(1.0f, 0.956f, 0.863f, 1f); // xám
-                layout.setText(fontText, "Nhập "+this.maRandomCapcha);
-            } else {
-                fontText.setColor(83 / 255f, 41 / 255f, 5 / 255f, 1); // nâu
-                layout.setText(fontText, maCapcha);
-            }
-            fontText.draw(batch, layout, oX + 10, oY2 + 25);
-
-            batch.draw(logo, 355, 325, 320, 210);
-
-            layout.setText(fontThuong, "nronline.vercel.app");
-            fontThuong.setColor(1, 1, 1, 1);
-            fontThuong.draw(batch, layout, QuanLyCamera.VIRTUAL_WIDTH - layout.width - 10, 600);
-            layout.setText(fontThuong, "V0.0.0");
-            fontThuong.draw(batch, layout, QuanLyCamera.VIRTUAL_WIDTH - layout.width - 10, 580);
-
-            font.setColor(83 / 255f, 41 / 255f, 5 / 255f, 1);
-            float nutOkX = (QuanLyCamera.VIRTUAL_WIDTH - kdnW) / 2f + 18;
-            float nutOkY = kdnH - 110;
-            float nutQuenX = (QuanLyCamera.VIRTUAL_WIDTH - kdnW) / 2f + 200;
-            float nutQuenY = kdnH - 110;
-
-            batch.draw(thoiGianHienNutClick > 0 && nutManHinhDangKyChon == 0 ? nutclick : nutdn, nutOkX, nutOkY, 142, 48);
-            layout.setText(font, "OK");
-            font.draw(batch, layout, nutOkX + (142 - layout.width) / 2, nutOkY + 30);
-
-            batch.draw(thoiGianHienNutClick > 0 && nutManHinhDangKyChon == 1 ? nutclick : nutdn, nutQuenX, nutQuenY, 142, 48);
-            layout.setText(font, "Quay lại");
-            font.draw(batch, layout, nutQuenX + (142 - layout.width) / 2, nutQuenY + 30);
-
-            batch.end();
-        }
-    }
-
-    public static String taoCaptcha6KyTu() {
-        String CAPTCHA_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-        StringBuilder sb = new StringBuilder(6);
-        for (int i = 0; i < 6; i++) {
-            int index = MathUtils.random(CAPTCHA_CHARS.length() - 1);
-            sb.append(CAPTCHA_CHARS.charAt(index));
-        }
-
-        return sb.toString();
     }
 
     @Override public void resize(int width, int height) {
@@ -1002,8 +781,8 @@ public class ManHinhDoiTaiKhoan implements Screen {
         sky.dispose();
         nuixa.dispose();
         nui.dispose();
-        nuicay.dispose();
-        nuithap.dispose();
+        cayco.dispose();
+        thap.dispose();
         logo.dispose();
         nutdn.dispose();
         nutclick.dispose();

@@ -41,7 +41,7 @@ func (s *Service) HandleMove(ctx context.Context, userID int32, m *pb.PlayerMove
 	dirtyKey := fmt.Sprintf("dirty:%d", userID)
 
 	// Convert trangthai từ byte enum sang string để khớp với NestJS Redis format.
-	trangthaiStr := TrangthaiToString(m.Trangthai)
+	stateStr := StateToString(m.Trangthai)
 
 	// Pipeline: gửi nhiều command trong 1 round-trip.
 	// Khác MULTI/EXEC ở chỗ pipeline KHÔNG atomic — nếu cần atomic thì dùng TxPipeline().
@@ -55,7 +55,7 @@ func (s *Service) HandleMove(ctx context.Context, userID int32, m *pb.PlayerMove
 	pipe.HSet(ctx, key, map[string]interface{}{
 		"x":              strconv.FormatFloat(float64(m.X), 'f', -1, 32),
 		"y":              strconv.FormatFloat(float64(m.Y), 'f', -1, 32),
-		"trangthai":      trangthaiStr,
+		"trangthai":      stateStr,
 		"dir":            int(m.Dir),
 		"dau":            m.Dau,
 		"than":           m.Than,
@@ -111,13 +111,13 @@ func (s *Service) HandleMoveBatch(ctx context.Context, players []PlayerMoveWithI
 	for _, p := range players {
 		key := fmt.Sprintf("GAME:PLAYER:%d", p.UserID)
 		dirtyKey := fmt.Sprintf("dirty:%d", p.UserID)
-		trangthaiStr := TrangthaiToString(p.Move.Trangthai)
+		stateStr := StateToString(p.Move.Trangthai)
 
 		pipe.SetNX(ctx, dirtyKey, now, 600*time.Second)
 		pipe.HSet(ctx, key, map[string]interface{}{
 			"x":              strconv.FormatFloat(float64(p.Move.X), 'f', -1, 32),
 			"y":              strconv.FormatFloat(float64(p.Move.Y), 'f', -1, 32),
-			"trangthai":      trangthaiStr,
+			"trangthai":      stateStr,
 			"dir":            int(p.Move.Dir),
 			"dau":            p.Move.Dau,
 			"than":           p.Move.Than,

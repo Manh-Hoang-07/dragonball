@@ -27,22 +27,22 @@ func (s *service) ListMaps(ctx context.Context) ([]MapBase, error) {
 	return s.repo.ListMaps(ctx)
 }
 
-func (s *service) CreateMap(ctx context.Context, ten string) (*MapBase, error) {
-	existed, err := s.repo.FindMapByTen(ctx, ten)
+func (s *service) CreateMap(ctx context.Context, Name string) (*MapBase, error) {
+	existed, err := s.repo.FindMapByName(ctx, Name)
 	if err != nil {
 		return nil, err
 	}
 	if existed != nil {
-		return nil, &AlreadyExistsError{Msg: "Map \"" + ten + "\" đã tồn tại"}
+		return nil, &AlreadyExistsError{Msg: "Map \"" + Name + "\" đã tồn tại"}
 	}
-	m := MapBase{Ten: ten}
+	m := MapBase{Name: Name}
 	if err := s.repo.SaveMap(ctx, &m); err != nil {
 		return nil, err
 	}
 	return &m, nil
 }
 
-func (s *service) UpdateMap(ctx context.Context, id int32, ten string) (*MapBase, error) {
+func (s *service) UpdateMap(ctx context.Context, id int32, Name string) (*MapBase, error) {
 	m, err := s.repo.FindMapByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -50,7 +50,7 @@ func (s *service) UpdateMap(ctx context.Context, id int32, ten string) (*MapBase
 	if m == nil {
 		return nil, &NotFoundError{Msg: "Map id=" + itoa(id) + " không tồn tại"}
 	}
-	m.Ten = ten
+	m.Name = Name
 	if err := s.repo.SaveMap(ctx, m); err != nil {
 		return nil, err
 	}
@@ -87,22 +87,22 @@ func (s *service) ListNpcBases(ctx context.Context) ([]NpcBase, error) {
 	return s.repo.ListNpcBases(ctx)
 }
 
-func (s *service) CreateNpcBase(ctx context.Context, ten, loai string) (*NpcBase, error) {
-	existed, err := s.repo.FindNpcBaseByTen(ctx, ten)
+func (s *service) CreateNpcBase(ctx context.Context, Name, Type string) (*NpcBase, error) {
+	existed, err := s.repo.FindNpcBaseByName(ctx, Name)
 	if err != nil {
 		return nil, err
 	}
 	if existed != nil {
-		return nil, &AlreadyExistsError{Msg: "NPC \"" + ten + "\" đã tồn tại"}
+		return nil, &AlreadyExistsError{Msg: "NPC \"" + Name + "\" đã tồn tại"}
 	}
-	n := NpcBase{Ten: ten, Loai: loai}
+	n := NpcBase{Name: Name, Type: Type}
 	if err := s.repo.SaveNpcBase(ctx, &n); err != nil {
 		return nil, err
 	}
 	return &n, nil
 }
 
-func (s *service) UpdateNpcBase(ctx context.Context, id int32, ten, loai string) (*NpcBase, error) {
+func (s *service) UpdateNpcBase(ctx context.Context, id int32, Name, Type string) (*NpcBase, error) {
 	n, err := s.repo.FindNpcBaseByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -110,8 +110,8 @@ func (s *service) UpdateNpcBase(ctx context.Context, id int32, ten, loai string)
 	if n == nil {
 		return nil, &NotFoundError{Msg: "NpcBase id=" + itoa(id) + " không tồn tại"}
 	}
-	n.Ten = ten
-	n.Loai = loai
+	n.Name = Name
+	n.Type = Type
 	if err := s.repo.SaveNpcBase(ctx, n); err != nil {
 		return nil, err
 	}
@@ -151,10 +151,10 @@ func (s *service) CreateNpcSpawn(ctx context.Context, npcBaseID, mapID int32, x,
 
 	spawn := NpcSpawn{
 		NpcBaseID: npcBaseID,
-		TenNPC:    npc.Ten,
-		LoaiNPC:   npc.Loai,
+		NpcName:    npc.Name,
+		NpcType:   npc.Type,
 		MapID:     mapID,
-		TenMap:    m.Ten,
+		MapName:    m.Name,
 		X:         x,
 		Y:         y,
 		IsActive:  isActive,
@@ -186,7 +186,7 @@ func (s *service) UpdateNpcSpawn(ctx context.Context, id, mapID int32, x, y floa
 			return nil, &NotFoundError{Msg: "Map id=" + itoa(mapID) + " không tồn tại"}
 		}
 		spawn.MapID = mapID
-		spawn.TenMap = m.Ten
+		spawn.MapName = m.Name
 	}
 	spawn.X = x
 	spawn.Y = y
@@ -214,29 +214,29 @@ func (s *service) ListItemBases(ctx context.Context) ([]ItemBase, error) {
 	return s.repo.ListItemBases(ctx)
 }
 
-func (s *service) CreateItemBase(ctx context.Context, ten, ma string) (*ItemBase, error) {
-	existedTen, err := s.repo.FindItemBaseByTen(ctx, ten)
+func (s *service) CreateItemBase(ctx context.Context, Name, Code string) (*ItemBase, error) {
+	existedTen, err := s.repo.FindItemBaseByName(ctx, Name)
 	if err != nil {
 		return nil, err
 	}
 	if existedTen != nil {
-		return nil, &AlreadyExistsError{Msg: "Item tên \"" + ten + "\" đã tồn tại"}
+		return nil, &AlreadyExistsError{Msg: "Item tên \"" + Name + "\" đã tồn tại"}
 	}
-	existedMa, err := s.repo.FindItemBaseByMa(ctx, ma)
+	existedMa, err := s.repo.FindItemBaseByCode(ctx, Code)
 	if err != nil {
 		return nil, err
 	}
 	if existedMa != nil {
-		return nil, &AlreadyExistsError{Msg: "Item mã \"" + ma + "\" đã tồn tại"}
+		return nil, &AlreadyExistsError{Msg: "Item mã \"" + Code + "\" đã tồn tại"}
 	}
-	it := ItemBase{Ten: ten, Ma: ma}
+	it := ItemBase{Name: Name, Code: Code}
 	if err := s.repo.SaveItemBase(ctx, &it); err != nil {
 		return nil, err
 	}
 	return &it, nil
 }
 
-func (s *service) UpdateItemBase(ctx context.Context, id int32, ten, ma string) (*ItemBase, error) {
+func (s *service) UpdateItemBase(ctx context.Context, id int32, Name, Code string) (*ItemBase, error) {
 	it, err := s.repo.FindItemBaseByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -244,8 +244,8 @@ func (s *service) UpdateItemBase(ctx context.Context, id int32, ten, ma string) 
 	if it == nil {
 		return nil, &NotFoundError{Msg: "ItemBase id=" + itoa(id) + " không tồn tại"}
 	}
-	it.Ten = ten
-	it.Ma = ma
+	it.Name = Name
+	it.Code = Code
 	if err := s.repo.SaveItemBase(ctx, it); err != nil {
 		return nil, err
 	}
@@ -303,11 +303,11 @@ func (s *service) UpdateShopItem(ctx context.Context, patch ShopItemPatch) (*Npc
 	if patch.ItemBaseID != nil {
 		it.ItemBaseID = *patch.ItemBaseID
 	}
-	if patch.Gia != nil {
-		it.Gia = *patch.Gia
+	if patch.Price != nil {
+		it.Price = *patch.Price
 	}
-	if patch.LoaiTien != nil {
-		it.LoaiTien = *patch.LoaiTien
+	if patch.CurrencyType != nil {
+		it.CurrencyType = *patch.CurrencyType
 	}
 	if patch.Tab != nil {
 		it.Tab = *patch.Tab
@@ -392,7 +392,7 @@ func (s *service) UpdateMusic(ctx context.Context, patch MusicPatch) (*Music, er
 		return nil, &NotFoundError{Msg: "Music id=" + itoa(patch.ID) + " không tồn tại"}
 	}
 	if (patch.FileURL != nil) != (patch.Hash != nil) {
-		return nil, &InvalidArgError{Msg: "file_url và hash phải đi cùng nhau khi cập nhật"}
+		return nil, &InvalidArgumentError{Msg: "file_url và hash phải đi cùng nhau khi cập nhật"}
 	}
 	if patch.Name != nil {
 		m.Name = *patch.Name

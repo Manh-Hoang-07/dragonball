@@ -185,9 +185,15 @@ public class NpcHUDClickHandler {
                 ui.indexItemDuocChon[ui.trangThaiCuaHang.ordinal()] = index;
                 ArrayList<Item> danhSach = null;
                 switch (ui.trangThaiCuaHang) {
-                    case AO_QUAN -> danhSach = ui.danhSachItemAoQuan;
-                    case PHU_KIEN -> danhSach = ui.danhSachItemPhuKien;
-                    case DAC_BIET -> danhSach = ui.danhSachItemDacBiet;
+                    case AO_QUAN:
+                        danhSach = ui.danhSachItemAoQuan;
+                        break;
+                    case PHU_KIEN:
+                        danhSach = ui.danhSachItemPhuKien;
+                        break;
+                    case DAC_BIET:
+                        danhSach = ui.danhSachItemDacBiet;
+                        break;
                 }
                 if (index < danhSach.toArray().length) {
                     Item item = danhSach.get(index);
@@ -285,9 +291,15 @@ public class NpcHUDClickHandler {
         if (ui.trangThaiNangCap == TrangThaiChucNang_PHA_LE_HOA_TRANG_BI_thay_hieu.NONE) {
             int soNut = 0;
             switch (ui.trangThai) {
-                case NONE -> soNut = npc.getChucNang().length;
-                case CHUC_NANG_CHUYEN_HOA -> soNut = 3;
-                case CHUC_NANG_PHA_LE -> soNut = 3;
+                case NONE:
+                    soNut = npc.getChucNang().length;
+                    break;
+                case CHUC_NANG_CHUYEN_HOA:
+                    soNut = 3;
+                    break;
+                case CHUC_NANG_PHA_LE:
+                    soNut = 3;
+                    break;
             }
             if (!veHUD.dangHienPopupNhanVatPhai) {
                 for (int i = 0; i <= soNut; i++) {
@@ -380,7 +392,7 @@ public class NpcHUDClickHandler {
             }
         } else {
             switch (ui.trangThaiNangCap) {
-                case POPUP_XAC_NHAN -> {
+                case POPUP_XAC_NHAN: {
                     int soNut = 4;
                     for (int i = 0; i < soNut; i++) {
                         if (checkChuotTrongNut(x, y, (QuanLyCamera.VIRTUAL_WIDTH - soNut * 120) / 2f + 120*i, 5, 114, 114)) {
@@ -389,6 +401,7 @@ public class NpcHUDClickHandler {
                         }
                     }
                 }
+                    break;
             }
         }
     }

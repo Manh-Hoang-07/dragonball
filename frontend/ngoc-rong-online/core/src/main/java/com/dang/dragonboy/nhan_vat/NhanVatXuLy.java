@@ -178,6 +178,9 @@ public class NhanVatXuLy {
 
     private static Texture loadTexture(String path) {
         Texture tex = new Texture(path);
+        // Sprite được vẽ ở 0.5x kích thước gốc; NearestFilter mặc định
+        // của libGDX khiến cạnh răng cưa, Linear cho mượt.
+        tex.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         PathTexture.put(tex, path);
         return tex;
     }

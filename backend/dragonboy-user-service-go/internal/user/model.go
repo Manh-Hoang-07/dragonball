@@ -21,13 +21,13 @@ type User struct {
 
 type GameStats struct {
 	ID                  int64
-	Vang                int64
-	Ngoc                int64
-	SucManh             int64
-	VangNapTuWeb        int64
-	NgocNapTuWeb        int64
-	DaVaoTaiKhoanLanDau bool
-	CoDeTu              bool
+	Gold                int64
+	Gems                int64
+	Power             int64
+	WebGold        int64
+	WebGems        int64
+	EnteredAccountFirstTime bool
+	HasDisciple              bool
 	UserID              int64
 }
 
@@ -35,7 +35,7 @@ type Position struct {
 	ID         int64
 	X          float64
 	Y          float64
-	MapHienTai string
+	CurrentMap string
 	UserID     int64
 }
 
@@ -50,9 +50,9 @@ type WebItem struct {
 
 // TopEntry là 1 dòng leaderboard (map từ UserBxh trong proto).
 type TopEntry struct {
-	Vang     int64
-	Ngoc     int64
-	SucManh  int64
+	Gold     int64
+	Gems     int64
+	Power  int64
 	GameName string
 	Avatar   string
 }

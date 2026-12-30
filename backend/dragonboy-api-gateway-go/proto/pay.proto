@@ -9,8 +9,8 @@ option go_package = "github.com/DANG-PH/api-gateway-go/internal/protocol/pb/pay;
 message Pay {
   int32 id = 1;
   int32 userId = 2;
-  string tien = 3;     // sá»‘ tiá»n
-  string status = 4;   // "open" hoáº·c "locked"
+  int64 balance = 3;   // so du (VND, nguyen)
+  string status = 4;   // "OPEN" hoac "LOCKED"
   string updatedAt = 5;
 }
 
@@ -29,7 +29,7 @@ message UpdateMoneyRequest {
 // Request thay Ä‘á»•i tráº¡ng thÃ¡i tÃ i khoáº£n (lock/unlock)
 message UpdateStatusRequest {
   int32 userId = 1;
-  string status = 2;   // "open" hoáº·c "locked"
+  string status = 2;   // "OPEN" hoac "LOCKED"
 }
 
 // Request khá»Ÿi táº¡o vÃ­ má»›i khi táº¡o user
@@ -88,7 +88,7 @@ message Finance {
   int32 id = 1;
   int32 userId = 2;
   string type = 3;   // NAP hoáº·c RUT
-  double amount = 4;
+  int64 amount = 4;
   string create_at = 5;
 }
 
@@ -97,7 +97,7 @@ message Finance {
 message CreateFinanceRequest {
   int32 userId = 1;
   string type = 2;   // NAP hoáº·c RUT
-  double amount = 3;
+  int64 amount = 3;
 }
 
 message GetFinanceByUserRequest {
@@ -115,7 +115,7 @@ message ListFinanceResponse {
 }
 
 message FinanceSummaryResponse {
-  double total_nap = 1;
-  double total_rut = 2;
-  double balance = 3; // tá»•ng náº¡p - tá»•ng rÃºt
+  int64 total_nap = 1;
+  int64 total_rut = 2;
+  int64 balance = 3;
 }

@@ -11,7 +11,7 @@ import (
 // ErrDuplicate — unique constraint (username / idempotency key claim).
 var ErrDuplicate = errors.New("duplicate")
 
-// Repository — data access cho auth, idempotency_keys, register_outbox.
+// Repository — data access cho auth, idempotency_keys, register_outboxes.
 // GORM chỉ xuất hiện trong postgres/repository.go. Mỗi method nhận *gorm.DB
 // (root hoặc transaction) để service quản lý transaction theo đúng thứ tự TS:
 // claim key -> lock row -> xử lý -> cache response (idempotency), và
@@ -32,7 +32,7 @@ type Repository interface {
 	DeleteByID(ctx context.Context, db *gorm.DB, id int64) error
 	FindEmails(ctx context.Context, db *gorm.DB, role string) ([]string, error) // role "" = tất cả
 	FindRealnameAvatar(ctx context.Context, db *gorm.DB, ids []int64) ([]RealnameAvatarInfo, error)
-	FindAllUser(ctx context.Context, db *gorm.DB) ([]UserTraVe, error)
+	FindAllUser(ctx context.Context, db *gorm.DB) ([]UserSummary, error)
 
 	// --- idempotency ---
 	// ClaimKey insert key; duplicate không phải lỗi (TS: catch bỏ qua, rồi lock row).

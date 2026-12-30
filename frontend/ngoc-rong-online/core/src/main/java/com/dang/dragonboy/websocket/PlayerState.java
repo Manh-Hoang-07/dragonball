@@ -488,7 +488,7 @@ public class PlayerState {
                 // Switch case chức năng đã chọn để thực hiện
                 // call api, gửi event websocket, ...
                 switch (chucNangPlayer) {
-                    case GIAO_DICH -> {
+                    case GIAO_DICH: {
                         try {
                             GameSocket.guiReqTradeItem(this.userId);
                             veHUD.playerGiaoDich = this;
@@ -496,6 +496,7 @@ public class PlayerState {
 
                         }
                     }
+                        break;
                 }
 
                 // Bước cuối là reset về trạng thái ban đầu

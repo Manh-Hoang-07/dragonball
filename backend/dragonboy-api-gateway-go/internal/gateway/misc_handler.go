@@ -1,6 +1,9 @@
 package gateway
 
 import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"net/http"
 	"time"
 )
@@ -20,6 +23,37 @@ func (h *Handler) chatNotImplemented(w http.ResponseWriter, r *http.Request) {
 // GET /game/status trả health downstream tối thiểu (không gọi game-service,
 // game-service vẫn NestJS). Trạng thái chính xác phụ thuộc Redis/NATS —
 // defer. Chỉ dùng cho observability, không phải API game.
+// gamePlay: cấp gameSessionId cho WS Go (dragonboy-game-service-go).
+// Trước đây chỉ có ở NestJS (game.controller POST /play) nên gateway Go thiếu
+// route này → client gọi POST /game/play nhận 200 của appRoot (ServeMux "/")
+// không có gameSessionId → GameSocket không bao giờ connect → guiSetMap NPE.
+// Flow khớp với auth.Verify của game-service: JWT + Redis
+// "user:<id>:gameSession" phải khớp gameSessionId gửi trong handshake.
+func (h *Handler) gamePlay(w http.ResponseWriter, r *http.Request) {
+	claims, he := h.requireAuth(r)
+	if he != nil {
+		writeError(w, r, he)
+		return
+	}
+	if !h.redisAvail {
+		writeError(w, r, errf(503, "Redis unavailable"))
+		return
+	}
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		writeError(w, r, errf(500, "Failed to generate gameSessionId"))
+		return
+	}
+	sessionID := hex.EncodeToString(b)
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	if err := h.redis.Set(ctx, "user:"+itoa(claims.UserID)+":gameSession", sessionID, 2*time.Hour).Err(); err != nil {
+		writeError(w, r, errf(503, "Redis unavailable"))
+		return
+	}
+	writeJSON(w, 200, map[string]any{"gameSessionId": sessionID})
+}
+
 func (h *Handler) gameStatus(w http.ResponseWriter, r *http.Request) {
 	online := false
 	if h.redisAvail {

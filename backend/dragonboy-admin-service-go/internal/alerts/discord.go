@@ -32,9 +32,9 @@ type discordPayload struct {
 }
 
 const (
-	colorDo   = 0xFF0000 // critical / failed
-	colorCam  = 0xFFA500 // warning / retry
-	colorXanh = 0x00AA00 // success
+	colorRed   = 0xFF0000 // critical / failed
+	colorOrange  = 0xFFA500 // warning / retry
+	colorGreen = 0x00AA00 // success
 )
 
 // Discord gửi alert qua webhook. Nil-safe: webhook rỗng → warn + bỏ qua
@@ -50,7 +50,7 @@ func NewDiscord(webhookURL string) *Discord {
 }
 
 // Gui gửi alert thô (TS: DiscordAlert.gui).
-func (d *Discord) Gui(title string, color int, fields []Field, description string) {
+func (d *Discord) Send(title string, color int, fields []Field, description string) {
 	if d == nil || d.WebhookURL == "" {
 		slog.Warn("[DiscordAlert] DISCORD_WEBHOOK_URL chưa được cấu hình, bỏ qua alert")
 		return
@@ -91,7 +91,7 @@ func (d *Discord) SagaCritical(sagaID, phase string, attempt int, completedSteps
 	if phase != "FORWARD" {
 		need = "Compensation dở dang — review và ép hoàn thành hoặc rollback hoàn toàn"
 	}
-	d.Gui("🚨 CRITICAL: Saga thất bại — cần xử lý thủ công", colorDo, []Field{
+	d.Send("🚨 CRITICAL: Saga thất bại — cần xử lý thủ công", colorRed, []Field{
 		{Name: "Saga ID", Value: sagaID, Inline: true},
 		{Name: "Phase", Value: phase, Inline: true},
 		{Name: "Số lần thử", Value: fmt.Sprintf("%d", attempt), Inline: true},
@@ -103,16 +103,16 @@ func (d *Discord) SagaCritical(sagaID, phase string, attempt int, completedSteps
 
 // SagaWarn — saga đang retry.
 func (d *Discord) SagaWarn(sagaID string, retry, maxRetries int, lastError string) {
-	d.Gui("⚠️ Saga đang retry", colorCam, []Field{
+	d.Send("⚠️ Saga đang retry", colorOrange, []Field{
 		{Name: "Saga ID", Value: sagaID, Inline: true},
 		{Name: "Lần thử", Value: fmt.Sprintf("%d/%d", retry, maxRetries), Inline: true},
 		{Name: "Lỗi", Value: truncate(lastError, 1024)},
 	}, "")
 }
 
-// TaiKhoanResetVeActive — saga fail nhưng chưa có side effect, đã reset ACTIVE.
-func (d *Discord) TaiKhoanResetVeActive(sagaID, accountID string) {
-	d.Gui("✅ Saga thất bại — tài khoản đã được reset về ACTIVE", colorXanh, []Field{
+// AccountResetToActive — saga fail nhưng chưa có side effect, đã reset ACTIVE.
+func (d *Discord) AccountResetToActive(sagaID, accountID string) {
+	d.Send("✅ Saga thất bại — tài khoản đã được reset về ACTIVE", colorGreen, []Field{
 		{Name: "Saga ID", Value: sagaID, Inline: true},
 		{Name: "Account ID", Value: accountID, Inline: true},
 		{Name: "Ghi chú", Value: "Chưa có bước nào chạy nên tự reset an toàn, không cần xử lý thủ công"},

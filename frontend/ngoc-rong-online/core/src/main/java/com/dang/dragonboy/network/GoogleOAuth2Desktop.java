@@ -44,8 +44,10 @@ public class GoogleOAuth2Desktop implements GoogleOAuthProvider {
     }
     * */
     @Override
-    public void login(GoogleLoginCallback callback) {
-        new Thread(() -> {
+    public void login(final GoogleLoginCallback callback) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
             java.net.ServerSocket serverSocket = null;
             try {
                 String nonce = generateNonce();
@@ -112,6 +114,7 @@ public class GoogleOAuth2Desktop implements GoogleOAuthProvider {
                 if (serverSocket != null) {
                     try { serverSocket.close(); } catch (Exception ignored) {}
                 }
+            }
             }
         }).start();
     }

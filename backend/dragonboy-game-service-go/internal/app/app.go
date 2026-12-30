@@ -9,12 +9,13 @@ import (
 
 	"github.com/DANG-PH/game-service-go/internal/auth"
 	"github.com/DANG-PH/game-service-go/internal/infra/bus"
-	redisclient "github.com/DANG-PH/game-service-go/internal/infra/redis"
+	redisclient "github.com/DANG-PH/game-service-go/internal/infra/redisclient"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
 	"github.com/DANG-PH/game-service-go/internal/transport/ws"
 
 	"github.com/DANG-PH/game-service-go/internal/game/loop"
+	"github.com/DANG-PH/game-service-go/internal/game/monster"
 	"github.com/DANG-PH/game-service-go/internal/game/player"
 	"github.com/DANG-PH/game-service-go/internal/game/state"
 
@@ -64,16 +65,36 @@ func New(cfg *config.Config, log *slog.Logger) (*App, error) {
 	// Player service - logic xử lý move, update Redis.
 	playerService := player.NewService(rdb)
 
+	// Monster manager — spawn/AI/respawn/dame. Broadcast qua Hub text channel,
+	// vị trí player lấy từ stateManager (cùng nguồn PlayerMove binary).
+	monsterManager := monster.NewManager(
+		log,
+		func(mapID string, data []byte) { hub.BroadcastTextToMap(mapID, data) },
+		func(userID int32, data []byte) { hub.SendTextToUser(userID, data) },
+		func(mapID string) []monster.PlayerPos {
+			if ms, ok := stateManager.GetMap(mapID); ok {
+				positions := ms.PlayerPositions()
+				out := make([]monster.PlayerPos, len(positions))
+				for i, p := range positions {
+					out[i] = monster.PlayerPos{UserID: p.UserID, X: p.X, Y: p.Y}
+				}
+				return out
+			}
+			return nil
+		},
+	)
+
 	// Handler - dispatch message theo msgType.
 	handler := ws.NewHandler(
 		log,
 		hub,
 		stateManager,
 		playerService,
+		monsterManager,
 	)
 
 	// Tick loop — broadcast snapshot mỗi 50ms (20Hz).
-	ticker := loop.NewTicker(log, hub, stateManager, playerService, time.Second/time.Duration(cfg.TickRate))
+	ticker := loop.NewTickerWithMonsters(log, hub, stateManager, playerService, monsterManager, time.Second/time.Duration(cfg.TickRate))
 
 	// WebSocket server - HTTP upgrade endpoint.
 	wsServer := ws.NewServer(log, hub, auth, handler)
@@ -114,17 +135,17 @@ func New(cfg *config.Config, log *slog.Logger) (*App, error) {
 }
 
 // Run start HTTP server
-func (a *App) Run() error {
+func (a *App) Run(ctx context.Context) error {
 	// Start bus subscriber TRƯỚC khi accept WebSocket connection.
 	// Nếu bus chưa start mà có conn vào → broadcast từ instance khác bị miss.
 	// Dùng Background context — bus chạy đến khi Stop() được gọi.
 	// TODO: Cần fix lại (anti pattern)
-	if err := a.bus.Start(context.Background()); err != nil {
+	if err := a.bus.Start(ctx); err != nil {
 		return fmt.Errorf("start bus: %w", err)
 	}
 
 	// TODO: Cần fix lại (anti pattern)
-	a.ticker.Start(context.Background())
+	a.ticker.Start(ctx)
 	a.log.Info("tick loop started")
 
 	a.log.Info("server starting", "port", a.cfg.HTTPPort, "nodeID", a.bus.NodeID())

@@ -98,8 +98,6 @@ golang-base/
 │       └── ci.yml                     # CI pipeline — lint, test, build
 │
 ├── .air.toml                          # Cấu hình Air hot-reload
-├── Dockerfile                         # Multi-stage production build
-├── .dockerignore
 ├── .env.example                       # Template env vars — commit lên Git, không có secret
 ├── .gitignore
 ├── .golangci.yml                      # Cấu hình linter
@@ -158,12 +156,6 @@ Log mỗi request theo dạng: `POST /v1/users 201 23ms`. Wrap `http.ResponseWri
 
 Bắt `panic` trong bất kỳ handler nào, log đầy đủ stack trace, rồi trả `500` thay vì để cả server sập. **Bắt buộc phải có ở production** — thiếu nó thì một panic đủ kill cả process.
 
-### `Dockerfile`
-
-Multi-stage build: stage 1 compile binary, stage 2 chạy trên `alpine:3.19` (~15MB image). Binary được build với `-ldflags="-s -w"` để strip debug info và giảm kích thước.
-
----
-
 ## 🏛️ Domain Architecture
 
 Mỗi domain theo pattern layered với interface và implementation tách rời:
@@ -220,7 +212,7 @@ internal/
 | `service_impl.go` | Implementation | Struct + methods implement interface |
 | `repository.go` | Interface | Chỉ chứa interface |
 | `model.go` | Structs | Domain entity + request/response DTOs cùng một file |
-| `postgres/repository.go` | DB impl | Dùng MySQL thì tạo `mysql/repository.go` |
+| `postgres/repository.go` | DB impl | PostgreSQL (service này) |
 
 **Không được:**
 ```
@@ -546,8 +538,8 @@ type Config struct {
 
 // Thêm vào Load()
 Database: DatabaseConfig{
-    Host: getEnv("DB_HOST", "localhost"),
-    Port: getEnvInt("DB_PORT", 5432),
+    Host: getEnv("PG_HOST", "localhost"),
+    Port: getEnv("PG_PORT", "5432"),
     ...
 }
 ```
@@ -684,12 +676,6 @@ air -v
 
 > **Windows:** Lần đầu chạy `make dev`, Windows Firewall sẽ hỏi cấp quyền cho `tmp/api.exe` — bấm **Allow** một lần, không hỏi lại.
 
-#### 4. Docker (tùy chọn — chỉ cần khi dùng `make docker/*`)
-
-Tải tại [https://docs.docker.com/get-docker/](https://docs.docker.com/get-docker/)
-
----
-
 ### Setup Linux/Mac
 
 ```bash
@@ -803,8 +789,6 @@ Thêm vars mới vào `.env.example` khi service lớn dần — không bao gi�
 | `make vet` | Chạy `go vet` |
 | `make tidy` | Chạy `go mod tidy` |
 | `make clean` | Xóa build artifacts |
-| `make docker/build` | Build Docker image |
-| `make docker/run` | Chạy Docker container với `.env` |
 | `make proto` | Compile `.proto` files → Go code |
 
 ---

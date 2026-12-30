@@ -48,6 +48,23 @@ func NewAuthenticator(secret string) (*Authenticator, error) {
 	return &Authenticator{secret: []byte(secret)}, nil
 }
 
+// Sign ký Claims bằng cùng thuật toán HMAC-SHA256 với verifySignature.
+// Dùng để test; production token do auth-service ký.
+func (a *Authenticator) Sign(claims Claims) (string, error) {
+	header, err := json.Marshal(map[string]string{"alg": "HS256", "typ": "JWT"})
+	if err != nil {
+		return "", err
+	}
+	payload, err := json.Marshal(claims)
+	if err != nil {
+		return "", err
+	}
+	input := base64.RawURLEncoding.EncodeToString(header) + "." + base64.RawURLEncoding.EncodeToString(payload)
+	mac := hmac.New(sha256.New, a.secret)
+	mac.Write([]byte(input))
+	return input + "." + base64.RawURLEncoding.EncodeToString(mac.Sum(nil)), nil
+}
+
 func (a *Authenticator) verifySignature(parts []string) error {
 	mac := hmac.New(sha256.New, a.secret)
 	mac.Write([]byte(parts[0] + "." + parts[1]))

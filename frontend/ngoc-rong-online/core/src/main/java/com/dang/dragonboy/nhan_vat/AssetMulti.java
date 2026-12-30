@@ -22,17 +22,33 @@ public class AssetMulti {
 
     /** Lấy cấu hình skin nhân vật */
     public static NhanVatCauHinh getSkin(String skinId) {
-        return SKIN_CACHE.computeIfAbsent(skinId, AssetMulti::loadSkin);
+        if (SKIN_CACHE.containsKey(skinId)) {
+            return SKIN_CACHE.get(skinId);
+        }
+        NhanVatCauHinh value = loadSkin(skinId);
+        SKIN_CACHE.put(skinId, value);
+        return value;
     }
 
     /** Lấy texture (BẮT BUỘC dùng hàm này) */
     public static Texture getTexture(String path) {
-        return TEXTURE_CACHE.computeIfAbsent(path, Texture::new);
+        if (TEXTURE_CACHE.containsKey(path)) {
+            return TEXTURE_CACHE.get(path);
+        }
+        Texture value = new Texture(path);
+        value.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        TEXTURE_CACHE.put(path, value);
+        return value;
     }
 
     /** Lấy cấu hình ván bay */
     public static VanBayCauHinh getVanBay(String ten) {
-        return VAN_BAY_CACHE.computeIfAbsent(ten, AssetMulti::loadVanBay);
+        if (VAN_BAY_CACHE.containsKey(ten)) {
+            return VAN_BAY_CACHE.get(ten);
+        }
+        VanBayCauHinh value = loadVanBay(ten);
+        VAN_BAY_CACHE.put(ten, value);
+        return value;
     }
 
     // =====================================================
@@ -79,34 +95,40 @@ public class AssetMulti {
     }
 
     public static Texture[] getDeoLung(String itemId, int soAnh) {
-        return DEO_LUNG_CACHE.computeIfAbsent(itemId, id -> {
-            Texture[] textures = new Texture[soAnh];
-            for (int i = 0; i < soAnh; i++) {
-                textures[i] = getTexture("vatpham/vatphamgame/deo_lung/" + id + "/" + (i + 1) + ".png");
-                // Dùng getTexture() có sẵn → TEXTURE_CACHE lo, không new Texture trực tiếp
-            }
-            return textures;
-        });
+        if (DEO_LUNG_CACHE.containsKey(itemId)) {
+            return DEO_LUNG_CACHE.get(itemId);
+        }
+        Texture[] textures = new Texture[soAnh];
+        for (int i = 0; i < soAnh; i++) {
+            textures[i] = getTexture("vatpham/vatphamgame/deo_lung/" + itemId + "/" + (i + 1) + ".png");
+            // Dùng getTexture() có sẵn → TEXTURE_CACHE lo, không new Texture trực tiếp
+        }
+        DEO_LUNG_CACHE.put(itemId, textures);
+        return textures;
     }
 
     public static Texture[] getHuyHieu(String itemId) {
-        return HUY_HIEU_CACHE.computeIfAbsent(itemId, id -> {
-            Texture[] textures = new Texture[6];
-            for (int i = 0; i < 6; i++) {
-                textures[i] = getTexture("vatpham/vatphamgame/huy_hieu/" + id + "/" + (i + 1) + ".png");
-            }
-            return textures;
-        });
+        if (HUY_HIEU_CACHE.containsKey(itemId)) {
+            return HUY_HIEU_CACHE.get(itemId);
+        }
+        Texture[] textures = new Texture[6];
+        for (int i = 0; i < 6; i++) {
+            textures[i] = getTexture("vatpham/vatphamgame/huy_hieu/" + itemId + "/" + (i + 1) + ".png");
+        }
+        HUY_HIEU_CACHE.put(itemId, textures);
+        return textures;
     }
 
     public static Texture[] getAura(String itemId) {
-        return AURA_CACHE.computeIfAbsent(itemId, id -> {
-            Texture[] textures = new Texture[4];
-            for (int i = 0; i < 4; i++) {
-                textures[i] = getTexture("vatpham/vatphamgame/aura/" + id + "/" + (i + 1) + ".png");
-            }
-            return textures;
-        });
+        if (AURA_CACHE.containsKey(itemId)) {
+            return AURA_CACHE.get(itemId);
+        }
+        Texture[] textures = new Texture[4];
+        for (int i = 0; i < 4; i++) {
+            textures[i] = getTexture("vatpham/vatphamgame/aura/" + itemId + "/" + (i + 1) + ".png");
+        }
+        AURA_CACHE.put(itemId, textures);
+        return textures;
     }
 
     // =====================================================
@@ -114,7 +136,9 @@ public class AssetMulti {
     // =====================================================
 
     public static void disposeAll() {
-        TEXTURE_CACHE.values().forEach(Texture::dispose);
+        for (Texture texture : TEXTURE_CACHE.values()) {
+            texture.dispose();
+        }
         TEXTURE_CACHE.clear();
         VAN_BAY_CACHE.clear();
         SKIN_CACHE.clear();

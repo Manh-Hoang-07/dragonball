@@ -14,7 +14,7 @@ func (p *Pay) ToProto() *pb.Pay {
 	return &pb.Pay{
 		Id:        p.ID,
 		UserId:    p.UserID,
-		Tien:      p.Tien,
+		Balance:   p.Balance,
 		Status:    p.Status,
 		UpdatedAt: p.UpdatedAt.Format(time.RFC3339Nano),
 	}

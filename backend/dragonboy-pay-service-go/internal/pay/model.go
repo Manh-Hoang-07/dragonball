@@ -19,8 +19,8 @@ import (
 type Pay struct {
 	ID        int32
 	UserID    int32
-	Tien      string // số tiền giữ dạng string, khớp proto + entity TS
-	Status    string // "open" hoặc "locked"
+	Balance   int64 // số dư (VND, nguyên). Proto wire vẫn là string `tien`; map tại biên ToProto.
+	Status    string // "OPEN" hoặc "LOCKED"
 	UpdatedAt time.Time
 }
 
@@ -44,7 +44,7 @@ type CachedResponse struct {
 type CachedPay struct {
 	ID        int32  `json:"id"`
 	UserID    int32  `json:"userId"`
-	Tien      string `json:"tien"`
+	Balance   int64  `json:"tien"`
 	Status    string `json:"status"`
 	UpdatedAt string `json:"updatedAt"`
 }

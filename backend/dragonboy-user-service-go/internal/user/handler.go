@@ -26,7 +26,7 @@ func NewHandler(svc Service) *Handler { return &Handler{svc: svc} }
 // GetPosition/SavePosition của TS throw plain Error → Go map sang Internal.
 func mapErr(err error) error {
 	switch {
-	case errors.Is(err, ErrUserNotFound):
+	case errors.Is(err, ErrNotFound):
 		return status.Error(codes.Unauthenticated, "User không tồn tại")
 	case errors.Is(err, ErrInvalidAmount):
 		return status.Error(codes.Unauthenticated, "Số tiền phải lớn hơn 0")
@@ -82,16 +82,16 @@ func (h *Handler) GetBalance(ctx context.Context, req *pb.UsernameRequest) (*pb.
 	return balanceResp(s), nil
 }
 
-func (h *Handler) UseVangNapTuWeb(ctx context.Context, req *pb.UseBalanceRequest) (*pb.BalanceResponse, error) {
-	s, err := h.svc.UseVangNapTuWeb(ctx, req.Id, int64(req.Amount))
+func (h *Handler) UseWebGold(ctx context.Context, req *pb.UseBalanceRequest) (*pb.BalanceResponse, error) {
+	s, err := h.svc.UseWebGold(ctx, req.Id, int64(req.Amount))
 	if err != nil {
 		return nil, mapErr(err)
 	}
 	return balanceResp(s), nil
 }
 
-func (h *Handler) UseNgocNapTuWeb(ctx context.Context, req *pb.UseBalanceRequest) (*pb.BalanceResponse, error) {
-	s, err := h.svc.UseNgocNapTuWeb(ctx, req.Id, int64(req.Amount))
+func (h *Handler) UseWebGems(ctx context.Context, req *pb.UseBalanceRequest) (*pb.BalanceResponse, error) {
+	s, err := h.svc.UseWebGems(ctx, req.Id, int64(req.Amount))
 	if err != nil {
 		return nil, mapErr(err)
 	}
@@ -106,24 +106,24 @@ func (h *Handler) UpdateBalance(ctx context.Context, req *pb.UpdateBalanceReques
 	return balanceResp(s), nil
 }
 
-func (h *Handler) AddVangNapTuWeb(ctx context.Context, req *pb.AddBalanceRequest) (*pb.BalanceResponse, error) {
-	s, err := h.svc.AddVangNapTuWeb(ctx, req.Id, req.Amount)
+func (h *Handler) AddWebGold(ctx context.Context, req *pb.AddBalanceRequest) (*pb.BalanceResponse, error) {
+	s, err := h.svc.AddWebGold(ctx, req.Id, req.Amount)
 	if err != nil {
 		return nil, mapErr(err)
 	}
 	return balanceResp(s), nil
 }
 
-func (h *Handler) AddNgocNapTuWeb(ctx context.Context, req *pb.AddBalanceRequest) (*pb.BalanceResponse, error) {
-	s, err := h.svc.AddNgocNapTuWeb(ctx, req.Id, req.Amount)
+func (h *Handler) AddWebGems(ctx context.Context, req *pb.AddBalanceRequest) (*pb.BalanceResponse, error) {
+	s, err := h.svc.AddWebGems(ctx, req.Id, req.Amount)
 	if err != nil {
 		return nil, mapErr(err)
 	}
 	return balanceResp(s), nil
 }
 
-func (h *Handler) GetTop10BySucManh(ctx context.Context, _ *pb.Empty) (*pb.UserListResponse, error) {
-	entries, err := h.svc.GetTop10BySucManh(ctx)
+func (h *Handler) GetTop10ByPower(ctx context.Context, _ *pb.Empty) (*pb.UserListResponse, error) {
+	entries, err := h.svc.GetTop10ByPower(ctx)
 	if err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
@@ -134,8 +134,8 @@ func (h *Handler) GetTop10BySucManh(ctx context.Context, _ *pb.Empty) (*pb.UserL
 	return resp, nil
 }
 
-func (h *Handler) GetTop10ByVang(ctx context.Context, _ *pb.Empty) (*pb.UserListResponse, error) {
-	entries, err := h.svc.GetTop10ByVang(ctx)
+func (h *Handler) GetTop10ByGold(ctx context.Context, _ *pb.Empty) (*pb.UserListResponse, error) {
+	entries, err := h.svc.GetTop10ByGold(ctx)
 	if err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
@@ -180,7 +180,7 @@ func (h *Handler) GetPosition(ctx context.Context, req *pb.GetPositionRequest) (
 		return nil, mapErr(err)
 	}
 	return &pb.GetPositionResponse{
-		X: int32(pos.X), Y: int32(pos.Y), Map: pos.MapHienTai, GameName: gameName,
+		X: int32(pos.X), Y: int32(pos.Y), Map: pos.CurrentMap, GameName: gameName,
 	}, nil
 }
 

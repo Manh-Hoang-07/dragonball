@@ -5,34 +5,50 @@ import com.badlogic.gdx.Gdx;
 
 public class ItemThuongXuLi {
 
-    private static final Map<LoaiItem, String> MOTA_ITEM = Map.of(
-        LoaiItem.AO,   "Giúp giảm sát thương",
-        LoaiItem.QUAN, "Giúp tăng HP",
-        LoaiItem.GANG, "Giúp tăng sức đánh",
-        LoaiItem.GIAY, "Giúp tăng MP",
-        LoaiItem.RADA, "Giúp tăng Chí Mạng"
-    );
+    private static final Map<LoaiItem, String> MOTA_ITEM;
+    static {
+        MOTA_ITEM = new HashMap<LoaiItem, String>();
+        MOTA_ITEM.put(LoaiItem.AO, "Giúp giảm sát thương");
+        MOTA_ITEM.put(LoaiItem.QUAN, "Giúp tăng HP");
+        MOTA_ITEM.put(LoaiItem.GANG, "Giúp tăng sức đánh");
+        MOTA_ITEM.put(LoaiItem.GIAY, "Giúp tăng MP");
+        MOTA_ITEM.put(LoaiItem.RADA, "Giúp tăng Chí Mạng");
+    }
 
-    private static final Map<String, Map<LoaiItem, int[]>> CHISO_ITEM = new HashMap<>();
-    private static final Map<String, Map<LoaiItem, Long>> SMYC_ITEM = new HashMap<>();
+    private static final Map<String, Map<LoaiItem, int[]>> CHISO_ITEM = new HashMap<String, Map<LoaiItem, int[]>>();
+    private static final Map<String, Map<LoaiItem, Long>> SMYC_ITEM = new HashMap<String, Map<LoaiItem, Long>>();
 
-    private record ItemInfo(String id, LoaiItem loai, String hanhTinh) {}
-    private static final Map<String, ItemInfo> TEN_TO_INFO = new HashMap<>();
+    private static final class ItemInfo {
+        final String id;
+        final LoaiItem loai;
+        final String hanhTinh;
+
+        ItemInfo(String id, LoaiItem loai, String hanhTinh) {
+            this.id = id;
+            this.loai = loai;
+            this.hanhTinh = hanhTinh;
+        }
+
+        String id() { return id; }
+        LoaiItem loai() { return loai; }
+        String hanhTinh() { return hanhTinh; }
+    }
+    private static final Map<String, ItemInfo> TEN_TO_INFO = new HashMap<String, ItemInfo>();
 
     static {
         // ===== CHISO & SMYC =====
-        CHISO_ITEM.put("traidat:set_cam", Map.of(
-            LoaiItem.AO,   new int[]{0,0,0,0,10,0,0,0,0,0,0,0,0},
-            LoaiItem.QUAN, new int[]{0,0,0,0,0,0,0,0,0,5000,0,0,0},
-            LoaiItem.GANG, new int[]{0,0,0,0,0,0,0,0,0,0,0,10,0},
-            LoaiItem.GIAY, new int[]{0,0,0,0,0,0,0,0,0,0,200,0,0}
-        ));
-        SMYC_ITEM.put("traidat:set_cam", Map.of(
-            LoaiItem.AO,   150_000L,
-            LoaiItem.QUAN, 200_000L,
-            LoaiItem.GANG, 180_000L,
-            LoaiItem.GIAY, 175_000L
-        ));
+        Map<LoaiItem, int[]> chiSoSetCam = new HashMap<LoaiItem, int[]>();
+        chiSoSetCam.put(LoaiItem.AO, new int[]{0,0,0,0,10,0,0,0,0,0,0,0,0});
+        chiSoSetCam.put(LoaiItem.QUAN, new int[]{0,0,0,0,0,0,0,0,0,5000,0,0,0});
+        chiSoSetCam.put(LoaiItem.GANG, new int[]{0,0,0,0,0,0,0,0,0,0,0,10,0});
+        chiSoSetCam.put(LoaiItem.GIAY, new int[]{0,0,0,0,0,0,0,0,0,0,200,0,0});
+        CHISO_ITEM.put("traidat:set_cam", chiSoSetCam);
+        Map<LoaiItem, Long> smycSetCam = new HashMap<LoaiItem, Long>();
+        smycSetCam.put(LoaiItem.AO, 150_000L);
+        smycSetCam.put(LoaiItem.QUAN, 200_000L);
+        smycSetCam.put(LoaiItem.GANG, 180_000L);
+        smycSetCam.put(LoaiItem.GIAY, 175_000L);
+        SMYC_ITEM.put("traidat:set_cam", smycSetCam);
 
         // ===== TEN_TO_INFO =====
 
@@ -120,14 +136,30 @@ public class ItemThuongXuLi {
 
     // ===== METHODS =====
 
+    private static <V> Map<LoaiItem, V> chiSoCuaKey(Map<String, Map<LoaiItem, V>> bang, String key) {
+        Map<LoaiItem, V> ketQua = bang.get(key);
+        return ketQua == null ? new HashMap<LoaiItem, V>() : ketQua;
+    }
+
     public static Item taoItemThuong(String id, LoaiItem loaiItem, String hanhTinh) {
-        String subStringItem = switch (loaiItem) {
-            case AO   -> "ao";
-            case QUAN -> "quan";
-            case GANG -> "gang";
-            case GIAY -> "giay";
-            default   -> "";
-        };
+        String subStringItem;
+        switch (loaiItem) {
+            case AO:
+                subStringItem = "ao";
+                break;
+            case QUAN:
+                subStringItem = "quan";
+                break;
+            case GANG:
+                subStringItem = "gang";
+                break;
+            case GIAY:
+                subStringItem = "giay";
+                break;
+            default:
+                subStringItem = "";
+                break;
+        }
 
         if (!subStringItem.isEmpty()) {
             String key = hanhTinh + ":" + id;
@@ -135,9 +167,9 @@ public class ItemThuongXuLi {
                 id, layTenItem(hanhTinh, id, loaiItem), loaiItem,
                 "vatpham/do/" + hanhTinh + "/" + id + "/" + subStringItem + ".png",
                 MOTA_ITEM.get(loaiItem), 1,
-                CHISO_ITEM.getOrDefault(key, Map.of()).get(loaiItem),
+                chiSoCuaKey(CHISO_ITEM, key).get(loaiItem),
                 hanhTinh,
-                SMYC_ITEM.getOrDefault(key, Map.of()).getOrDefault(loaiItem, -1L),
+                chiSoCuaKey(SMYC_ITEM, key).containsKey(loaiItem) ? chiSoCuaKey(SMYC_ITEM, key).get(loaiItem) : -1L,
                 null, 0, 0, 0, -1
             );
         } else {
@@ -247,7 +279,7 @@ public class ItemThuongXuLi {
                 return new Item(info.id(), tenItem, LoaiItem.CAITRANG,
                     "nhanvat/caitrang/" + info.id() + "/daudung.png",
                     "Cải trang đặc biệt", 1, chiso,
-                    "all", ctGia.getOrDefault(info.id(), 10_000_000L), null, 0, 0, 0, -1);
+                    "all", ctGia.containsKey(info.id()) ? ctGia.get(info.id()) : 10_000_000L, null, 0, 0, 0, -1);
             }
             case VANBAY:
                 return new Item("phuong_hoang_lua", tenItem, LoaiItem.VANBAY,
@@ -313,32 +345,32 @@ public class ItemThuongXuLi {
     }
 
     private static long laySucManhYeuCauItemRada(int chiSo) {
-        return switch (chiSo) {
-            case 1  -> 1_300L;
-            case 2  -> 13_000L;
-            case 3  -> 28_000L;
-            case 4  -> 86_000L;
-            case 5  -> 260_000L;
-            case 6  -> 780_000L;
-            case 7  -> 2_300_000L;
-            case 8  -> 7_000_000L;
-            case 9  -> 42_000_000L;
-            case 10 -> 200_000_000L;
-            case 11 -> 1_000_000_000L;
-            case 12 -> 1_500_000_000L;
-            default -> -1;
-        };
+        switch (chiSo) {
+            case 1: return 1_300L;
+            case 2: return 13_000L;
+            case 3: return 28_000L;
+            case 4: return 86_000L;
+            case 5: return 260_000L;
+            case 6: return 780_000L;
+            case 7: return 2_300_000L;
+            case 8: return 7_000_000L;
+            case 9: return 42_000_000L;
+            case 10: return 200_000_000L;
+            case 11: return 1_000_000_000L;
+            case 12: return 1_500_000_000L;
+            default: return -1L;
+        }
     }
 
     private static String layTenItem(String hanhTinh, String id, LoaiItem loaiItem) {
         if ("traidat".equals(hanhTinh) && "set_cam".equals(id)) {
-            return switch (loaiItem) {
-                case AO   -> "Áo võ kame";
-                case QUAN -> "Quần võ kame";
-                case GANG -> "Găng võ kame";
-                case GIAY -> "Giày võ kame";
-                default   -> null;
-            };
+            switch (loaiItem) {
+                case AO: return "Áo võ kame";
+                case QUAN: return "Quần võ kame";
+                case GANG: return "Găng võ kame";
+                case GIAY: return "Giày võ kame";
+                default: return null;
+            }
         }
         return null;
     }

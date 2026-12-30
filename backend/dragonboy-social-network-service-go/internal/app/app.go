@@ -5,51 +5,50 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/DANG-PH/social-network-service-go/internal/authclient"
+	"github.com/DANG-PH/social-network-service-go/internal/clients/auth"
 	"github.com/DANG-PH/social-network-service-go/internal/config"
+	"github.com/DANG-PH/social-network-service-go/internal/db"
 	pb "github.com/DANG-PH/social-network-service-go/internal/protocol/pb"
 	"github.com/DANG-PH/social-network-service-go/internal/socialnetwork"
 	socialnetworkpostgres "github.com/DANG-PH/social-network-service-go/internal/socialnetwork/postgres"
-	grpcserver "github.com/DANG-PH/social-network-service-go/internal/transport/grpc"
-	httpserver "github.com/DANG-PH/social-network-service-go/internal/transport/http"
+	grpcserver "github.com/DANG-PH/social-network-service-go/internal/transport/grpcserver"
+	httpserver "github.com/DANG-PH/social-network-service-go/internal/transport/httpserver"
 
-	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	gormlogger "gorm.io/gorm/logger"
 )
 
 type App struct {
 	cfg        *config.Config
 	log        *slog.Logger
 	db         *gorm.DB
-	authClient *authclient.Client // nil khi AUTH_URL rỗng
+	authClient *auth.Client // nil khi AUTH_URL rỗng
 	grpcServer *grpcserver.Server
 	httpServer *httpserver.HealthServer
 }
 
 func New(cfg *config.Config, log *slog.Logger) (*App, error) {
 	// 1. Open DB (PostgreSQL qua pgx stdlib, driver GORM postgres).
-	db, err := gorm.Open(postgres.Open(cfg.DB.DSN()), &gorm.Config{
-		Logger: gormlogger.Default.LogMode(gormlogger.Warn),
-	})
+	db, err := db.Open(cfg.PG.DSN(), log)
 	if err != nil {
-		return nil, fmt.Errorf("connect db: %w", err)
+		return nil, err
 	}
-	sqlDB, err := db.DB()
-	if err != nil {
-		return nil, fmt.Errorf("get sql.DB: %w", err)
+	log.Info("db connected", "host", cfg.PG.Host, "name", cfg.PG.Name)
+
+	// Migrate chá»‰ khi PG_AUTOMIGRATE=true (máº·c Ä‘á»‹nh dÃ¹ng schema sáºµn cÃ³).
+	if cfg.PGMigrate {
+		if err := socialnetworkpostgres.Migrate(db); err != nil {
+			return nil, fmt.Errorf("migrate: %w", err)
+		}
+		log.Info("automigrate done")
 	}
-	sqlDB.SetMaxOpenConns(50)
-	sqlDB.SetMaxIdleConns(10)
-	log.Info("db connected", "host", cfg.DB.Host, "name", cfg.DB.Name)
 
 	// 2. Auth gRPC client (bản TS: AuthModule -> AUTH_URL).
 	// Không bắt buộc: service vẫn chạy được, các RPC cần avatar sẽ trả
 	// realname/avatar rỗng thay vì lỗi — khớp hành vi khi auth không trả
 	// về record nào trong TS (avatarMap fallback '').
-	var authClient *authclient.Client
+	var authClient *auth.Client
 	if cfg.AuthURL != "" {
-		authClient, err = authclient.NewClient(cfg.AuthURL)
+		authClient, err = auth.New(cfg.AuthURL, cfg.InternalToken)
 		if err != nil {
 			return nil, fmt.Errorf("auth client: %w", err)
 		}
@@ -68,7 +67,7 @@ func New(cfg *config.Config, log *slog.Logger) (*App, error) {
 	handler := socialnetwork.NewHandler(svc)
 
 	// 4. gRPC server.
-	gs := grpcserver.NewServer(log, cfg.GRPCPort)
+	gs := grpcserver.NewServer(log, cfg.GRPCPort, cfg.InternalToken)
 	pb.RegisterSocialNetworkServiceServer(gs.GRPC(), handler)
 
 	// 5. HTTP healthcheck server.
@@ -108,8 +107,6 @@ func (a *App) Shutdown(_ context.Context) error {
 			a.log.Warn("auth client close failed", "err", err)
 		}
 	}
-	if sqlDB, err := a.db.DB(); err == nil {
-		_ = sqlDB.Close()
-	}
+	if err := db.Close(a.db); err != nil { return err }
 	return nil
 }

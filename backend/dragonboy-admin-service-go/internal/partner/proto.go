@@ -15,7 +15,7 @@ func (a *Account) ToProto() *pb.AccountSell {
 	}
 	return &pb.AccountSell{
 		Id: a.ID, Username: a.Username, Url: a.Url, Description: a.Description,
-		Price: a.Price, Status: a.Status, PartnerId: a.PartnerID, BuyerId: buyerID,
+		Price: float64(a.Price), Status: a.Status, PartnerId: a.PartnerID, BuyerId: buyerID,
 		CreatedAt: a.CreatedAt.Format("2006-01-02T15:04:05.000Z07:00"),
 	}
 }

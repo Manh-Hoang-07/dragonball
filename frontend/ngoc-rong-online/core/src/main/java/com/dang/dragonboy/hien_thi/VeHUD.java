@@ -1,8 +1,8 @@
 package com.dang.dragonboy.hien_thi;
 
-import java.time.ZonedDateTime;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.TimeZone;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
@@ -94,8 +94,10 @@ public class VeHUD {
     public Texture nutpopup;
     // Nút điều khiển ảo cho mobile (bật/tắt ở popup nhân vật -> Chức năng -> Tài khoản)
     public Texture nutAttack, nutAttackClick, nutChange, nutChangeClick;
-    // Mặc định bật trên Android, tắt trên các nền tảng khác — người dùng đổi được trong Tài khoản.
-    public boolean dangHienNutDieuKhien = Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Android;
+    // Mặc định bật trên Android và PC (Desktop) để người dùng bấm chuột/kéo joystick
+    // di chuyển được ngay; các nền tảng khác tắt. Người dùng đổi được trong Tài khoản.
+    public boolean dangHienNutDieuKhien = Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Android
+        || Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Desktop;
     public float thoiGianClickAttack = 0f;
     public float thoiGianClickChange = 0f;
     // Toạ độ vùng nút điều khiển ảo — public static final để cả VeHUD (vẽ) lẫn ThaoTac (bắt chạm)
@@ -293,6 +295,14 @@ public class VeHUD {
     public float timeHuytSao = 0f;
     public float timeCoolDownHuytSao = 0f;
     public float hpTangHuytSao;
+
+    // Cooldown riêng skill 1/2/5 (giây). Slot 2 trước đây mượn
+    // timeCoolDownTtnl nên ấn skill 2 bị nuốt khi đang hồi TTNL và ngược
+    // lại; skill 1 không có cooldown nên server spam-gate 300ms nuốt đòn
+    // im lặng. Slot 5: cooldown 120s theo SkillCatalog xd-5.
+    public float timeCoolDownSkill1 = 0f;
+    public float timeCoolDownSkill2 = 0f;
+    public float timeCoolDownTuPhatNo = 0f;
 
     public Texture dautrai, dauphai, thantrai, thanphai, chantrai, chanphai;
     public Texture dau1, than1, chan1, dau2, than2, chan2, dau3, than3, chan3, dau4, than4, chan4, dau5, than5, chan5, dau6, than6, chan6, than7, chan7;
@@ -731,16 +741,19 @@ public class VeHUD {
         fontTen = generator4.generateFont(param4);
         generator4.dispose();
 
-        MusicManager.refresh(() -> {
-            System.out.println("Load nhạc nền xong");
-            // Báo qua pet nếu có bài tải/load lỗi — trước đây chỉ log Gdx.app.error, không hiện
-            // gì trong game nên rất khó biết khi đang cầm máy thật (đặc biệt Android lần đầu cài,
-            // chưa có cache local nên bắt buộc phải tải, lỗi mạng/server sẽ lộ ra ở đây).
-            java.util.List<String> loiNhac = MusicManager.getLoiTaiNhac();
-            if (!loiNhac.isEmpty()) {
-                setTinNhanPet("Tải nhạc nền lỗi " + loiNhac.size() + " bài, kiểm tra lại mạng/server nhạc", 3f);
+        MusicManager.refresh(new Runnable() {
+            @Override
+            public void run() {
+                System.out.println("Load nhạc nền xong");
+                // Báo qua pet nếu có bài tải/load lỗi — trước đây chỉ log Gdx.app.error, không hiện
+                // gì trong game nên rất khó biết khi đang cầm máy thật (đặc biệt Android lần đầu cài,
+                // chưa có cache local nên bắt buộc phải tải, lỗi mạng/server sẽ lộ ra ở đây).
+                java.util.List<String> loiNhac = MusicManager.getLoiTaiNhac();
+                if (!loiNhac.isEmpty()) {
+                    setTinNhanPet("Tải nhạc nền lỗi " + loiNhac.size() + " bài, kiểm tra lại mạng/server nhạc", 3f);
+                }
+                // Game tiếp tục bình thường
             }
-            // Game tiếp tục bình thường
         });
 
         muiTen = new Texture("hud/giaodientrong/clicknpc.png");
@@ -834,13 +847,13 @@ public class VeHUD {
                 duLieuNguoiChoi.deTu.capNhatTrangThaiDeTu();
             }
             if (tinNhanChat.equals("bien hinh") || tinNhanChat.equals("transformation")) {
-                if (duLieuNguoiChoi.deTu.getTenSkill(3) != null && duLieuNguoiChoi.deTu.getTenSkill(3).equals("Biến hình") && duLieuNguoiChoi.deTu.timeCoolDownBienKhi == 0 && duLieuNguoiChoi.deTu.timeChoBienKhi == 0) {
+                if (duLieuNguoiChoi.deTu.getMaSkill(3) != null && "xd-4".equals(duLieuNguoiChoi.deTu.getMaSkill(3)) && duLieuNguoiChoi.deTu.timeCoolDownBienKhi == 0 && duLieuNguoiChoi.deTu.timeChoBienKhi == 0) {
                     duLieuNguoiChoi.deTu.timeChoBienKhi = 0.6f;
                     duLieuNguoiChoi.deTu.setTinNhanDeTuChat("Dạ sư phụ",3f);
                 }
             }
             if (tinNhanChat.equals("huy bien hinh")) {
-                if (duLieuNguoiChoi.deTu.getTenSkill(3) != null && duLieuNguoiChoi.deTu.getTenSkill(3).equals("Biến hình") && duLieuNguoiChoi.deTu.dangBienKhi) {
+                if (duLieuNguoiChoi.deTu.getMaSkill(3) != null && "xd-4".equals(duLieuNguoiChoi.deTu.getMaSkill(3)) && duLieuNguoiChoi.deTu.dangBienKhi) {
                     duLieuNguoiChoi.deTu.huyBienKhi();
                     duLieuNguoiChoi.deTu.setTinNhanDeTuChat("Dạ sư phụ",3f);
                 }
@@ -1020,9 +1033,9 @@ public class VeHUD {
 
         //Ngày giờ hiện tại
         if (dangHienNgayGioHienTai) {
-            ZonedDateTime vnTime = ZonedDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
-            DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
-            layout.setText(fontNgayGioHienTai, vnTime.format(fmt)+"");
+            SimpleDateFormat fmt = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
+            fmt.setTimeZone(TimeZone.getTimeZone("Asia/Ho_Chi_Minh"));
+            layout.setText(fontNgayGioHienTai, fmt.format(new Date()) + "");
             fontNgayGioHienTai.draw(batch,layout,685,40);
         }
         //Map hien tai
@@ -1056,6 +1069,7 @@ public class VeHUD {
                 // icon kỹ năng
                 if (oSkills[i] != -1) {
                     batch.draw(skillIcons[oSkills[i]].icon, x + 6.9f, skillY + 6.9f, oskillW - 13.8f, oskillH - 13.8f);
+                    // oSkills[i] là index 0-based: skill 4 (biến hình) = index 3.
                     if (oSkills[i] == 3 && timeCoolDownBienKhi>0) {
                         batch.end();
                         Gdx.gl.glEnable(GL20.GL_BLEND);
@@ -1070,6 +1084,7 @@ public class VeHUD {
                             fontsm.draw(batch,layout,x + 6.9f+(oskillW - 13.8f-layout.width)/2f,skillY + 6.9f+(oskillH - 13.8f + layout.height)/2f);
                         }
                     }
+                    // index 2 = skill 3 (tái tạo năng lượng).
                     if (oSkills[i] == 2 && timeCoolDownTtnl>0) {
                         batch.end();
                         Gdx.gl.glEnable(GL20.GL_BLEND);
@@ -1084,6 +1099,45 @@ public class VeHUD {
                             fontsm.draw(batch,layout,x + 6.9f+(oskillW - 13.8f-layout.width)/2f,skillY + 6.9f+(oskillH - 13.8f + layout.height)/2f);
                         }
                     }
+                    // index 0 = skill 1, index 1 = skill 2: chỉ hiện đếm
+                    // ngược khi > 1 giây để không nhấp nháy vô nghĩa.
+                    if (oSkills[i] == 0 && timeCoolDownSkill1>0) {
+                        batch.end();
+                        Gdx.gl.glEnable(GL20.GL_BLEND);
+                        shapeRenderer.setProjectionMatrix(camManager.uiCamera.combined);
+                        shapeRenderer.setColor(0f, 0f, 0f, 0.4f);
+                        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+                        shapeRenderer.rect(x + 6.9f,skillY + 6.9f,oskillW - 13.8f,(oskillH - 13.8f)*timeCoolDownSkill1/0.4f);
+                        shapeRenderer.end();
+                        batch.begin();
+                    }
+                    if (oSkills[i] == 1 && timeCoolDownSkill2>0) {
+                        batch.end();
+                        Gdx.gl.glEnable(GL20.GL_BLEND);
+                        shapeRenderer.setProjectionMatrix(camManager.uiCamera.combined);
+                        shapeRenderer.setColor(0f, 0f, 0f, 0.4f);
+                        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+                        shapeRenderer.rect(x + 6.9f,skillY + 6.9f,oskillW - 13.8f,(oskillH - 13.8f)*timeCoolDownSkill2/0.5f);
+                        shapeRenderer.end();
+                        batch.begin();
+                    }
+                    // index 4 = skill 5 (Tự phát nổ), cooldown 120s trừ cấp.
+                    if (oSkills[i] == 4 && timeCoolDownTuPhatNo>0) {
+                        batch.end();
+                        Gdx.gl.glEnable(GL20.GL_BLEND);
+                        shapeRenderer.setProjectionMatrix(camManager.uiCamera.combined);
+                        shapeRenderer.setColor(0f, 0f, 0f, 0.4f);
+                        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+                        float cdMax = Math.max(10f, 120f - 10f * Math.max(0, duLieuNguoiChoi.getCapSkill(4)));
+                        shapeRenderer.rect(x + 6.9f,skillY + 6.9f,oskillW - 13.8f,(oskillH - 13.8f)*timeCoolDownTuPhatNo/cdMax);
+                        shapeRenderer.end();
+                        batch.begin();
+                        if (dangHienCoolDownSkill) {
+                            layout.setText(fontsm,(int)(timeCoolDownTuPhatNo)+"");
+                            fontsm.draw(batch,layout,x + 6.9f+(oskillW - 13.8f-layout.width)/2f,skillY + 6.9f+(oskillH - 13.8f + layout.height)/2f);
+                        }
+                    }
+                    // index 5 = skill 6 (huýt sáo).
                     if (oSkills[i] == 5 && timeCoolDownHuytSao>0) {
                         batch.end();
                         Gdx.gl.glEnable(GL20.GL_BLEND);
@@ -1331,6 +1385,21 @@ public class VeHUD {
     // của thucHienHanhDongNpc()) thì mở luôn popup/tương tác với NPC đó, không cần bấm lại vào NPC.
     public void clickAttack() {
         thoiGianClickAttack = 0.2f;
+        // Quái gần nhất trước: server tính dame, client chỉ gửi đòn.
+        com.dang.dragonboy.quai.Quai q = com.dang.dragonboy.quai.QuaiManager.nearestAlive(
+            nhanVat.getX(), nhanVat.getY(), 220f);
+        if (q != null) {
+            com.dang.dragonboy.websocket.GameSocketGo.danhQuai(nhanVat);
+            return;
+        }
+        // Không có quái trong tầm: vẫn cho nhân vật vung đấm, không
+        // để nút đấm trông như chết. Chỉ là động tác, không gây dame.
+        if (nhanVat != null) {
+            try {
+                nhanVat.damThuong();
+            } catch (Exception ignored) {
+            }
+        }
         if (mapHienTai == null || nhanVat == null) return;
         java.util.List<com.dang.dragonboy.xu_ly_map.npc.Npc> ds = mapHienTai.LayDanhSachNpc();
         if (ds == null) return;
@@ -1358,14 +1427,23 @@ public class VeHUD {
         if (dsGoc == null || dsGoc.isEmpty()) return;
         // Sắp trên 1 bản sao — không sort trực tiếp danh sách gốc của map vì thứ tự đó có thể
         // đang được vẽ/xử lý va chạm dựa theo, sort tại chỗ sẽ làm xáo trộn ngoài ý muốn.
-        float px = nhanVat.getX();
-        float py = nhanVat.getY();
+        final float px = nhanVat.getX();
+        final float py = nhanVat.getY();
         java.util.List<com.dang.dragonboy.xu_ly_map.npc.Npc> ds = new java.util.ArrayList<>(dsGoc);
-        ds.sort(java.util.Comparator.comparingDouble(npc -> {
-            float dx = npc.getX() - px;
-            float dy = npc.getY() - py;
-            return dx * dx + dy * dy;
-        }));
+        java.util.Collections.sort(ds, new java.util.Comparator<com.dang.dragonboy.xu_ly_map.npc.Npc>() {
+            @Override
+            public int compare(com.dang.dragonboy.xu_ly_map.npc.Npc a, com.dang.dragonboy.xu_ly_map.npc.Npc b) {
+                float dxA = a.getX() - px;
+                float dyA = a.getY() - py;
+                float dxB = b.getX() - px;
+                float dyB = b.getY() - py;
+                float da = dxA * dxA + dyA * dyA;
+                float db = dxB * dxB + dyB * dyB;
+                if (da < db) return -1;
+                if (da > db) return 1;
+                return 0;
+            }
+        });
         int chiSoHienTai = -1;
         for (int i = 0; i < ds.size(); i++) {
             if (ds.get(i).dangClickNpc) { chiSoHienTai = i; break; }
@@ -1407,41 +1485,78 @@ public class VeHUD {
         }
     }
     public void dungSkill(int index) {
-        if (index >= 0 && index < 5 && (!dangHienKhungChat && !(timeHienRongThan<=TIME_HIEN_RONG_THAN_MAX-2.1f && timeHienRongThan>0))) {
-            if (oSkills[index] == 3 && timeCoolDownBienKhi == 0 && duLieuNguoiChoi.getKiHienTai()>=duLieuNguoiChoi.getKiHopThe()*0.1f && !dangBienKhi && timeChoBienKhi==0) {
-                timeChoBienKhi = 2f;
-                duLieuNguoiChoi.giamKiHienTai(duLieuNguoiChoi.getKiHopThe()*0.1f);
-                try {
-                    GameSocket.useSkill(nhanVat.getTenSkill(oSkills[index] + 1, "xayda"), (int) (timeChoBienKhi + timeBienKhiMAX));
-                } catch (Exception e) {
-
-                }
-            }
-            if (oSkills[index] == 2 && timeCoolDownTtnl == 0) {
-                timeTtnl = timeTtnlMax;
-                timeCoolDownTtnl = 20f;
-                dangTtnl = true;
-                hpHoiTtnl = 3+1*duLieuNguoiChoi.getCapSkill(2);
-                KiHoiTtnl = 3+1*duLieuNguoiChoi.getCapSkill(2);
-                try {
-                    GameSocket.useSkill(nhanVat.getTenSkill(oSkills[index] + 1, "xayda"), (int)timeTtnlMax);
-                } catch (Exception e) {
-
-                }
-            }
-            if (oSkills[index] == 5 && timeCoolDownHuytSao == 0) {
-                timeHuytSao = 10+5*duLieuNguoiChoi.getCapSkill(5);
-                timeCoolDownHuytSao = 180f;
-                dangHuytSao = true;
-                nhanVat.chuaSetTimeHuytSao = true;
-                hpTangHuytSao = (30+10*duLieuNguoiChoi.getCapSkill(5));
-                try {
-                    GameSocket.useSkill(nhanVat.getTenSkill(oSkills[index] + 1, "xayda"), (int)timeHuytSao);
-                } catch (Exception e) {
-
-                }
+        if (index < 0 || index >= 5) return;
+        if (dangHienKhungChat || (timeHienRongThan <= TIME_HIEN_RONG_THAN_MAX - 2.1f && timeHienRongThan > 0)) return;
+        // oSkills[index] là INDEX 0-based (setSkillIcons / ô kỹ năng):
+        // 0 = skill 1, 1 = skill 2, ..., 8 = skill 9. -1 = ô trống.
+        // Số 1-based dùng cho SkillCatalog / server = oSkills[index] + 1.
+        int skillIndex = oSkills[index];
+        if (skillIndex < 0) return;
+        int skill = skillIndex + 1;
+        // Slot 1: đòn cận chiến mạnh. Không cần buff trạng thái, gửi thẳng
+        // lên server (Go) để tính dame quái. Cooldown 0.4s để khớp
+        // spam-gate 300ms của server, tránh đòn bị nuốt im lặng.
+        if (skill == 1 && timeCoolDownSkill1 == 0) {
+            timeCoolDownSkill1 = 0.4f;
+            try {
+                com.dang.dragonboy.websocket.GameSocketGo.guiSkill(1, nhanVat);
+            } catch (Exception e) {
+                e.printStackTrace();
             }
         }
+        // Slot 2 (xd-2): "Chiêu Antomic" — đòn gây sát thương, gửi server.
+        // Chỉ gửi server; KHÔNG bật state tái tạo năng lượng (đó là slot 3).
+        // Cooldown riêng (0.5s), không mượn timeCoolDownTtnl nữa.
+        if (skill == 2 && timeCoolDownSkill2 == 0) {
+            timeCoolDownSkill2 = 0.5f;
+            try {
+                com.dang.dragonboy.websocket.GameSocketGo.guiSkill(2, nhanVat);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+        // Slot 3 (xd-3): "Tái tạo năng lượng" — state TTNL hồi HP/Ki phía
+        // client (HUDTinhToanChiSo đọc hpHoiTtnl/KiHoiTtnl khi dangTtnl).
+        // capSkill là mảng 0-based: skill 3 dùng index 2.
+        // Không gây sát thương, KHÔNG gửi monster_skill.
+        if (skill == 3 && timeCoolDownTtnl == 0) {
+            timeTtnl = timeTtnlMax;
+            timeCoolDownTtnl = 20f;
+            dangTtnl = true;
+            hpHoiTtnl = 3 + 1 * duLieuNguoiChoi.getCapSkill(2);
+            KiHoiTtnl = 3 + 1 * duLieuNguoiChoi.getCapSkill(2);
+        }
+        // Slot 4 (xd-4): "Biến hình" — kích hoạt timeChoBienKhi, khi hết
+        // update() tự bật dangBienKhi. Không gửi monster_skill.
+        if (skill == 4 && timeCoolDownBienKhi == 0 && duLieuNguoiChoi.getKiHienTai() >= duLieuNguoiChoi.getKiHopThe() * 0.1f && !dangBienKhi && timeChoBienKhi == 0) {
+            timeChoBienKhi = 2f;
+            duLieuNguoiChoi.giamKiHienTai(duLieuNguoiChoi.getKiHopThe() * 0.1f);
+        }
+        // Slot 5 (xd-5): "Tự phát nổ" — AoE tầm 260, hệ số 5.0, tốn 50% KI,
+        // hồi chiêu 120s (giảm theo cấp skill). Gửi monster_skill; server
+        // xử lý AoE riêng (explode). Hiệu ứng nổ vẽ trong guiSkill.
+        if (skill == 5 && timeCoolDownTuPhatNo == 0
+            && duLieuNguoiChoi.getKiHienTai() >= duLieuNguoiChoi.getKiHopThe() * 0.5f) {
+            duLieuNguoiChoi.giamKiHienTai(duLieuNguoiChoi.getKiHopThe() * 0.5f);
+            // capSkill là mảng 0-based: slot 5 dùng index 4.
+            int cap = duLieuNguoiChoi.getCapSkill(4);
+            if (cap < 0) cap = 0;
+            timeCoolDownTuPhatNo = Math.max(10f, 120f - 10f * cap);
+            try {
+                com.dang.dragonboy.websocket.GameSocketGo.guiSkill(5, nhanVat);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+        // Slot 6 (xd-6): "Huýt sáo" — buff HP tạm thời, state có sẵn ở client.
+        if (skill == 6 && timeCoolDownHuytSao == 0) {
+            timeHuytSao = 10 + 5 * duLieuNguoiChoi.getCapSkill(5);
+            timeCoolDownHuytSao = 180f;
+            dangHuytSao = true;
+            nhanVat.chuaSetTimeHuytSao = true;
+            hpTangHuytSao = 30 + 10 * duLieuNguoiChoi.getCapSkill(5);
+        }
+        // Slot 7/8/9: chưa có state phía client, chưa gửi server.
     }
     public void update(float delta) {
         //Gd 2 nguoi choi
@@ -1477,19 +1592,37 @@ public class VeHUD {
             if (timeDoTre <=0){
                 if (trangThaiChucNangHUDChucNang == TrangThaiChucNangHUD_ChucNang.THONG_BAO) {
                     switch (oChiSoDangChon) {
-                        case 0 -> trangThaiChucNangHUDChucNangThongBao = TrangThaiChucNangHUD_ChucNang_ThongBao.LIEN_HE_ADMIN;
-                        case 1 -> trangThaiChucNangHUDChucNangThongBao = TrangThaiChucNangHUD_ChucNang_ThongBao.THONG_BAO_CAP_NHAT;
-                        case 2 -> trangThaiChucNangHUDChucNangThongBao = TrangThaiChucNangHUD_ChucNang_ThongBao.THONG_BAO_X2X3;
-                        case 3 -> trangThaiChucNangHUDChucNangThongBao = TrangThaiChucNangHUD_ChucNang_ThongBao.GIFTCODE_TAN_THU;
-                        case 4 -> trangThaiChucNangHUDChucNangThongBao = TrangThaiChucNangHUD_ChucNang_ThongBao.EVENT_SAP_TOI;
+                        case 0:
+                            trangThaiChucNangHUDChucNangThongBao = TrangThaiChucNangHUD_ChucNang_ThongBao.LIEN_HE_ADMIN;
+                            break;
+                        case 1:
+                            trangThaiChucNangHUDChucNangThongBao = TrangThaiChucNangHUD_ChucNang_ThongBao.THONG_BAO_CAP_NHAT;
+                            break;
+                        case 2:
+                            trangThaiChucNangHUDChucNangThongBao = TrangThaiChucNangHUD_ChucNang_ThongBao.THONG_BAO_X2X3;
+                            break;
+                        case 3:
+                            trangThaiChucNangHUDChucNangThongBao = TrangThaiChucNangHUD_ChucNang_ThongBao.GIFTCODE_TAN_THU;
+                            break;
+                        case 4:
+                            trangThaiChucNangHUDChucNangThongBao = TrangThaiChucNangHUD_ChucNang_ThongBao.EVENT_SAP_TOI;
+                            break;
                     }
                 } else if (trangThaiChucNangHUDChucNang == TrangThaiChucNangHUD_ChucNang.DE_TU) {
                     if (oChiSoDangChon!=4) {
                         switch (oChiSoDangChon) {
-                            case 0 -> trangthaide = "Đi theo";
-                            case 1 -> trangthaide = "Bảo vệ";
-                            case 2 -> trangthaide = "Tấn công";
-                            case 3 -> trangthaide = "Về nhà";
+                            case 0:
+                                trangthaide = "Đi theo";
+                                break;
+                            case 1:
+                                trangthaide = "Bảo vệ";
+                                break;
+                            case 2:
+                                trangthaide = "Tấn công";
+                                break;
+                            case 3:
+                                trangthaide = "Về nhà";
+                                break;
                         }
                         duLieuNguoiChoi.deTu.capNhatTrangThaiDeTu();
                     }
@@ -1679,23 +1812,46 @@ public class VeHUD {
             if (nutClickTimer <= 0) {
                 int[] gioiHanToiDa = {550000, 550000, 25000, 3000, 10};
                 String[] chiSoCong = {"HP","KI","Sức đánh","Giáp","Chí Mạng"};
-                int chiSoGoc = switch (oChiSoDangChon) {
-                    case 0 -> duLieuNguoiChoi.getHpGoc();
-                    case 1 -> duLieuNguoiChoi.getKiGoc();
-                    case 2 -> duLieuNguoiChoi.getSucDanhGoc();
-                    case 3 -> duLieuNguoiChoi.getGiapGoc();
-                    case 4 -> duLieuNguoiChoi.getChiMangGoc();
-                    default -> 0;
-                };
+                int chiSoGoc;
+                switch (oChiSoDangChon) {
+                    case 0:
+                        chiSoGoc = duLieuNguoiChoi.getHpGoc();
+                        break;
+                    case 1:
+                        chiSoGoc = duLieuNguoiChoi.getKiGoc();
+                        break;
+                    case 2:
+                        chiSoGoc = duLieuNguoiChoi.getSucDanhGoc();
+                        break;
+                    case 3:
+                        chiSoGoc = duLieuNguoiChoi.getGiapGoc();
+                        break;
+                    case 4:
+                        chiSoGoc = duLieuNguoiChoi.getChiMangGoc();
+                        break;
+                    default:
+                        chiSoGoc = 0;
+                        break;
+                }
                 boolean duTiemNang = duLieuNguoiChoi.getTiemNangNhanVat() >= chiPhiTamThoi;
                 boolean khongVuotGioiHan = chiSoGoc + giaTriTangTamThoi <= gioiHanToiDa[oChiSoDangChon];
                 if (duTiemNang && khongVuotGioiHan) {
                     switch (oChiSoDangChonTamThoi) {
-                        case 0 -> duLieuNguoiChoi.tangHpGoc(giaTriTangTamThoi, true);
-                        case 1 -> duLieuNguoiChoi.tangKiGoc(giaTriTangTamThoi, true);
-                        case 2 -> duLieuNguoiChoi.tangSucDanhGoc(giaTriTangTamThoi, true);
-                        case 3 -> duLieuNguoiChoi.tangGiapGoc(giaTriTangTamThoi);
-                        case 4 -> duLieuNguoiChoi.tangChiMangGoc(giaTriTangTamThoi);
+                        case 0:
+                            duLieuNguoiChoi.tangHpGoc(giaTriTangTamThoi, true);
+                            break;
+                        case 1:
+                            duLieuNguoiChoi.tangKiGoc(giaTriTangTamThoi, true);
+                            break;
+                        case 2:
+                            duLieuNguoiChoi.tangSucDanhGoc(giaTriTangTamThoi, true);
+                            break;
+                        case 3:
+                            duLieuNguoiChoi.tangGiapGoc(giaTriTangTamThoi);
+                            break;
+                        case 4:
+                            duLieuNguoiChoi.tangChiMangGoc(giaTriTangTamThoi);
+                            break;
                     }
                     duLieuNguoiChoi.giamTiemNang((long) chiPhiTamThoi);
                 } else if (!duTiemNang) {
@@ -1877,7 +2033,7 @@ public class VeHUD {
 
                         if (duDieuKien) {
                             switch ((int) nuthanhtrangchon) {
-                                case 1 -> {
+                                case 1: {
                                     System.out.println(itemm.getId() + ", " +itemm.uuid + ", "+itemm.tmpId);
                                     // Call event websocket push item vào
                                     if (itemm.uuid == null || itemm.uuid.isEmpty()) {
@@ -1895,26 +2051,29 @@ public class VeHUD {
                                     DangHienPopupThongTin1 = false;
                                     TimeChoHienPopup = 0;
                                 }
-                                case 2 -> {
+                                    break;
+                                case 2: {
                                     hangTrangDangChon = -1;
                                     DangHienPopupThongTin1 = false;
                                     TimeChoHienPopup = 0;
                                 }
+                                    break;
                             }
                         } else {
                             switch ((int) nuthanhtrangchon) {
-                                case 1 -> {
+                                case 1: {
                                     hangTrangDangChon = -1;
                                     DangHienPopupThongTin1 = false;
                                     TimeChoHienPopup = 0;
                                 }
+                                    break;
                             }
                         }
                     }
 
                     if (trangThaiHanhTrangGd == TrangThaiHanhTrangGd.ITEM_CHO && dangChonHanhTrangTrai) {
                         switch ((int) nuthanhtrangchon) {
-                            case 1 -> {
+                            case 1: {
                                 try {
                                     GameSocket.tradeOfferRemove(playerGiaoDich.userId, itemm.uuid);
                                 } catch(Exception e) {
@@ -1926,16 +2085,18 @@ public class VeHUD {
                                 DangHienPopupThongTin3 = false;
                                 TimeChoHienPopup = 0;
                             }
+                                break;
                         }
                     }
 
                     if (dangChonHanhTrangPhai) {
                         switch ((int) nuthanhtrangchon) {
-                            case 1 -> {
+                            case 1: {
                                 hangTrangDangChon = -1;
                                 DangHienPopupThongTin3 = false;
                                 TimeChoHienPopup = 0;
                             }
+                                break;
                         }
                     }
                 }
@@ -2004,6 +2165,25 @@ public class VeHUD {
             timeCoolDownHuytSao -= delta;
             if (timeCoolDownHuytSao <= 0) {
                 timeCoolDownHuytSao = 0;
+            }
+        }
+
+        if (timeCoolDownSkill1 > 0) {
+            timeCoolDownSkill1 -= delta;
+            if (timeCoolDownSkill1 <= 0) {
+                timeCoolDownSkill1 = 0;
+            }
+        }
+        if (timeCoolDownSkill2 > 0) {
+            timeCoolDownSkill2 -= delta;
+            if (timeCoolDownSkill2 <= 0) {
+                timeCoolDownSkill2 = 0;
+            }
+        }
+        if (timeCoolDownTuPhatNo > 0) {
+            timeCoolDownTuPhatNo -= delta;
+            if (timeCoolDownTuPhatNo <= 0) {
+                timeCoolDownTuPhatNo = 0;
             }
         }
 
@@ -2700,7 +2880,7 @@ public class VeHUD {
                                 setTinNhanPet("Kỹ năng " + (skillIndex + 1) + " đạt cấp "
                                     + duLieuNguoiChoi.deTu.getCapSkill(skillIndex), 2f);
                                 duLieuNguoiChoi.deTu.setTinNhanDeTuChat("Cám ơn sư phụ", 2f);
-                                if (skillIndex == 3 && duLieuNguoiChoi.deTu.getTenSkill(3).equals("Biến hình")) duLieuNguoiChoi.deTu.timeCoolDownBienKhi = 0;
+                                if (skillIndex == 3 && "xd-4".equals(duLieuNguoiChoi.deTu.getMaSkill(3))) duLieuNguoiChoi.deTu.timeCoolDownBienKhi = 0;
                             } else {
                                 if (duLieuNguoiChoi.deTu.getCapSkill(skillIndex) >= 7) {
                                     setTinNhanPet("Kỹ năng đệ tử " + (skillIndex + 1) + " đã đạt cấp tối đa", 2f);
@@ -2728,11 +2908,11 @@ public class VeHUD {
                             return;
                         }
 
-                        String skill = duLieuNguoiChoi.deTu.getTenSkill(3);
+                        String skill = duLieuNguoiChoi.deTu.getMaSkill(3);
                         int capSkill = duLieuNguoiChoi.deTu.getCapSkill(3);
 
-                        if (!"Biến hình".equals(skill)) {
-                            duLieuNguoiChoi.deTu.setSkillDeTu(4, "Biến hình");
+                        if (!"xd-4".equals(skill)) {
+                            duLieuNguoiChoi.deTu.setSkillDeTu(4, "xd-4");
                             itemm.giamSoLuong(1);
                             if (itemm.getSoLuong() == 0) {
                                 duLieuNguoiChoi.getHanhTrang().remove(itemm);
@@ -2791,29 +2971,14 @@ public class VeHUD {
         dangTtnl = false;
         timeNhayLanTiepTtnl = 1f;
         timeThongBaoHoiPhucTtnl = 0f;
-        try {
-            GameSocket.cancelSkill(nhanVat.getTenSkill(3, "xayda"));
-        } catch (Exception e) {
-
-        }
     }
     public void huyHuytSao() {
         timeHuytSao = 0;
         dangHuytSao = false;
-        try {
-            GameSocket.cancelSkill(nhanVat.getTenSkill(6, "xayda"));
-        } catch (Exception e) {
-
-        }
     }
     public void huyBienKhi() {
         dangBienKhi = false;
         timeSauBienKhi = 0.6f;
-        try {
-            GameSocket.cancelSkill(nhanVat.getTenSkill(4, "xayda"));
-        } catch (Exception e) {
-
-        }
         if (dangHopThe) {
             String hopTheDuocChon = dangHopTheThuong ? "hop_the_thuong_"+nhanVat.getHanhtinh() : (bongTaiDangDung.equals("bongtaic1") ? "bong_tai_1_"+nhanVat.getHanhtinh() : bongTaiDangDung.equals("bongtaic2") ? "bong_tai_2_"+nhanVat.getHanhtinh() : "bong_tai_3_"+nhanVat.getHanhtinh() );
             NhanVatCauHinh c2 = Doicaitrang(hopTheDuocChon);
@@ -2871,6 +3036,8 @@ public class VeHUD {
             return "Làng Aru";
         } else if (mapHienTai instanceof MapDoiHoaCuc) {
             return "Đồi Hoa Cúc";
+        } else if (mapHienTai instanceof com.dang.dragonboy.xu_ly_map.MapTileChung) {
+            return "Map " + mapHienTai.getMapId();
         }
         return null;
     }

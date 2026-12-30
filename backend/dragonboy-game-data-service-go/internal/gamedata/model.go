@@ -5,22 +5,22 @@ package gamedata
 
 type MapBase struct {
 	ID  int32
-	Ten string
+	Name string
 }
 
 type NpcBase struct {
 	ID   int32
-	Ten  string
-	Loai string // NGUOI, CAYDAU, RUONGDO, DUIGA
+	Name  string
+	Type string // NGUOI, CAYDAU, RUONGDO, DUIGA
 }
 
 type NpcSpawn struct {
 	ID        int32
 	NpcBaseID int32
-	TenNPC    string
-	LoaiNPC   string
+	NpcName    string
+	NpcType   string
 	MapID     int32
-	TenMap    string
+	MapName    string
 	X         float32
 	Y         float32
 	IsActive  bool
@@ -28,19 +28,19 @@ type NpcSpawn struct {
 
 type ItemBase struct {
 	ID  int32
-	Ten string
-	Ma  string
+	Name string
+	Code  string
 }
 
 type NpcShopItem struct {
 	ID         int32
 	NpcBaseID  int32
-	TenNPC     string
+	NpcName     string
 	ItemBaseID int32
-	TenItem    string
-	MaItem     string
-	Gia        int64
-	LoaiTien   string
+	ItemName    string
+	ItemCode     string
+	Price        int64
+	CurrencyType   string
 	Tab        string
 	IsActive   bool
 	// StartAt/EndAt là epoch millis. nil = chưa đặt (bán ngay / vô thời hạn),

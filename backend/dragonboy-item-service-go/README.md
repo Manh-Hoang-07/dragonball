@@ -98,8 +98,6 @@ golang-base/
 │       └── ci.yml                     # CI pipeline — lint, test, build
 │
 ├── .air.toml                          # Air hot-reload config
-├── Dockerfile                         # Multi-stage production build
-├── .dockerignore
 ├── .env.example                       # Env var template — commit to Git, no secrets
 ├── .gitignore
 ├── .golangci.yml                      # Linter config
@@ -158,12 +156,6 @@ Logs each request as: `POST /v1/users 201 23ms`. Wraps `http.ResponseWriter` to 
 
 Catches any `panic` inside a handler, logs the full stack trace, and returns `500` instead of crashing the server. **This is non-negotiable in production** — without it, a single panic kills the entire process.
 
-### `Dockerfile`
-
-Multi-stage build: stage 1 compiles the binary, stage 2 runs on `alpine:3.19` (~15MB image). The binary is built with `-ldflags="-s -w"` to strip debug info and reduce size.
-
----
-
 ## 🏛️ Domain Architecture
 
 Each domain follows a layered pattern with interfaces and implementations kept separate:
@@ -220,7 +212,7 @@ internal/
 | `service_impl.go` | Implementation | Struct + methods implementing the interface |
 | `repository.go` | Interface | Interface only |
 | `model.go` | Structs | Domain entity + request/response DTOs in one file |
-| `postgres/repository.go` | DB impl | For MySQL, create `mysql/repository.go` |
+| `postgres/repository.go` | DB impl | PostgreSQL (this service) |
 
 **Do not:**
 ```
@@ -546,8 +538,8 @@ type Config struct {
 
 // Add to Load()
 Database: DatabaseConfig{
-    Host: getEnv("DB_HOST", "localhost"),
-    Port: getEnvInt("DB_PORT", 5432),
+    Host: getEnv("PG_HOST", "localhost"),
+    Port: getEnv("PG_PORT", "5432"),
     ...
 }
 ```
@@ -684,12 +676,6 @@ air -v
 
 > **Windows:** The first time you run `make dev`, Windows Firewall will ask for permission to allow `tmp/api.exe` — click **Allow** once and it won't ask again.
 
-#### 4. Docker (optional — only needed for `make docker/*`)
-
-Download at [https://docs.docker.com/get-docker/](https://docs.docker.com/get-docker/)
-
----
-
 ### Setup — Linux/Mac
 
 ```bash
@@ -803,8 +789,6 @@ Add new vars to `.env.example` as the service grows — never commit `.env`.
 | `make vet` | Run `go vet` |
 | `make tidy` | Run `go mod tidy` |
 | `make clean` | Remove build artifacts |
-| `make docker/build` | Build Docker image |
-| `make docker/run` | Run Docker container with `.env` |
 | `make proto` | Compile `.proto` files → Go code |
 
 ---

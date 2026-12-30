@@ -86,11 +86,13 @@ public class ManHinhDoiHoaCuc implements Screen {
             // Tạo map và load địa hình
             if (thongtin.mapSau == null) {
                 map = new MapDoiHoaCuc();
-                map.khoiTao(() -> {
+                map.khoiTao(new Runnable() {
+                    @Override
+                    public void run() {
                     // callback này chạy trên GL thread khi API xong
                     // lúc này splash vẫn đang hiện → che hoàn toàn
-                    this.danhSachNpc = map.LayDanhSachNpc();
-                    this.npcTaiAnhMap = map.getNpcTaiAnhMap();
+                    ManHinhDoiHoaCuc.this.danhSachNpc = map.LayDanhSachNpc();
+                    ManHinhDoiHoaCuc.this.npcTaiAnhMap = map.getNpcTaiAnhMap();
                     // KHÔNG setup npc.setNhanVat ở đây vì nhanVat chưa chắc ready
                     // chỉ lưu data thôi
                     for (Npc npc : danhSachNpc) {
@@ -99,6 +101,7 @@ public class ManHinhDoiHoaCuc implements Screen {
                         npc.setNpcTaiAnh(taiAnhNpc);
                         npc.setNpcOffset(offsetNpc);
                         npc.setNhanVat(nhanVat);
+                    }
                     }
                 });
             } else {
@@ -176,11 +179,13 @@ public class ManHinhDoiHoaCuc implements Screen {
             hud.setDuLieuNguoiChoi(duLieu);
             // Tạo map và load địa hình
             map = new MapDoiHoaCuc();
-            map.khoiTao(() -> {
+            map.khoiTao(new Runnable() {
+                @Override
+                public void run() {
                 // callback này chạy trên GL thread khi API xong
                 // lúc này splash vẫn đang hiện → che hoàn toàn
-                this.danhSachNpc = map.LayDanhSachNpc();
-                this.npcTaiAnhMap = map.getNpcTaiAnhMap();
+                ManHinhDoiHoaCuc.this.danhSachNpc = map.LayDanhSachNpc();
+                ManHinhDoiHoaCuc.this.npcTaiAnhMap = map.getNpcTaiAnhMap();
                 // KHÔNG setup npc.setNhanVat ở đây vì nhanVat chưa chắc ready
                 // chỉ lưu data thôi
                 for (Npc npc : danhSachNpc) {
@@ -189,6 +194,7 @@ public class ManHinhDoiHoaCuc implements Screen {
                     npc.setNpcTaiAnh(taiAnhNpc);
                     npc.setNpcOffset(offsetNpc);
                     npc.setNhanVat(nhanVat);
+                }
                 }
             });
             this.rongMap = map.getChieuRongMap();
@@ -325,7 +331,9 @@ public class ManHinhDoiHoaCuc implements Screen {
         MapToi.veRongThan(batch, MAP_NAME);
 
         MultiplayerRenderer.render(batch, thoiGianTichLuy, hud);
+        com.dang.dragonboy.quai.MonsterRenderer.render(batch, hud.font, thoiGianTichLuy);
         nhanVat.ve(batch, thoiGianTichLuy);
+        com.dang.dragonboy.quai.HieuUngDanh.ve(batch);
         boolean duocVeDiemCanDen = true;
         if (danhSachNpc != null) {
             for (Npc npc : danhSachNpc) {

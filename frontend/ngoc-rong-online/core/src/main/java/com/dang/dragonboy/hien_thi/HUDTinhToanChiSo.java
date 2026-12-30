@@ -1,6 +1,7 @@
 package com.dang.dragonboy.hien_thi;
 
 import com.dang.dragonboy.du_lieu.DuLieuNguoiChoi;
+import com.dang.dragonboy.item.Item;
 import com.dang.dragonboy.nhan_vat.*;
 
 
@@ -215,7 +216,7 @@ public class HUDTinhToanChiSo {
         }
         // ===== GIÁP LUYỆN TẬP =====
         if (veHUD.dangMacGiapLuyenTap) {
-            var giap = duLieuNguoiChoi.getHanhTrangDangMac().get(6);
+            Item giap = duLieuNguoiChoi.getHanhTrangDangMac().get(6);
 
             // Giảm thời gian sử dụng
             giap.tangHanSuDung();

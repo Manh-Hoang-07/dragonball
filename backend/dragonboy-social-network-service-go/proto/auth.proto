@@ -66,6 +66,10 @@ message LoginRequest {
 
 message LoginResponse {
   string sessionId = 1;
+  string access_token = 2;
+  string refresh_token = 3;
+  int32 auth_id = 4;
+  string role = 5;
 }
 
 message VerifyOtpRequest {

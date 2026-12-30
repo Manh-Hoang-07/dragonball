@@ -397,24 +397,60 @@ public class Npc {
 
     public void setTenTiengVietNpc() {
         switch (ten) {
-            case "ong_gohan" -> tenTiengVietNpc = "Ông Gôhan";
-            case "admin_haidang" -> tenTiengVietNpc = "Admin Hải Đăng";
-            case "admin_thanhle" -> tenTiengVietNpc = "Admin Thành Lê";
-            case "admin_dungle" -> tenTiengVietNpc = "Admin Dũng Lê";
-            case "thay_hieu" -> tenTiengVietNpc = "Thầy Hiếu";
-            case "admin_huykhoi" -> tenTiengVietNpc = "Admin Huy Khôi";
-            case "dau_traidat_1" -> tenTiengVietNpc = "Đậu thần cấp 1";
-            case "dau_traidat_2" -> tenTiengVietNpc = "Đậu thần cấp 2";
-            case "dau_traidat_3" -> tenTiengVietNpc = "Đậu thần cấp 3";
-            case "dau_traidat_4" -> tenTiengVietNpc = "Đậu thần cấp 4";
-            case "dau_traidat_5" -> tenTiengVietNpc = "Đậu thần cấp 5";
-            case "dau_traidat_6" -> tenTiengVietNpc = "Đậu thần cấp 6";
-            case "dau_traidat_7" -> tenTiengVietNpc = "Đậu thần cấp 7";
-            case "dau_traidat_8" -> tenTiengVietNpc = "Đậu thần cấp 8";
-            case "dau_traidat_9" -> tenTiengVietNpc = "Đậu thần cấp 9";
-            case "dau_traidat_10" -> tenTiengVietNpc = "Đậu thần cấp 10";
-            case "ruong_do" -> tenTiengVietNpc = "Rương đồ";
-            default -> tenTiengVietNpc = "";
+            case "ong_gohan":
+                tenTiengVietNpc = "Ông Gôhan";
+                break;
+            case "admin_haidang":
+                tenTiengVietNpc = "Admin Hải Đăng";
+                break;
+            case "admin_thanhle":
+                tenTiengVietNpc = "Admin Thành Lê";
+                break;
+            case "admin_dungle":
+                tenTiengVietNpc = "Admin Dũng Lê";
+                break;
+            case "thay_hieu":
+                tenTiengVietNpc = "Thầy Hiếu";
+                break;
+            case "admin_huykhoi":
+                tenTiengVietNpc = "Admin Huy Khôi";
+                break;
+            case "dau_traidat_1":
+                tenTiengVietNpc = "Đậu thần cấp 1";
+                break;
+            case "dau_traidat_2":
+                tenTiengVietNpc = "Đậu thần cấp 2";
+                break;
+            case "dau_traidat_3":
+                tenTiengVietNpc = "Đậu thần cấp 3";
+                break;
+            case "dau_traidat_4":
+                tenTiengVietNpc = "Đậu thần cấp 4";
+                break;
+            case "dau_traidat_5":
+                tenTiengVietNpc = "Đậu thần cấp 5";
+                break;
+            case "dau_traidat_6":
+                tenTiengVietNpc = "Đậu thần cấp 6";
+                break;
+            case "dau_traidat_7":
+                tenTiengVietNpc = "Đậu thần cấp 7";
+                break;
+            case "dau_traidat_8":
+                tenTiengVietNpc = "Đậu thần cấp 8";
+                break;
+            case "dau_traidat_9":
+                tenTiengVietNpc = "Đậu thần cấp 9";
+                break;
+            case "dau_traidat_10":
+                tenTiengVietNpc = "Đậu thần cấp 10";
+                break;
+            case "ruong_do":
+                tenTiengVietNpc = "Rương đồ";
+                break;
+            default:
+                tenTiengVietNpc = "";
+                break;
         }
     }
 

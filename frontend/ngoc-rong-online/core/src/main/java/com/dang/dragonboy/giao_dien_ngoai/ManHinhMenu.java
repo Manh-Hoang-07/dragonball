@@ -15,6 +15,7 @@ import com.dang.dragonboy.du_lieu.State_Management;
 import com.dang.dragonboy.giao_dien_trong.ManHinhDoiHoaCuc;
 import com.dang.dragonboy.giao_dien_trong.ManHinhLangAru;
 import com.dang.dragonboy.he_thong.AppConfig;
+import com.dang.dragonboy.he_thong.Factory;
 import com.dang.dragonboy.he_thong.Main;
 import com.dang.dragonboy.giao_dien_trong.ManHinhNhaGohan;
 import com.dang.dragonboy.he_thong.MusicManager;
@@ -28,7 +29,6 @@ import org.json.JSONObject;
 
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.util.Base64;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Scanner;
@@ -87,6 +87,15 @@ public class ManHinhMenu implements Screen {
         }
     }
 
+    // Thay the String.repeat (Java 11) de bien dich duoc tren Java 7.
+    private static String layChuoiLap(String chuoi, int soLan) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < soLan; i++) {
+            sb.append(chuoi);
+        }
+        return sb.toString();
+    }
+
     @Override
     public void render(float delta) {
         if (dangKetNoi) {
@@ -97,7 +106,7 @@ public class ManHinhMenu implements Screen {
                     dotTimer = 0f;
                     soCham = (soCham % 3) + 1;
                 }
-                tenHienThi = "Đang kiểm tra" + ".".repeat(soCham);
+                tenHienThi = "Đang kiểm tra" + layChuoiLap(".", soCham);
             }
 
             // Kiểm tra kết quả từ background thread
@@ -110,18 +119,68 @@ public class ManHinhMenu implements Screen {
                 String token = State_Management.getToken();
                 if (kq == TrangThaiApiGetBan.PASS) {
                     if (!user.daVaoTaiKhoanLanDau) {
-                        game.setScreen(new ManHinhSplash(game, () -> new ManHinhNhaGohan(game, "admin", "traidat", "Goku", null)));
+                        game.setScreen(new ManHinhSplash(game, new Factory<Screen>() {
+                            @Override
+                            public Screen create() {
+                                return new ManHinhNhaGohan(game, "admin", "traidat", "Goku", null);
+                            }
+                        }));
                     } else {
                         if (user.mapHienTai.equals("Nhà Gôhan")) {
-                            game.setScreen(new ManHinhSplash(game, () -> new ManHinhNhaGohan(game, "admin", "traidat", "Goku", null)));
+                            game.setScreen(new ManHinhSplash(game, new Factory<Screen>() {
+                                @Override
+                                public Screen create() {
+                                    return new ManHinhNhaGohan(game, "admin", "traidat", "Goku", null);
+                                }
+                            }));
                         } else if (user.mapHienTai.equals("Làng Aru")) {
-                            game.setScreen(new ManHinhSplash(game, () -> new ManHinhLangAru(game, null)));
+                            game.setScreen(new ManHinhSplash(game, new Factory<Screen>() {
+                                @Override
+                                public Screen create() {
+                                    return new ManHinhLangAru(game, null);
+                                }
+                            }));
                         } else if (user.mapHienTai.equals("Đồi Hoa Cúc")) {
-                            game.setScreen(new ManHinhSplash(game, () -> new ManHinhDoiHoaCuc(game, null)));
+                            game.setScreen(new ManHinhSplash(game, new Factory<Screen>() {
+                                @Override
+                                public Screen create() {
+                                    return new ManHinhDoiHoaCuc(game, null);
+                                }
+                            }));
+                        } else if (user.mapHienTai != null && user.mapHienTai.startsWith("Map ")) {
+                            // Map tile J2ME (39, 40, 41, 147, 153, 182, 200) — trước đây
+                            // rơi vào đây thì KHÔNG setScreen gì, màn hình đứng yên.
+                            final int mapId = com.dang.dragonboy.xu_ly_map.MapIdHelper.layMapId(user.mapHienTai);
+                            if (mapId != 0) {
+                                game.setScreen(new ManHinhSplash(game, new Factory<Screen>() {
+                                    @Override
+                                    public Screen create() {
+                                        return new com.dang.dragonboy.giao_dien_trong.ManHinhMapTile(game, mapId, null);
+                                    }
+                                }));
+                            } else {
+                                System.out.println("MapHienTai khong ho tro, quay ve Nha Gohan: " + user.mapHienTai);
+                                game.setScreen(new ManHinhSplash(game, new Factory<Screen>() {
+                                    @Override
+                                    public Screen create() {
+                                        return new ManHinhNhaGohan(game, "admin", "traidat", "Goku", null);
+                                    }
+                                }));
+                            }
+                        } else {
+                            System.out.println("MapHienTai khong ho tro, quay ve Nha Gohan: " + user.mapHienTai);
+                            game.setScreen(new ManHinhSplash(game, new Factory<Screen>() {
+                                @Override
+                                public Screen create() {
+                                    return new ManHinhNhaGohan(game, "admin", "traidat", "Goku", null);
+                                }
+                            }));
                         }
                     }
                     if (!GameSocket.isConnected()) {
-                        new Thread(() -> {
+                        new Thread(new Runnable() {
+                            @Override
+                            public void run() {
                             try {
                                 URL url = new URL(AppConfig.get("api.base.url")+"/game/play");
                                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
@@ -154,14 +213,18 @@ public class ManHinhMenu implements Screen {
                                     // Fail fast cho case 503 bảo trì — user đang ở loading splash hoặc vừa vào màn game,
                                     // chuyển về menu ngay để hiển thị message bảo trì
                                     if (responseCode == 503) {
-                                        Gdx.app.postRunnable(() -> {
-                                            State_Management.setForceLogoutMessage("Server đang bảo trì, vui lòng quay lại sau");
-                                            game.setScreen(new ManHinhMenu(game, mayChu, ManHinhMenu.TrangThai.FORCE_LOGOUT));
+                                        Gdx.app.postRunnable(new Runnable() {
+                                            @Override
+                                            public void run() {
+                                                State_Management.setForceLogoutMessage("Server đang bảo trì, vui lòng quay lại sau");
+                                                game.setScreen(new ManHinhMenu(game, mayChu, ManHinhMenu.TrangThai.FORCE_LOGOUT));
+                                            }
                                         });
                                     }
                                 }
                             } catch (Exception e) {
                                 e.printStackTrace();
+                            }
                             }
                         }).start();
                     }
@@ -255,9 +318,12 @@ public class ManHinhMenu implements Screen {
                         dotTimer = 0f;
                         soCham = 1;
 
-                        new Thread(() -> {
-                            TrangThaiApiGetBan kq = ApiService.isNotBanned(token);
-                            ketQuaKiemTraBan = kq; // render thread đọc biến này
+                        new Thread(new Runnable() {
+                            @Override
+                            public void run() {
+                                TrangThaiApiGetBan kq = ApiService.isNotBanned(token);
+                                ketQuaKiemTraBan = kq; // render thread đọc biến này
+                            }
                         }).start();
                         break;
                     case 1:

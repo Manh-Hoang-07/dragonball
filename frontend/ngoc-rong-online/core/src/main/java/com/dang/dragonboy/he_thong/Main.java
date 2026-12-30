@@ -143,14 +143,18 @@ public class Main extends Game {
                 }
 
                 // Gửi lên backend
-                new Thread(() -> {
-                    List<ItemCanLuu> listItem =
-                        ApiItemService.saveItems(allItems);
+                final List<ItemCanLuu> allItemsFinal = allItems;
+                new Thread(new Runnable() {
+                    @Override
+                    public void run() {
+                        List<ItemCanLuu> listItem =
+                            ApiItemService.saveItems(allItemsFinal);
 
-                    if (listItem != null) {
-                        System.out.println("Save OK");
-                    } else {
-                        System.err.println("Save fail");
+                        if (listItem != null) {
+                            System.out.println("Save OK");
+                        } else {
+                            System.err.println("Save fail");
+                        }
                     }
                 }).start();
             }
@@ -185,21 +189,45 @@ public class Main extends Game {
         }
     }
 
+    /**
+     * Lưu PID để script cập nhật tự động trên desktop biết tiến trình nào cần tắt.
+     * Chỉ chạy trên desktop: iOS/Android không có "app/" và không có ProcessHandle.
+     */
     private static void savePid() {
         try {
-            java.nio.file.Path appDir = java.nio.file.Paths.get("app");
-            if (!java.nio.file.Files.exists(appDir)) {
+            java.io.File appDir = new java.io.File("app");
+            if (!appDir.exists()) {
                 System.out.println("Chạy ở môi trường dev, bỏ qua lưu PID");
                 return;
             }
-            long pid = ProcessHandle.current().pid();
-            java.nio.file.Files.writeString(
-                appDir.resolve("app.pid"),
-                String.valueOf(pid)
-            );
+            long pid = layPidHienTai();
+            java.io.FileOutputStream out = new java.io.FileOutputStream(
+                new java.io.File(appDir, "app.pid"));
+            try {
+                out.write(String.valueOf(pid).getBytes("UTF-8"));
+            } finally {
+                out.close();
+            }
             System.out.println("Saved PID: " + pid);
         } catch (Exception e) {
             System.err.println("Không thể lưu PID: " + e.getMessage());
+        }
+    }
+
+    /** PID của tiến trình hiện tại. Trả về -1 trên nền tảng không hỗ trợ. */
+    private static long layPidHienTai() {
+        try {
+            // java.lang.Process không expose PID trên Java 7 (MobiVM/iOS); chỉ
+            // dùng reflection để desktop vẫn lấy được, iOS/Android trả -1.
+            return (Long) Class.forName("java.lang.ProcessHandle")
+                .getMethod("current")
+                .invoke(null)
+                .getClass()
+                .getMethod("pid")
+                .invoke(Class.forName("java.lang.ProcessHandle")
+                    .getMethod("current").invoke(null));
+        } catch (Throwable t) {
+            return -1L;
         }
     }
 }

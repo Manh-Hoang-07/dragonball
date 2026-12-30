@@ -16,7 +16,7 @@ var ErrAlreadyExists = errors.New("user already has a detu")
 // Service là contract của business logic layer.
 // Handler depend vào interface này, không depend trực tiếp vào implementation.
 type Service interface {
-	SaveGameDeTu(ctx context.Context, userID int32, sucManh int64) error
-	CreateDeTu(ctx context.Context, userID int32, sucManh int64) error
+	SaveGameDeTu(ctx context.Context, userID int32, power int64) error
+	CreateDeTu(ctx context.Context, userID int32, power int64) error
 	GetDeTuByUserID(ctx context.Context, userID int32) (*DeTu, error)
 }

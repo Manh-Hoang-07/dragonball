@@ -17,13 +17,13 @@ import (
 type PostModel struct {
 	ID             int32     `gorm:"primaryKey;autoIncrement;column:id"`
 	Title          string    `gorm:"column:title;not null"`
-	UrlAnh         string    `gorm:"column:url_anh;not null"`
+	UrlAnh         string    `gorm:"column:image_url;not null"`
 	Content        string    `gorm:"column:content;type:text;not null"`
 	EditorID       int32     `gorm:"column:editor_id;not null"`
 	EditorRealname string    `gorm:"column:editor_realname;not null"`
-	Status         string    `gorm:"column:status;default:ACTIVE;not null"`
-	CreateAt       time.Time `gorm:"column:create_at;autoCreateTime"`
-	UpdateAt       time.Time `gorm:"column:update_at;autoUpdateTime"`
+	Status         string    `gorm:"column:status;default:'ACTIVE';not null"`
+	CreatedAt      time.Time `gorm:"column:created_at;autoCreateTime;not null"`
+	UpdatedAt      time.Time `gorm:"column:updated_at;autoUpdateTime;not null"`
 }
 
 func (PostModel) TableName() string { return "posts" }
@@ -32,23 +32,27 @@ type Repository struct {
 	db *gorm.DB
 }
 
+func Migrate(db *gorm.DB) error {
+	return db.AutoMigrate(&PostModel{})
+}
+
 func NewRepository(db *gorm.DB) *Repository {
 	return &Repository{db: db}
 }
 
 func toModel(p *editor.Post) PostModel {
 	return PostModel{
-		ID: p.ID, Title: p.Title, UrlAnh: p.UrlAnh, Content: p.Content,
+		ID: p.ID, Title: p.Title, UrlAnh: p.ImageURL, Content: p.Content,
 		EditorID: p.EditorID, EditorRealname: p.EditorRealname, Status: p.Status,
-		CreateAt: p.CreateAt, UpdateAt: p.UpdateAt,
+		CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt,
 	}
 }
 
 func toDomain(m PostModel) editor.Post {
 	return editor.Post{
-		ID: m.ID, Title: m.Title, UrlAnh: m.UrlAnh, Content: m.Content,
+		ID: m.ID, Title: m.Title, ImageURL: m.UrlAnh, Content: m.Content,
 		EditorID: m.EditorID, EditorRealname: m.EditorRealname, Status: m.Status,
-		CreateAt: m.CreateAt, UpdateAt: m.UpdateAt,
+		CreatedAt: m.CreatedAt, UpdatedAt: m.UpdatedAt,
 	}
 }
 

@@ -15,7 +15,7 @@ func (w *Withdraw) ToProto() *pb.Withdraw {
 		successAt = w.SuccessAt.Format("2006-01-02T15:04:05.000Z07:00")
 	}
 	return &pb.Withdraw{
-		Id: w.ID, UserId: w.UserID, Amount: w.Amount,
+		Id: w.ID, UserId: w.UserID, Amount: float64(w.Amount),
 		BankName: w.BankName, BankNumber: w.BankNumber, BankOwner: w.BankOwner,
 		Status: w.Status, FinanceId: w.FinanceID,
 		RequestAt: w.RequestAt.Format("2006-01-02T15:04:05.000Z07:00"),

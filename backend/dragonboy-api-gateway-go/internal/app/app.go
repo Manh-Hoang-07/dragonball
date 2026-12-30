@@ -35,7 +35,7 @@ func New(cfg *config.Config, log *slog.Logger) (*App, error) {
 		"social":    cfg.SocialURL,
 		"game-data": cfg.GameDataURL,
 	}
-	cl := clients.New(log, urls, cfg.NamespaceCache)
+	cl := clients.New(log, urls, cfg.NamespaceCache, cfg.GrpcInternalToken)
 
 	var rc *redis.Client
 	if cfg.RedisURL != "" {
@@ -51,13 +51,13 @@ func New(cfg *config.Config, log *slog.Logger) (*App, error) {
 		}
 	}
 
-	var rmq *gateway.RMQ
-	if cfg.RabbitURL != "" {
-		r, err := gateway.NewRMQ(cfg.RabbitURL, cfg.RabbitGameQueue, log)
+	var rq *gateway.RedisQueue
+	if cfg.RedisURL != "" {
+		r, err := gateway.NewRedisQueue(cfg.RedisURL, cfg.RabbitGameQueue, log)
 		if err != nil {
-			log.Warn("rmq connect failed, continuing without rmq", "err", err)
+			log.Warn("redisqueue connect failed, continuing without redisqueue", "err", err)
 		} else {
-			rmq = r
+			rq = r
 		}
 	}
 
@@ -65,7 +65,7 @@ func New(cfg *config.Config, log *slog.Logger) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	h := gateway.NewHandler(log, cl, authn, rc, rmq, cfg.R2PublicDomain, cfg.R2Bucket)
+	h := gateway.NewHandler(log, cl, authn, rc, rq, cfg.R2PublicDomain, cfg.R2Bucket)
 	srv := &http.Server{
 		Addr:              net.JoinHostPort("", cfg.Port),
 		Handler:           h.Routes(),

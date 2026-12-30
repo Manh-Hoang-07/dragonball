@@ -1,9 +1,9 @@
-﻿# â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+.PHONY: help dev run build test test/cover lint fmt vet tidy clean proto-win
+
+# â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 # queue-service-go â€” Makefile
 # DÃ¹ng: make <command>
 # â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-
-.PHONY: run dev build test test/cover lint fmt vet tidy clean docker/build docker/run help
 
 help:
 	@echo ""
@@ -19,10 +19,6 @@ help:
 	@echo "  make vet          Static check (go vet)"
 	@echo "  make tidy         Dá»n go.mod vÃ  go.sum"
 	@echo "  make clean        XÃ³a bin/, coverage, tmp/"
-	@echo "  make docker/build Build Docker image"
-	@echo "  make docker/run   Cháº¡y container vá»›i .env"
-	@echo ""
-
 # â”€â”€ Development â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 dev:
 	air
@@ -62,14 +58,6 @@ tidy:
 
 clean:
 	rm -rf bin/ coverage.out coverage.html tmp/
-
-# â”€â”€ Docker â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-
-docker/build:
-	docker build -t queue-service-go .
-
-docker/run:
-	docker run --env-file .env -p 3008:3008 queue-service-go
 
 proto-win:
 	if not exist internal\protocol\pb mkdir internal\protocol\pb

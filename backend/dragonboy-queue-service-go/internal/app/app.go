@@ -1,4 +1,4 @@
-// Package app wire queue-service: RabbitMQ consumer + HTTP /health.
+// Package app wire queue-service: Redis Streams consumer + HTTP /health.
 // Ban TS la RMQ microservice khong co HTTP, nen khong co DB / gRPC server.
 package app
 
@@ -11,7 +11,7 @@ import (
 	"github.com/DANG-PH/queue-service-go/internal/email"
 	"github.com/DANG-PH/queue-service-go/internal/item"
 	"github.com/DANG-PH/queue-service-go/internal/queue"
-	httpserver "github.com/DANG-PH/queue-service-go/internal/transport/http"
+	httpserver "github.com/DANG-PH/queue-service-go/internal/transport/httpserver"
 )
 
 type App struct {
@@ -24,7 +24,7 @@ type App struct {
 
 func New(cfg *config.Config, log *slog.Logger) (*App, error) {
 	// 1. gRPC client item-service (ITEM_URL) — TS: ItemModule, ClientsModule GRPC.
-	itemSvc, err := item.New(cfg.ItemURL)
+	itemSvc, err := item.New(cfg.ItemURL, cfg.InternalToken)
 	if err != nil {
 		return nil, fmt.Errorf("create item grpc client: %w", err)
 	}
@@ -32,9 +32,9 @@ func New(cfg *config.Config, log *slog.Logger) (*App, error) {
 	// 2. SMTP (host/port mac dinh smtp.gmail.com:465, secure — giong email.module.ts).
 	emailSvc := email.New(cfg.SMTPHost, cfg.SMTPPort, cfg.MailUser, cfg.MailPass, log)
 
-	// 3. Queue handler + consumer.
+	// 3. Queue handler + Redis Streams consumer.
 	handler := queue.NewHandler(emailSvc, itemSvc, cfg.RabbitQueue, log)
-	consumer := queue.NewConsumer(cfg.RabbitURL, cfg.RabbitQueue, handler, log)
+	consumer := queue.NewConsumer(cfg.RedisURL, cfg.RabbitQueue, handler, log)
 
 	// 4. HTTP healthcheck.
 	hs := httpserver.NewHealthServer(log, cfg.HTTPPort)
@@ -42,7 +42,7 @@ func New(cfg *config.Config, log *slog.Logger) (*App, error) {
 	return &App{cfg: cfg, log: log, consumer: consumer, httpServer: hs, itemSvc: itemSvc}, nil
 }
 
-// Run chay RabbitMQ consumer + HTTP song song. Tra loi khi mot trong hai
+// Run chay Redis Streams consumer + HTTP song song. Tra loi khi mot trong hai
 // loi, hoac ctx huy (SIGINT/SIGTERM).
 func (a *App) Run(ctx context.Context) error {
 	errCh := make(chan error, 2)

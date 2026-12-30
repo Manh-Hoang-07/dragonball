@@ -11,23 +11,18 @@ import (
 	"github.com/DANG-PH/admin-service-go/internal/clients/pay"
 	"github.com/DANG-PH/admin-service-go/internal/errs"
 	pb "github.com/DANG-PH/admin-service-go/internal/protocol/pb"
-	"github.com/DANG-PH/admin-service-go/internal/redis"
+	"github.com/DANG-PH/admin-service-go/internal/redisstore"
 )
 
 type service struct {
 	repo  Repository
 	pay   pay.Client
-	cache redis.Store // cache-manager (REDIS_URL) — key rut_tien:<userId>:<id>
+	cache redisstore.Store // cache-manager (REDIS_URL) — key rut_tien:<userId>:<id>
 	tg    *alerts.Telegram
 }
 
-func NewService(repo Repository, payClient pay.Client, cache redis.Store, tg *alerts.Telegram) Service {
+func NewService(repo Repository, payClient pay.Client, cache redisstore.Store, tg *alerts.Telegram) Service {
 	return &service{repo: repo, pay: payClient, cache: cache, tg: tg}
-}
-
-func parseTien(s string) float64 {
-	f, _ := strconv.ParseFloat(s, 64)
-	return f
 }
 
 // CreateWithdrawRequest mirror TS: check ví → locked/số dư → tạo PENDING →
@@ -40,16 +35,16 @@ func (s *service) CreateWithdrawRequest(ctx context.Context, req *pb.CreateWithd
 	if payResp.GetPay() == nil {
 		return nil, errs.NotFound("Không tìm thấy ví, vui lòng liên hệ admin để xử lí")
 	}
-	if len(payResp.GetPay().GetStatus()) > 0 && lower(payResp.GetPay().GetStatus()) == "locked" {
+	if len(payResp.GetPay().GetStatus()) > 0 && payResp.GetPay().GetStatus() == "LOCKED" {
 		return nil, errs.InvalidArgument("Tài khoản đã bị khóa, không thể rút tiền")
 	}
-	userBalance := parseTien(payResp.GetPay().GetTien())
-	if req.Amount > userBalance {
+	userBalance := payResp.GetPay().GetBalance()
+	if int64(req.Amount) > userBalance {
 		return nil, errs.FailedPrecondition("Số dư không đủ để rút")
 	}
 
 	w := &Withdraw{
-		UserID: req.UserId, Amount: req.Amount,
+		UserID: req.UserId, Amount: int64(req.Amount),
 		BankName: req.BankName, BankNumber: req.BankNumber, BankOwner: req.BankOwner,
 		Status: "PENDING", RequestAt: time.Now().UTC(),
 	}
@@ -60,10 +55,10 @@ func (s *service) CreateWithdrawRequest(ctx context.Context, req *pb.CreateWithd
 	key := fmt.Sprintf("rut_tien:%d:%d", req.UserId, w.ID)
 	// TS: cacheManager.set(key, amount) — cache-manager ttl 0 (không hết hạn).
 	// Redis SET không TTL, giữ đúng semantics.
-	_, _ = s.cache.Set(ctx, key, strconv.FormatFloat(req.Amount, 'f', -1, 64), 0, false)
+	_, _ = s.cache.Set(ctx, key, strconv.FormatInt(int64(req.Amount), 10), 0, false)
 
 	if _, err := s.pay.UpdateMoney(ctx, &pb.UpdateMoneyRequest{
-		UserId: req.UserId, Amount: int64(-req.Amount),
+		UserId: req.UserId, Amount: -int64(req.Amount),
 		IdempotencyKey: "RUT_TIEN: " + strconv.FormatInt(int64(w.ID), 10),
 	}); err != nil {
 		return nil, err
@@ -131,10 +126,10 @@ func (s *service) RejectWithdraw(ctx context.Context, req *pb.UpdateWithdrawStat
 		return nil, err
 	}
 	key := fmt.Sprintf("rut_tien:%d:%d", w.UserID, w.ID)
-	amountBack := 0.0
+	amountBack := int64(0)
 	if raw, err := s.cache.Get(ctx, key); err == nil {
-		amountBack, _ = strconv.ParseFloat(raw, 64)
-	} else if !errors.Is(err, redis.ErrNil) {
+		amountBack, _ = strconv.ParseInt(raw, 10, 64)
+	} else if !errors.Is(err, redisstore.ErrNil) {
 		return nil, err
 	}
 	if _, err := s.pay.UpdateMoney(ctx, &pb.UpdateMoneyRequest{

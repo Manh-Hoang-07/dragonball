@@ -83,9 +83,15 @@ public class admin_thanhle extends renderUInpc {
             ));
 
             switch (s.tab) {
-                case "AO_QUAN"  -> danhSachItemAoQuan.add(item);
-                case "PHU_KIEN" -> danhSachItemPhuKien.add(item);
-                case "DAC_BIET" -> danhSachItemDacBiet.add(item);
+                case "AO_QUAN":
+                    danhSachItemAoQuan.add(item);
+                    break;
+                case "PHU_KIEN":
+                    danhSachItemPhuKien.add(item);
+                    break;
+                case "DAC_BIET":
+                    danhSachItemDacBiet.add(item);
+                    break;
             }
         }
     }
@@ -185,9 +191,15 @@ public class admin_thanhle extends renderUInpc {
         }
         ArrayList<Item> ds = null;
         switch (trangThaiCuaHang) {
-            case AO_QUAN -> ds = danhSachItemAoQuan;
-            case PHU_KIEN -> ds = danhSachItemPhuKien;
-            case DAC_BIET -> ds = danhSachItemDacBiet;
+            case AO_QUAN:
+                ds = danhSachItemAoQuan;
+                break;
+            case PHU_KIEN:
+                ds = danhSachItemPhuKien;
+                break;
+            case DAC_BIET:
+                ds = danhSachItemDacBiet;
+                break;
         }
 
         NPC_CUA_HANG.render_item(true, batch,274,veHUD, ds, indexItemDuocChon[trangThaiCuaHang.ordinal()]);

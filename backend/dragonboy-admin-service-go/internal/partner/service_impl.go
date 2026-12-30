@@ -19,7 +19,7 @@ import (
 	"github.com/DANG-PH/admin-service-go/internal/errs"
 	"github.com/DANG-PH/admin-service-go/internal/outbox"
 	pb "github.com/DANG-PH/admin-service-go/internal/protocol/pb"
-	"github.com/DANG-PH/admin-service-go/internal/redis"
+	"github.com/DANG-PH/admin-service-go/internal/redisstore"
 	"github.com/DANG-PH/admin-service-go/internal/saga"
 )
 
@@ -30,7 +30,7 @@ type pendingPayload struct {
 	Password    string  `json:"password"`
 	Url         string  `json:"url"`
 	Description string  `json:"description"`
-	Price       float64 `json:"price"`
+	Price       int64   `json:"price"`
 	PartnerID   int32   `json:"partner_id"`
 }
 
@@ -54,7 +54,7 @@ type service struct {
 	sagaRepo      saga.Repository
 	auth          auth.Client
 	pay           pay.Client
-	redis         redis.Store
+	redis         redisstore.Store
 	discord       *alerts.Discord
 	domainBackend string
 }
@@ -65,7 +65,7 @@ func NewService(
 	sagaRepo saga.Repository,
 	authClient auth.Client,
 	payClient pay.Client,
-	redisStore redis.Store,
+	redisStore redisstore.Store,
 	discord *alerts.Discord,
 	domainBackend string,
 ) Service {
@@ -92,7 +92,7 @@ func (s *service) CreateAccountSell(ctx context.Context, req *pb.CreateAccountSe
 	pendingKey := "ACCOUNT:SELL:PENDING:" + req.Username
 	if _, err := s.redis.Get(ctx, pendingKey); err == nil {
 		return errs.AlreadyExists("Yêu cầu bán đã gửi, check email")
-	} else if !errors.Is(err, redis.ErrNil) {
+	} else if !errors.Is(err, redisstore.ErrNil) {
 		return err
 	}
 
@@ -108,7 +108,7 @@ func (s *service) CreateAccountSell(ctx context.Context, req *pb.CreateAccountSe
 	// SET ... EX 600 NX (TS: redis.set(..., 'EX', 600, 'NX')).
 	if _, err := s.redis.Set(ctx, pendingKey, mustJSON(pendingPayload{
 		Token: token, Username: req.Username, Password: req.Password,
-		Url: req.Url, Description: req.Description, Price: req.Price, PartnerID: req.PartnerId,
+		Url: req.Url, Description: req.Description, Price: int64(req.Price), PartnerID: req.PartnerId,
 	}), pendingTTL, true); err != nil {
 		return err
 	}
@@ -143,14 +143,14 @@ Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này 
 func (s *service) ConfirmAccountSell(ctx context.Context, token string) error {
 	username, err := s.redis.Eval(ctx, getDelScript, []string{"ACCOUNT:SELL:TOKEN:" + token})
 	if err != nil {
-		if errors.Is(err, redis.ErrNil) {
+		if errors.Is(err, redisstore.ErrNil) {
 			return errs.NotFound("Token không hợp lệ hoặc đã hết hạn")
 		}
 		return err
 	}
 	raw, err := s.redis.Eval(ctx, getDelScript, []string{"ACCOUNT:SELL:PENDING:" + username})
 	if err != nil {
-		if errors.Is(err, redis.ErrNil) {
+		if errors.Is(err, redisstore.ErrNil) {
 			return errs.NotFound("Yêu cầu không còn tồn tại")
 		}
 		return err
@@ -188,7 +188,7 @@ func (s *service) UpdateAccountSell(ctx context.Context, req *pb.UpdateAccountSe
 	}
 	a.Url = req.Url
 	a.Description = req.Description
-	a.Price = req.Price
+	a.Price = int64(req.Price)
 	if err := s.repo.Update(ctx, a); err != nil {
 		return nil, err
 	}
@@ -284,7 +284,7 @@ func (s *service) BuyAccount(ctx context.Context, req *pb.BuyAccountRequest) (st
 	if err != nil {
 		return "", err
 	}
-	userBalance := parseTien(payResp.GetPay().GetTien())
+	userBalance := payResp.GetPay().GetBalance()
 	if account.Price > userBalance {
 		return "", errs.FailedPrecondition("Số dư không đủ")
 	}
@@ -511,7 +511,7 @@ func (s *service) runForward(ctx context.Context, payload BuyAccountPayload, sta
 	// ĐẦU TIÊN: deductBuyer — fail-fast trước khi gây side effect.
 	if err := runStep("deductBuyer", func() error {
 		_, err := s.pay.UpdateMoney(ctx, &pb.UpdateMoneyRequest{
-			UserId: payload.UserID, Amount: int64(-payload.AccountPrice), IdempotencyKey: key("deductBuyer"),
+			UserId: payload.UserID, Amount: -payload.AccountPrice, IdempotencyKey: key("deductBuyer"),
 		})
 		return err
 	}); err != nil {
@@ -535,7 +535,7 @@ func (s *service) runForward(ctx context.Context, payload BuyAccountPayload, sta
 	}
 	if err := runStep("creditPartner", func() error {
 		_, err := s.pay.UpdateMoney(ctx, &pb.UpdateMoneyRequest{
-			UserId: account.PartnerID, Amount: int64(payload.AccountPrice * 0.98), IdempotencyKey: key("creditPartner"),
+			UserId: account.PartnerID, Amount: int64(float64(payload.AccountPrice) * 0.98), IdempotencyKey: key("creditPartner"),
 		})
 		return err
 	}); err != nil {
@@ -592,7 +592,7 @@ func (s *service) runCompensation(ctx context.Context, payload BuyAccountPayload
 	// compensate để persist, crash ở đâu retry từ đó.
 	if shouldComp("creditPartner") && !doneComp("creditPartner") {
 		if _, err := s.pay.UpdateMoney(ctx, &pb.UpdateMoneyRequest{
-			UserId: account.PartnerID, Amount: int64(-(payload.AccountPrice * 0.98)), IdempotencyKey: compKey("creditPartner"),
+			UserId: account.PartnerID, Amount: -int64(float64(payload.AccountPrice) * 0.98), IdempotencyKey: compKey("creditPartner"),
 		}); err != nil {
 			return err
 		}
@@ -628,7 +628,7 @@ func (s *service) runCompensation(ctx context.Context, payload BuyAccountPayload
 	}
 	if shouldComp("deductBuyer") && !doneComp("deductBuyer") {
 		if _, err := s.pay.UpdateMoney(ctx, &pb.UpdateMoneyRequest{
-			UserId: payload.UserID, Amount: int64(payload.AccountPrice), IdempotencyKey: compKey("deductBuyer"),
+			UserId: payload.UserID, Amount: payload.AccountPrice, IdempotencyKey: compKey("deductBuyer"),
 		}); err != nil {
 			return err
 		}
@@ -680,7 +680,7 @@ func (s *service) handleSagaFailure(ctx context.Context, event *outbox.Event, er
 		if rerr := s.repo.ResetToActive(ctx, payload.ID); rerr != nil {
 			slog.Error("CRITICAL: cannot reset account", "accountId", payload.ID, "err", rerr)
 		}
-		s.discord.TaiKhoanResetVeActive(event.ID, strconv.FormatInt(int64(payload.ID), 10))
+		s.discord.AccountResetToActive(event.ID, strconv.FormatInt(int64(payload.ID), 10))
 		slog.Error("Saga FAILED before any steps — account reset to ACTIVE", "sagaId", event.ID)
 	}
 	return err
@@ -695,11 +695,6 @@ func contains(list []string, v string) bool {
 		}
 	}
 	return false
-}
-
-func parseTien(s string) float64 {
-	f, _ := strconv.ParseFloat(s, 64)
-	return f
 }
 
 func mustJSON(v interface{}) string {

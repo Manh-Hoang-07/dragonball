@@ -7,6 +7,7 @@ public class SkillNhanVat {
 
     public SkillNhanVat(String path) {
         this.icon = new Texture(path);
+        this.icon.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
     }
 
     public void dispose() {

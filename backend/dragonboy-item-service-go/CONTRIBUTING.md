@@ -15,7 +15,7 @@ If the answer is **not sure** — don't add it here.
 ### ✅ Accepted
 
 - Improvements to structure, naming conventions, or documentation
-- Bug fixes in existing parts (config loader, middleware, Dockerfile...)
+- Bug fixes in existing parts (config loader, middleware...)
 - CI pipeline or Makefile improvements
 - Truly generic utilities in `pkg/` (no business logic dependency)
 

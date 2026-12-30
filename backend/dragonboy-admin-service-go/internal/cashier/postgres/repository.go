@@ -1,8 +1,7 @@
 // Package postgres implement cashier.Repository bằng GORM + PostgreSQL.
-// Schema khớp dump pg_2026-09-17: bảng public.withdraw_money (id serial PK,
-// amount integer, finance_id nullable, request_at/success_at timestamp).
-// Lưu ý: dump có cột `user_id` (snake_case), entity TS dùng userId — Go map
-// đúng cột DB `user_id`.
+// Bảng withdrawals (rename từ withdraw_money theo DB-STANDARDS §5).
+// id serial PK, amount bigint, finance_id nullable, request_at/success_at
+// timestamp. Cột user_id (snake_case) khớp dump pg_2026-09-17.
 package postgres
 
 import (
@@ -19,20 +18,26 @@ import (
 type WithdrawModel struct {
 	ID         int32      `gorm:"primaryKey;autoIncrement;column:id"`
 	UserID     int32      `gorm:"column:user_id;not null"`
-	Amount     float64    `gorm:"column:amount;not null"` // dump: integer; TS: number
+	Amount     int64      `gorm:"column:amount;type:bigint;not null"`
 	BankName   string     `gorm:"column:bank_name;not null"`
 	BankNumber string     `gorm:"column:bank_number;not null"`
 	BankOwner  string     `gorm:"column:bank_owner;not null"`
-	Status     string     `gorm:"column:status;default:PENDING;not null"`
+	Status     string     `gorm:"column:status;default:'PENDING';not null"`
 	FinanceID  *int32     `gorm:"column:finance_id"`
-	RequestAt  time.Time  `gorm:"column:request_at;autoCreateTime"`
+	RequestAt  time.Time  `gorm:"column:request_at;autoCreateTime;not null"`
 	SuccessAt  *time.Time `gorm:"column:success_at"`
+	CreatedAt  time.Time  `gorm:"column:created_at;autoCreateTime;not null"`
+	UpdatedAt  time.Time  `gorm:"column:updated_at;autoUpdateTime;not null"`
 }
 
-func (WithdrawModel) TableName() string { return "withdraw_money" }
+func (WithdrawModel) TableName() string { return "withdrawals" }
 
 type Repository struct {
 	db *gorm.DB
+}
+
+func Migrate(db *gorm.DB) error {
+	return db.AutoMigrate(&WithdrawModel{})
 }
 
 func NewRepository(db *gorm.DB) *Repository {

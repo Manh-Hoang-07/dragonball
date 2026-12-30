@@ -7,10 +7,9 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.*;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 
+import com.dang.dragonboy.he_thong.Factory;
 import com.dang.dragonboy.he_thong.Main;
 import com.dang.dragonboy.hien_thi.QuanLyCamera;
-
-import java.util.function.Supplier;
 
 public class ManHinhSplash implements Screen {
     private Main game;
@@ -28,7 +27,7 @@ public class ManHinhSplash implements Screen {
     private Texture logo;
     private Screen manHinhTiepTheo;
     private boolean hienLogoVaChu;
-    private Supplier<Screen> manHinhTiepTheoSupplier;
+    private Factory<Screen> manHinhTiepTheoFactory;
     // Constructor dùng cho splash khởi động ban đầu → menu
     public ManHinhSplash(Main game) {
         this(game, null, false);
@@ -37,10 +36,10 @@ public class ManHinhSplash implements Screen {
     public ManHinhSplash(Main game, Screen manHinhTiepTheo) {
         this(game, manHinhTiepTheo, true);
     }
-    // Constructor mới dùng Supplier - tạo Screen LAZY
-    public ManHinhSplash(Main game, Supplier<Screen> supplier) {
+    // Constructor mới dùng Factory - tạo Screen LAZY
+    public ManHinhSplash(Main game, Factory<Screen> factory) {
         this.game = game;
-        this.manHinhTiepTheoSupplier = supplier;
+        this.manHinhTiepTheoFactory = factory;
         this.hienLogoVaChu = true;
         layout = new GlyphLayout();
         batch = new SpriteBatch();
@@ -112,8 +111,8 @@ public class ManHinhSplash implements Screen {
             còn khi vừa vào game thì gọi constructor ở đây ( tại vì k muốn màn hình menu bị đơ dẫn đến UX kém)
             nhưng trade off là khi vừa vào game gọi constructor ở đây thì sẽ fetch api chậm hơn trước khi vào game nếu mạng kém
             */
-            if (manHinhTiepTheoSupplier != null) {
-                game.setScreen(manHinhTiepTheoSupplier.get()); // tạo ở đây, lag bị che
+            if (manHinhTiepTheoFactory != null) {
+                game.setScreen(manHinhTiepTheoFactory.create()); // tạo ở đây, lag bị che
             } else if (manHinhTiepTheo != null) {
                 game.setScreen(manHinhTiepTheo);
             } else {

@@ -84,19 +84,32 @@ public class ManHinhKhoiDong implements Screen {
         logochu1  = new Texture("hud/giaodienngoai/chung/logochu1.png");
         logochu2  = new Texture("hud/giaodienngoai/chung/logochu2.png");
         nen       = new Texture("hud/giaodienngoai/chung/nen.png");
-        new Thread(this::checkUpdate).start();
+        if (com.dang.dragonboy.he_thong.PlatformBridge.selfUpdateEnabled) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    ManHinhKhoiDong.this.checkUpdate();
+                }
+            }).start();
+        } else {
+            // iOS: cập nhật qua App Store, không tự tải jar.
+            updateChecked = true;
+        }
 
         if (DEBUG_DOWNLOAD_UI) {
             serverVersion = "v2.8.9";
             isDownloading = true;
             // Giả lập progress tăng dần
-            new Thread(() -> {
-                try {
-                    while (downloadProgress < 1f) {
-                        downloadProgress += 0.01f;
-                        Thread.sleep(500); // tăng 1% mỗi 500ms
-                    }
-                } catch (InterruptedException ignored) {}
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        while (downloadProgress < 1f) {
+                            downloadProgress += 0.01f;
+                            Thread.sleep(500); // tăng 1% mỗi 500ms
+                        }
+                    } catch (InterruptedException ignored) {}
+                }
             }).start();
         }
     }
@@ -188,15 +201,18 @@ public class ManHinhKhoiDong implements Screen {
             needUpdate = false;
             isDownloading = true;
 
-            new Thread(() -> {
-                try {
-                    System.out.println("Downloading new version...");
-                    downloadNewJar(downloadUrl);
-                    startNewJar();
-                    Gdx.app.exit();
-                } catch (Exception e) {
-                    e.printStackTrace();
-                    isDownloading = false;
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        System.out.println("Downloading new version...");
+                        downloadNewJar(downloadUrl);
+                        startNewJar();
+                        Gdx.app.exit();
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                        isDownloading = false;
+                    }
                 }
             }).start();
         }
@@ -224,18 +240,28 @@ public class ManHinhKhoiDong implements Screen {
 
     private void checkUpdate() {
         try {
-            java.nio.file.Path path = java.nio.file.Paths.get("app/version.txt");
-            localVersion = java.nio.file.Files.exists(path)
-                ? java.nio.file.Files.readString(path).trim()
-                : "dev";
+            java.io.File versionFile = new java.io.File("app/version.txt");
+            localVersion = versionFile.exists() ? docChuoiTuFile(versionFile).trim() : "dev";
+            if ("dev".equals(localVersion)) {
+                // Bản chạy từ source (Gradle) không có bản release để update,
+                // bỏ qua luôn thay vì gọi GitHub và in lỗi 404 vô ích.
+                System.out.println("VERSION DEV - bỏ qua update");
+                updateChecked = true;
+                return;
+            }
 
             java.net.URL url = new java.net.URL(
                 "https://raw.githubusercontent.com/DANG-PH/NRO_ONLINE/master/version.json");
             java.io.BufferedReader reader =
                 new java.io.BufferedReader(new java.io.InputStreamReader(url.openStream()));
-            String json = reader.lines().collect(java.util.stream.Collectors.joining());
+            StringBuilder jsonBuilder = new StringBuilder();
+            String dong;
+            while ((dong = reader.readLine()) != null) {
+                jsonBuilder.append(dong);
+            }
+            reader.close();
 
-            org.json.JSONObject obj = new org.json.JSONObject(json);
+            org.json.JSONObject obj = new org.json.JSONObject(jsonBuilder.toString());
             serverVersion = obj.getString("version");
             downloadUrl   = obj.getString("jar");
 
@@ -245,9 +271,28 @@ public class ManHinhKhoiDong implements Screen {
                 System.out.println("VERSION DEV - bỏ qua update");
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            // Không chặn khởi động: không lấy được version chỉ nghĩa là
+            // bỏ qua update, không phải lỗi game.
+            System.out.println("Kiểm tra update thất bại, bỏ qua: " + e.getMessage());
         }
         updateChecked = true;
+    }
+
+    /** Đọc toàn bộ nội dung một file text, trả về chuỗi rỗng khi lỗi. */
+    private static String docChuoiTuFile(java.io.File file) {
+        try {
+            java.io.BufferedReader reader = new java.io.BufferedReader(
+                new java.io.InputStreamReader(new java.io.FileInputStream(file), "UTF-8"));
+            StringBuilder builder = new StringBuilder();
+            String dong;
+            while ((dong = reader.readLine()) != null) {
+                builder.append(dong);
+            }
+            reader.close();
+            return builder.toString();
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     private void downloadNewJar(String urlStr) throws Exception {
@@ -260,10 +305,11 @@ public class ManHinhKhoiDong implements Screen {
 
         int fileSize = connection.getContentLength(); // -1 nếu server không trả về
         java.io.InputStream in = connection.getInputStream();
-        java.nio.file.Path newJar = java.nio.file.Paths.get("app/nro_new.jar");
+        java.io.File newJar = new java.io.File("app/nro_new.jar");
 
         // ── Tải từng chunk, cập nhật progress ────────────────────────
-        try (java.io.OutputStream out = java.nio.file.Files.newOutputStream(newJar)) {
+        java.io.FileOutputStream out = new java.io.FileOutputStream(newJar);
+        try {
             byte[] buffer = new byte[8192];
             long downloaded = 0;
             int bytesRead;
@@ -274,14 +320,16 @@ public class ManHinhKhoiDong implements Screen {
                     downloadProgress = (float) downloaded / fileSize; // render() đọc liên tục
                 }
             }
+        } finally {
+            out.close();
         }
         in.close();
 
         // ── Kiểm tra file tải về có đủ kích thước không ──────────────
-        long downloadedSize = java.nio.file.Files.size(newJar);
+        long downloadedSize = newJar.length();
         if (fileSize > 0 && downloadedSize < fileSize * 0.99) {
             // Xóa file lỗi, ném exception → catch bên render() → isDownloading = false
-            java.nio.file.Files.deleteIfExists(newJar);
+            newJar.delete();
             throw new Exception("Download không hoàn chỉnh: " + downloadedSize + "/" + fileSize + " bytes");
         }
 
@@ -319,9 +367,9 @@ public class ManHinhKhoiDong implements Screen {
                     "start \"\" runtime\\bin\\javaw -jar \"app\\" + jarName + "\"\r\n" +
                     "del \"%~f0\"\r\n";
 
-            java.nio.file.Path scriptPath = java.nio.file.Paths.get("app/updater.bat");
-            java.nio.file.Files.writeString(scriptPath, script);
-            new ProcessBuilder("cmd", "/c", scriptPath.toAbsolutePath().toString()).start();
+            java.io.File scriptFile = new java.io.File("app/updater.bat");
+            ghiChuoiVaoFile(scriptFile, script);
+            new ProcessBuilder("cmd", "/c", scriptFile.getAbsolutePath()).start();
 
         } else {
             String script =
@@ -342,10 +390,22 @@ public class ManHinhKhoiDong implements Screen {
                     "runtime/bin/java -jar \"app/" + jarName + "\" &\n" +
                     "rm -- \"$0\"\n";
 
-            java.nio.file.Path scriptPath = java.nio.file.Paths.get("app/updater.sh");
-            java.nio.file.Files.writeString(scriptPath, script);
-            scriptPath.toFile().setExecutable(true);
+            java.io.File scriptFile = new java.io.File("app/updater.sh");
+            ghiChuoiVaoFile(scriptFile, script);
+            scriptFile.setExecutable(true);
             new ProcessBuilder("bash", "app/updater.sh").start();
+        }
+    }
+
+    /** Ghi chuỗi vào file (tạo thư mục cha nếu chưa có). */
+    private static void ghiChuoiVaoFile(java.io.File file, String noiDung) throws Exception {
+        java.io.File parent = file.getParentFile();
+        if (parent != null) parent.mkdirs();
+        java.io.FileOutputStream out = new java.io.FileOutputStream(file);
+        try {
+            out.write(noiDung.getBytes("UTF-8"));
+        } finally {
+            out.close();
         }
     }
 }

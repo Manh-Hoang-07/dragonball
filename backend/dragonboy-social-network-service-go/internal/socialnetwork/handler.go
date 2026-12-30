@@ -27,9 +27,9 @@ func mapErr(err error) error {
 	switch {
 	case errors.Is(err, ErrNotFound):
 		return status.Error(codes.NotFound, err.Error())
-	case errors.Is(err, ErrAlreadyExist):
+	case errors.Is(err, ErrAlreadyExists):
 		return status.Error(codes.AlreadyExists, err.Error())
-	case errors.Is(err, ErrInvalidArg):
+	case errors.Is(err, ErrInvalidArgument):
 		return status.Error(codes.InvalidArgument, err.Error())
 	case errors.Is(err, ErrPermissionDenied):
 		return status.Error(codes.PermissionDenied, err.Error())
@@ -260,7 +260,7 @@ func (h *Handler) UnlikeComment(ctx context.Context, req *pb.UnlikeCommentReques
 
 func (h *Handler) CreateNotification(ctx context.Context, req *pb.CreateNotificationRequest) (*pb.CreateNotificationResponse, error) {
 	if req.Notification == nil {
-		return nil, mapErr(&InvalidArgError{Msg: "Thiếu trường dữ liệu"})
+		return nil, mapErr(&InvalidArgumentError{Msg: "Thiếu trường dữ liệu"})
 	}
 	if err := h.svc.CreateNotification(ctx, req.Notification.UserId, req.Notification.Title, req.Notification.Content); err != nil {
 		return nil, mapErr(err)

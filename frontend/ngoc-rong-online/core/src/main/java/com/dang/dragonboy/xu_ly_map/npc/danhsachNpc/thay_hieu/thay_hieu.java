@@ -77,10 +77,18 @@ public class thay_hieu extends renderUInpc {
         BitmapFont fontVeKhung = veHUD.fontMotaHanhTrang;
         fontVeKhung.getData().markupEnabled = true;
         switch (trangThai) {
-            case NONE -> text = "[#000000]"+npc.getLoiThoaiTrong()[0];
-            case CHUC_NANG_PHA_LE -> text = "[#000000]"+npc.getLoiThoaiTrong()[1];
-            case CHUC_NANG_CHUYEN_HOA -> text = "[#000000]"+npc.getLoiThoaiTrong()[2];
-            default -> text = null;
+            case NONE:
+                text = "[#000000]"+npc.getLoiThoaiTrong()[0];
+                break;
+            case CHUC_NANG_PHA_LE:
+                text = "[#000000]"+npc.getLoiThoaiTrong()[1];
+                break;
+            case CHUC_NANG_CHUYEN_HOA:
+                text = "[#000000]"+npc.getLoiThoaiTrong()[2];
+                break;
+            default:
+                text = null;
+                break;
         }
 
         NPC_KHUNG_CHUNG.renderKhungNpc(npc,veHUD,nhanVat,batch,text,fontVeKhung);
@@ -93,13 +101,19 @@ public class thay_hieu extends renderUInpc {
         String[] textDung = new String[0];
 
         switch (trangThai) {
-            case NONE -> textDung = npc.getChucNang();
-            case CHUC_NANG_PHA_LE -> textDung = new String[]{
-                "Ép sao\ntrang bị", "Pha lê\nhóa\ntrang bị", "Đóng"
-            };
-            case CHUC_NANG_CHUYEN_HOA -> textDung = new String[]{
-                "Chuyển hóa\nDùng vàng", "Chuyển hóa\nDùng ngọc", "Đóng"
-            };
+            case NONE:
+                textDung = npc.getChucNang();
+                break;
+            case CHUC_NANG_PHA_LE:
+                textDung = new String[]{
+                    "Ép sao\ntrang bị", "Pha lê\nhóa\ntrang bị", "Đóng"
+                };
+                break;
+            case CHUC_NANG_CHUYEN_HOA:
+                textDung = new String[]{
+                    "Chuyển hóa\nDùng vàng", "Chuyển hóa\nDùng ngọc", "Đóng"
+                };
+                break;
         }
 
         NPC_KHUNG_CHUNG.renderKhungNut(npc,veHUD,batch,textDung,nutChucNangDangChon,timeClickNut);
@@ -113,26 +127,36 @@ public class thay_hieu extends renderUInpc {
                 switch (trangThai) {
                     case NONE :
                         switch (nutChucNangDangChon) {
-                            case 0 -> trangThai = TrangThaiChucNang_thay_hieu.CHUC_NANG_PHA_LE;
-                            case 1 -> trangThai = TrangThaiChucNang_thay_hieu.CHUC_NANG_CHUYEN_HOA;
+                            case 0:
+                                trangThai = TrangThaiChucNang_thay_hieu.CHUC_NANG_PHA_LE;
+                                break;
+                            case 1:
+                                trangThai = TrangThaiChucNang_thay_hieu.CHUC_NANG_CHUYEN_HOA;
+                                break;
                         }
                         break;
                     case CHUC_NANG_PHA_LE:
                         switch (nutChucNangDangChon) {
-                            case 0 -> {
+                            case 0: {
                                 trangThaiPhaLe = TrangThaiChucNang_PHA_LE_thay_hieu.EP_SAO_TRANG_BI;
                                 veHUD.dangHienPopupNhanVatPhai = true;
                             }
-                            case 1 -> {
+                                break;
+                            case 1: {
                                 trangThaiPhaLe = TrangThaiChucNang_PHA_LE_thay_hieu.PHA_LE_HOA_TRANG_BI;
                                 veHUD.dangHienPopupNhanVatPhai = true;
                             }
-                            case 2 -> trangThai = TrangThaiChucNang_thay_hieu.NONE;
+                                break;
+                            case 2:
+                                trangThai = TrangThaiChucNang_thay_hieu.NONE;
+                                break;
                         }
                         break;
                     case CHUC_NANG_CHUYEN_HOA:
                         switch (nutChucNangDangChon) {
-                            case 2 -> trangThai = TrangThaiChucNang_thay_hieu.NONE;
+                            case 2:
+                                trangThai = TrangThaiChucNang_thay_hieu.NONE;
+                                break;
                         }
                         break;
                     default:break;

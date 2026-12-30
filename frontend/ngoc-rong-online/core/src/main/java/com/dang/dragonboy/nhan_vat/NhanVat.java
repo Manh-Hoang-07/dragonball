@@ -21,6 +21,8 @@ import com.dang.dragonboy.hien_thi.VeHUD;
 import java.util.List;
 import java.util.ArrayList;
 
+import com.dang.dragonboy.skill.SkillCatalog;
+import com.dang.dragonboy.skill.SkillDef;
 import com.dang.dragonboy.websocket.GameSocket;
 import com.dang.dragonboy.xu_ly_map.HitboxDat;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
@@ -64,10 +66,25 @@ public class NhanVat {
     private int frame = 0;
     private float timeChay = 0f;
 
+    // Animation đấm thường: không có frame 'đánh' riêng nên dùng chung
+    // than_chay[0]/chan_chay[0] + giật thân/dầu về hướng đấm trong 0.18s.
+    // Khác skill (HieuUngDanh) là hiệu ứng tại quái, phần này là động tác
+    // của chính nhân vật. Bật bằng damThuong(), hết giờ tự về trạng thái cũ.
+    public float timeDamThuong = 0f;
+
     private final float trongLuc = -0.5f;
     private float tocDoDiChuyen = 7f;
 
+    // Scale vẽ nhân vật = NPC (0.5). Mọi offset AvatarDoOffset/NpcOffset
+    // (kể cả -10.2f của than) đều được cân ở 0.5; bỏng 0.72 phá khớp
+    // đầu/thân/chân. Sprite set_base gốc 144px cao, nhân 0.5 = 72px, chân
+    // chạm đất (y = top HitboxDat) giống hệt NPC.
     private final float tiLe = 0.5f;
+
+    // NPC được đặt cứng ở y=188, trong khi mặt đất (HitboxDat top) là 175
+    // và physics ghim y của player ở 175. Vẽ player cao hơn đúng 13px
+    // để đáy chân bằng NPC thay vì lún sâu hơn 13px vào đất.
+    private static final float LECH_VE_NPC = 13f;
 
     private boolean dangBayNgang = false;
     private boolean daNhay = false;
@@ -353,47 +370,20 @@ public class NhanVat {
             default: return 0;
         }
     }
+    /** Tên hiển thị duy nhất cho UI — định danh thật là mã trong SkillCatalog. */
     public String getTenSkill(int skill,String hanhTinh){
-        if ("traidat".equals(hanhTinh)){
-            switch (skill){
-                case 1: return "Chiêu đấm Dragon";
-                case 2: return "Chiêu Kamejoko";
-                case 3: return "Thái Dương Hạ San";
-                case 4: return "Kaioken";
-                case 5: return "Quả cầu khinh khi";
-                case 6: return "Dịch chuyển tức thời";
-                case 7: return "Thôi miên";
-                case 8: return "Super Kamehameha";
-                case 9: return "Khiên năng lượng";
-                default: return "";
-            }
-        } else if ("xayda".equals(hanhTinh)) {
-            switch (skill){
-                case 1: return "Chiêu đấm Galick";
-                case 2: return "Chiêu Antomic";
-                case 3: return "Tái tạo năng lượng";
-                case 4: return "Biến hình";
-                case 5: return "Tự phát nổ";
-                case 6: return "Huýt sáo";
-                case 7: return "Trói";
-                case 8: return "Cađíc liên hoàn chưởng";
-                case 9: return "Khiên năng lượng";
-                default: return "";
-            }
-        } else {
-            switch (skill){
-                case 1: return "Chiêu đấm Demon";
-                case 2: return "Chiêu Masenko";
-                case 3: return "Trị thương";
-                case 4: return "Makankosappo";
-                case 5: return "Đẻ trứng";
-                case 6: return "Biến Sôcôla";
-                case 7: return "Đấm liên hoàn";
-                case 8: return "Ma phong ba";
-                case 9: return "Khiên năng lượng";
-                default: return "";
-            }
-        }
+        SkillDef def = SkillCatalog.bySlot(hanhTinh, skill);
+        return def == null ? "" : def.name;
+    }
+
+    /** Mã skill (td-2, xd-3...) — dùng làm khóa khi gửi/nhận, tra icon và hiệu ứng. */
+    public String getMaSkill(int skill,String hanhTinh){
+        SkillDef def = SkillCatalog.bySlot(hanhTinh, skill);
+        return def == null ? null : def.code;
+    }
+
+    public SkillDef getSkillDef(int skill,String hanhTinh){
+        return SkillCatalog.bySlot(hanhTinh, skill);
     }
     public String[] getMotaSkill(int skill,String hanhTinh){
         if ("traidat".equals(hanhTinh)){
@@ -572,6 +562,11 @@ public class NhanVat {
 
     public void nhanNhay() {
         phimNhayDangGiu = true;
+    }
+
+    // Bật động tác đấm thường (0.18s). Gọi khi bấm đấm trúng quái.
+    public void damThuong() {
+        timeDamThuong = 0.18f;
     }
 
     public void thaNhay() {
@@ -1077,9 +1072,11 @@ public class NhanVat {
                     timeChay += Gdx.graphics.getDeltaTime(); // tăng thời gian theo deltaTime
                     float timeDoiFrames = 0.1f;
                     if (veHUD.dangBienKhi) timeDoiFrames = 0.06f;
-                    if (timeChay >= timeDoiFrames) {
+                    // Giữ dư thời gian thay vì reset về 0, tránh rớt nhịp
+                    // khi delta không chia hết timeDoiFrames.
+                    while (timeChay >= timeDoiFrames) {
                         frame = (frame + 1) % chan_chay.length;
-                        timeChay = 0;
+                        timeChay -= timeDoiFrames;
                     }
                     chanVe = chan_chay[frame];
                     thanVe = than_chay[frame];
@@ -1115,6 +1112,49 @@ public class NhanVat {
             lechChanX = lech.lechChanX;
             lechChanY = lech.lechChanY;
 
+            // Đấm thường: dùng đúng bộ pose đã cân offset cho trạng thái
+            // gồng (THU: than_thu + chan_gong, GONG: than_nhay + chan_gong)
+            // thay vì frame chạy. 0.09s đầu thu quyền, 0.09s sau tung quyền,
+            // hết 0.18s tự về trạng thái di chuyển/đứng yên.
+            // Không đụng capNhat(): trangThai ở đây chỉ là biến tạm của
+            // ve(), nên phím bay/nhảy không bị đấm ghi đè.
+            TrangThai trangThaiVe = trangThai;
+            if (timeDamThuong > 0f) {
+                timeDamThuong -= Gdx.graphics.getDeltaTime();
+                if (timeDamThuong > 0.09f) {
+                    trangThaiVe = TrangThai.THU;
+                } else if (timeDamThuong > 0f) {
+                    trangThaiVe = TrangThai.GONG;
+                } else {
+                    timeDamThuong = 0f;
+                }
+            }
+            if (trangThaiVe != trangThai) {
+                // LayLech đọc theo trạng thái, nên phải lấy offset của
+                // đúng pose đấm (THU/GONG) chứ không lấy của trạng thái
+                // di chuyển/đứng yên: đây là nguyên nhân "vỡ" trước đây.
+                DoLechModular lechDam = layLech(lechTheoTrangThai, trangThaiVe, 0, dangMangVanBay);
+                lechThanX = lechDam.lechThanX;
+                lechThanY = lechDam.lechThanY;
+                lechDauX = lechDam.lechDauX;
+                lechDauY = lechDam.lechDauY;
+                lechChanX = lechDam.lechChanX;
+                lechChanY = lechDam.lechChanY;
+                // Tái chạy switch frame trên trạng thái đấm.
+                switch (trangThaiVe) {
+                    case THU:
+                        chanVe = chan_gong;
+                        thanVe = than_thu;
+                        break;
+                    case GONG:
+                        chanVe = chan_gong;
+                        thanVe = than_nhay;
+                        break;
+                    default:
+                        break;
+                }
+            }
+
             // Tính tọa độ theo hướng flip
             float chanW = chanVe.getWidth() * tiLe;
             float chanH = chanVe.getHeight() * tiLe;
@@ -1126,31 +1166,81 @@ public class NhanVat {
             // Flip bằng scale âm nếu cần
             float flipScale = flipX ? -1f : 1f;
             float anchorX = flipX ? x + rong : x;
+            // Vẽ cao hơn y thực 13px: NPC đặt ở y=188, đất top=175,
+            // physics ghim y player ở 175 nên đáy chân bằng NPC.
+            float yVe = y + LECH_VE_NPC;
             float offsetChanX = flipX ? -lechChanX :  lechChanX;
+            if (trangThai == TrangThai.BAY_NGANG && !dangMangVanBay && timeChoHienBay >= 0.4f) {
+                // Quầng khí bay: vẽ PHÍA SAU thân (trước các khối chân/thân/dầu
+                // bên dưới), căn vào TÂM THÂN bay, không phải vào chân.
+                // Trước đây quầng căn đáy chân (cloudBottom = yVe + chanH + daoDong - 10)
+                // và dịch ngang theo (chanW - 30) -> tâm quầng lệch xuống dưới
+                // thân khoảng 48px và lệch ngang ±32px theo flipX. Đo từ sprite:
+                // aura_bay/1-4.png 196-240x152-160, toàn bộ không trong suốt,
+                // đầu nhọn (hướng phải) ở khoảng 1/4 chiều rộng phía phải, phần
+                // dày nhất ở giữa -> tâm quầng = tâm thân (thanX + thanW/2),
+                // đỉnh quầng phải cao hơn ĐẦU nhân vật, không chỉ cao hơn
+                // đỉnh thân: đầu vẽ từ dauY = thanY + thanH nên đỉnh đầu ở
+                // thanY + thanH + dauH + lechDauY. Trước đây đỉnh quầng chỉ
+                // cao hơn đỉnh thân 8px (với dauH ~46px) nên đầu nhô lên
+                // trên quầng ~38px. Đỉnh quầng nay đặt tại đỉnh đầu + 4px.
+                // Cùng daoDong với thân, dùng yVe (không dùng y thuần).
+                // Quầng bay là vệt lửa có hướng: đầu trắng ở bên phải,
+                // đuôi xanh xòe về bên trái (đã đo alpha frame 3: x=22..67
+                // là đuôi, x=90..219 là đầu). Quay phải giữ nguyên (đầu về
+                // phải); quay trái (flipScale -1) phải vẽ chiều rộng âm để
+                // đầu quầng chỉ về trái, đuôi về phải. Trước đây vẽ scale
+                // dương nên đổi hướng nhân vật thì quầng vẫn giữ 1 hướng.
+                // Tâm quầng tại tâm thân, cộng thêm lệch ngược hướng
+                // bay (lùi về phía sau): quay phải (flipScale +1) lệch
+                // sang trái 32px, quay trái (flipScale -1) lệch sang
+                // phải 32px.
+                // thanXBay + thanW/2 * flipScale (khi flipX, thanXBay đã
+                // là mép phải của thân vì thân vẽ chiều rộng âm).
+                Texture cloud = vanBayCauHinh.frames[frameVanBay];
+                float tiLeBay = 0.55f;
+                float cloudW = cloud.getWidth() * tiLeBay;
+                float cloudH = cloud.getHeight() * tiLeBay;
+                float thanXBay = anchorX + (chanW / 2f - thanW / 2f) * flipScale;
+                float thanYBay = yVe + chanH + daoDong;
+                float tamThanX = thanXBay + (thanW / 2f) * flipScale - flipScale * 32f;
+                float cloudX = tamThanX - (cloudW / 2f) * flipScale;
+                // Đỉnh quầng cao hơn đỉnh đầu 8px: nhân vật hạ xuống 4px
+                // so với quầng, không còn cao hơn trung tâm hiệu ứng.
+                float dinhDau = thanYBay + thanH + dauH + lechDauY;
+                float cloudY = (dinhDau + 8f) - cloudH;
+                batch.draw(cloud, cloudX, cloudY, cloudW * flipScale, cloudH);
+            }
             if (trangThai != TrangThai.BAY_NGANG) {
-                batch.draw(chanVe, anchorX + offsetChanX, y + lechChanY, chanW * flipScale, chanH);
+                batch.draw(chanVe, anchorX + offsetChanX, yVe + lechChanY, chanW * flipScale, chanH);
 
+                // Giật thân/dầu về phía đấm: nhanh lúc đầu (0.18s) rồi
+                // lùi về 0 lúc hết đòn. Giật mềm để đầu không bị "văng"
+                // khỏi thân; chân giữ nguyên để nhân vật không trượt.
+                // Chỉ giật ở pha tung quyền (GONG), pha thu quyền giữ
+                // nguyên để pose co tay không bị đẩy khỏi chân.
+                float lurch = (timeDamThuong > 0f && timeDamThuong <= 0.09f) ? (timeDamThuong / 0.09f) * 4f : 0f;
                 float thanX = anchorX + (chanW / 2f - thanW / 2f) * flipScale;
-                float thanY = y + chanH + daoDong;
+                float thanY = yVe + chanH + daoDong;
                 float dauX = anchorX + (chanW / 2f - dauW / 2f) * flipScale;
                 float dauY = thanY + thanH;
-                batch.draw(dauVe, dauX + lechDauX * flipScale, dauY + lechDauY, dauW * flipScale, dauH);
-                batch.draw(thanVe, thanX + lechThanX * flipScale, thanY - 10.2f + lechThanY, thanW * flipScale, thanH);
+                batch.draw(dauVe, dauX + lechDauX * flipScale + lurch * flipScale, dauY + lechDauY, dauW * flipScale, dauH);
+                batch.draw(thanVe, thanX + lechThanX * flipScale + lurch * flipScale, thanY - 10.2f + lechThanY, thanW * flipScale, thanH);
             } else {
                 if (!dangMangVanBay) {
-                    batch.draw(chanVe, anchorX - (thanW - 30) * flipScale, y + chanH + daoDong - 10, chanW * flipScale, chanH);
+                    batch.draw(chanVe, anchorX - (thanW - 30) * flipScale, yVe + chanH + daoDong - 10, chanW * flipScale, chanH);
 
                     float thanX = anchorX + (chanW / 2f - thanW / 2f) * flipScale;
-                    float thanY = y + chanH + daoDong;
+                    float thanY = yVe + chanH + daoDong;
                     float dauX = anchorX + (chanW / 2f - dauW / 2f) * flipScale;
                     float dauY = thanY + thanH;
                     batch.draw(dauVe, dauX + lechDauX * flipScale, dauY + lechDauY, dauW * flipScale, dauH);
                     batch.draw(thanVe, thanX + lechThanX * flipScale, thanY - 10.2f + lechThanY, thanW * flipScale, thanH);
                 } else {
-                    batch.draw(chanVe, anchorX, y, chanW * flipScale, chanH);
+                    batch.draw(chanVe, anchorX, yVe, chanW * flipScale, chanH);
 
                     float thanX = anchorX + (chanW / 2f - thanW / 2f) * flipScale;
-                    float thanY = y + chanH + daoDong;
+                    float thanY = yVe + chanH + daoDong;
                     float dauX = anchorX + (chanW / 2f - dauW / 2f) * flipScale;
                     float dauY = thanY + thanH;
                     batch.draw(dauVe, dauX + lechDauX * flipScale, dauY + lechDauY, dauW * flipScale, dauH);
@@ -1159,6 +1249,9 @@ public class NhanVat {
             }
             if (trangThai == TrangThai.BAY_NGANG) {
                 if (dangMangVanBay) {
+                    // Vận bay: căn theo yVe (đã +LECH_VE_NPC) thay vì y thuần
+                    // để quầng không thấp hơn thân 13px; vẫn dùng offset của
+                    // VanBayCauHinh vì từng vận bay có thiết kế riêng.
                     Texture cloud = vanBayCauHinh.frames[frameVanBay];
                     float cloudW = cloud.getWidth() * vanBayCauHinh.tile;
                     float cloudH = cloud.getHeight() * vanBayCauHinh.tile;
@@ -1167,27 +1260,13 @@ public class NhanVat {
                     batch.draw(
                         cloud,
                         anchorX + (chanW / 2f - cloudW / 2f + vanBayCauHinh.offsetX) * flipCloud,
-                        y + vanBayCauHinh.offsetY,
+                        yVe + vanBayCauHinh.offsetY,
                         cloudW * flipCloud,
                         cloudH
                     );
-                } else {
-                    if (timeChoHienBay>=0.4f) {
-                        Texture cloud = vanBayCauHinh.frames[frameVanBay];
-                        float tiLe = 0.55f;
-                        float cloudW = cloud.getWidth() * tiLe;
-                        float cloudH = cloud.getHeight() * tiLe;
-                        float flipCloud = !flipX ? 1f : -1f;
-
-                        batch.draw(
-                            cloud,
-                            anchorX - (thanW - 30 + cloudW - 20) * flipScale,
-                            y + daoDong * 2f+chanH-(cloudH)/2f+(chanH)/2f-3f,
-                            cloudW * flipCloud,
-                            cloudH
-                        );
-                    }
                 }
+                // Nhánh không-mang-vận-bay đã vẽ quầng phía sau thân ở
+                // đầu khối (bám yVe, căn tâm thân); không vẽ lại ở đây.
             }
 
             // Lấy string path texture đang vẽ hiện tại để gửi cho backend làm multiplayer

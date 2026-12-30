@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func TestDiscordGuiPostsEmbed(t *testing.T) {
+func TestDiscordSendPostsEmbed(t *testing.T) {
 	var gotTitle, gotColor string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
@@ -26,13 +26,13 @@ func TestDiscordGuiPostsEmbed(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer srv.Close()
-	NewDiscord(srv.URL).Gui("test", colorCam, []Field{{Name: "Saga ID", Value: "abc", Inline: true}}, "")
+	NewDiscord(srv.URL).Send("test", colorOrange, []Field{{Name: "Saga ID", Value: "abc", Inline: true}}, "")
 }
 
-func TestDiscordGuiNoWebhookIsNoop(t *testing.T) {
+func TestDiscordSendNoWebhookIsNoop(t *testing.T) {
 	// Không panic, không gửi gì khi webhook rỗng (khớp TS warn + return).
-	NewDiscord("").Gui("x", colorDo, nil, "")
+	NewDiscord("").Send("x", colorRed, nil, "")
 	NewDiscord("").SagaWarn("s1", 1, 3, "boom")
 	NewDiscord("").SagaCritical("s1", "FORWARD", 1, []string{"deductBuyer"}, "boom")
-	NewDiscord("").TaiKhoanResetVeActive("s1", "42")
+	NewDiscord("").AccountResetToActive("s1", "42")
 }

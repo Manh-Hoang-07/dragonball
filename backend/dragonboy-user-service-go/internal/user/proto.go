@@ -14,18 +14,18 @@ func (u *User) ToProto() *pb.User {
 		GameName: u.GameName,
 	}
 	if u.Stats != nil {
-		p.Vang = u.Stats.Vang
-		p.Ngoc = u.Stats.Ngoc
-		p.SucManh = u.Stats.SucManh
-		p.VangNapTuWeb = u.Stats.VangNapTuWeb
-		p.NgocNapTuWeb = u.Stats.NgocNapTuWeb
-		p.DaVaoTaiKhoanLanDau = u.Stats.DaVaoTaiKhoanLanDau
-		p.CoDeTu = u.Stats.CoDeTu
+		p.Vang = u.Stats.Gold
+		p.Ngoc = u.Stats.Gems
+		p.SucManh = u.Stats.Power
+		p.VangNapTuWeb = u.Stats.WebGold
+		p.NgocNapTuWeb = u.Stats.WebGems
+		p.DaVaoTaiKhoanLanDau = u.Stats.EnteredAccountFirstTime
+		p.CoDeTu = u.Stats.HasDisciple
 	}
 	if u.Position != nil {
 		p.X = int32(u.Position.X)
 		p.Y = int32(u.Position.Y)
-		p.MapHienTai = u.Position.MapHienTai
+		p.MapHienTai = u.Position.CurrentMap
 	}
 	if u.Items != nil {
 		for _, it := range u.Items {
@@ -46,16 +46,16 @@ func FromProtoSaveGame(p *pb.User) *User {
 	return &User{
 		AuthID: p.AuthId,
 		Stats: &GameStats{
-			Vang: p.Vang, Ngoc: p.Ngoc, SucManh: p.SucManh,
-			DaVaoTaiKhoanLanDau: p.DaVaoTaiKhoanLanDau, CoDeTu: p.CoDeTu,
+			Gold: p.Vang, Gems: p.Ngoc, Power: p.SucManh,
+			EnteredAccountFirstTime: p.DaVaoTaiKhoanLanDau, HasDisciple: p.CoDeTu,
 		},
-		Position: &Position{X: float64(p.X), Y: float64(p.Y), MapHienTai: p.MapHienTai},
+		Position: &Position{X: float64(p.X), Y: float64(p.Y), CurrentMap: p.MapHienTai},
 	}
 }
 
 func (t TopEntry) ToProto() *pb.UserBxh {
 	return &pb.UserBxh{
-		Vang: t.Vang, Ngoc: t.Ngoc, SucManh: t.SucManh,
+		Vang: t.Gold, Ngoc: t.Gems, SucManh: t.Power,
 		GameName: t.GameName, AvatarUrl: t.Avatar,
 	}
 }
@@ -65,7 +65,7 @@ func balanceResp(s *GameStats) *pb.BalanceResponse {
 		return &pb.BalanceResponse{}
 	}
 	return &pb.BalanceResponse{
-		VangNapTuWeb: uint64(s.VangNapTuWeb),
-		NgocNapTuWeb: uint64(s.NgocNapTuWeb),
+		VangNapTuWeb: uint64(s.WebGold),
+		NgocNapTuWeb: uint64(s.WebGems),
 	}
 }

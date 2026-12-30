@@ -6,8 +6,8 @@ import (
 
 	userpb "github.com/DANG-PH/auth-service-go/internal/protocol/pb/user"
 
+	"github.com/DANG-PH/auth-service-go/internal/grpcinternal"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 // UserClient khớp UserService TS (user.service.ts): chỉ handleRegister (Register RPC).
@@ -21,11 +21,11 @@ type userClientImpl struct {
 	conn   *grpc.ClientConn
 }
 
-func NewUserClient(addr string) (*userClientImpl, error) {
+func NewUserClient(addr, internalToken string) (*userClientImpl, error) {
 	if addr == "" {
 		return nil, nil // USER_URL trống: register fast-path sẽ fail -> compensate (khớp TS nếu user service down).
 	}
-	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(addr, grpcinternal.DialOptions(internalToken)...)
 	if err != nil {
 		return nil, err
 	}

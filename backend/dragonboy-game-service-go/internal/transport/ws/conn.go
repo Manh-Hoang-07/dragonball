@@ -28,7 +28,8 @@ type Conn struct {
 
 	// Buffered channel cho outbound messages
 	// Buffer 256 — đủ cho burst, đầy thì close conn (slow client = kick).
-	send chan []byte
+	// text=true: JSON text (kênh quái); text=false: Protobuf binary (PlayerSync).
+	send chan outboundMsg
 
 	// Đảm bảo close chỉ chạy 1 lần.
 	closeOnce sync.Once
@@ -51,12 +52,17 @@ const (
 	maxMessageSize = 4096
 )
 
+type outboundMsg struct {
+	text bool
+	data []byte
+}
+
 func NewConn(ws *websocket.Conn, hub *Hub, log *slog.Logger) *Conn {
 	return &Conn{
 		ws:   ws,
 		hub:  hub,
 		log:  log,
-		send: make(chan []byte, 256),
+		send: make(chan outboundMsg, 256),
 	}
 }
 
@@ -64,8 +70,17 @@ func NewConn(ws *websocket.Conn, hub *Hub, log *slog.Logger) *Conn {
 // Non-blocking: nếu channel đầy → close conn (slow client).
 // Đây là backpressure mechanism quan trọng — không để slow client làm chậm broadcast tới mọi người.
 func (c *Conn) Send(data []byte) {
+	c.sendOutbound(outboundMsg{text: false, data: data})
+}
+
+// SendText gửi JSON text (kênh quái). Cùng backpressure với Send().
+func (c *Conn) SendText(data []byte) {
+	c.sendOutbound(outboundMsg{text: true, data: data})
+}
+
+func (c *Conn) sendOutbound(msg outboundMsg) {
 	select {
-	case c.send <- data:
+	case c.send <- msg:
 	default:
 		// Channel của user này đã tích 256 message chưa gửi được.
 		// Nguyên nhân: writeLoop của user này không pop kịp, do:
@@ -130,7 +145,14 @@ func (c *Conn) readLoop(handler MessageHandler) {
 			return
 		}
 
-		// Game protocol chỉ dùng binary messages.
+		// Kênh quái dùng TEXT JSON (monster_attack / monster_sync / player_move
+		// vị trí). Kênh binary vẫn giữ Protobuf cho PlayerMove/PlayerSync.
+		if messageType == websocket.TextMessage {
+			if len(data) > 0 {
+				handler.HandleText(c, data)
+			}
+			continue
+		}
 		if messageType != websocket.BinaryMessage {
 			c.log.Warn("non-binary message received, ignoring", "type", messageType)
 			continue
@@ -165,7 +187,11 @@ func (c *Conn) writeLoop() {
 				return
 			}
 
-			if err := c.ws.WriteMessage(websocket.BinaryMessage, message); err != nil {
+			msgType := websocket.BinaryMessage
+			if message.text {
+				msgType = websocket.TextMessage
+			}
+			if err := c.ws.WriteMessage(msgType, message.data); err != nil {
 				c.log.Warn("websocket write error", "err", err, "userID", c.userID)
 				return
 			}
@@ -183,6 +209,7 @@ func (c *Conn) writeLoop() {
 // MessageHandler interface cho phép swap implementation (test, real).
 type MessageHandler interface {
 	Handle(conn *Conn, data []byte)
+	HandleText(conn *Conn, data []byte)
 }
 
 // UserID getter — đọc-only sau handshake.

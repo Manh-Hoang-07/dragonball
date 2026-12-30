@@ -11,6 +11,7 @@ import (
 type Config struct {
 	Port      string // HTTP REST (TS: PORT, không có global prefix)
 	JWTSecret string
+	GrpcInternalToken string // GRPC_INTERNAL_TOKEN (xac thuc caller giua cac service)
 
 	AuthURL        string
 	UserURL        string
@@ -43,7 +44,8 @@ type Config struct {
 func Load() (*Config, error) {
 	cfg := &Config{
 		Port:      getEnv("PORT", "3000"),
-		JWTSecret: os.Getenv("JWT_SECRET"),
+		JWTSecret:        os.Getenv("JWT_SECRET"),
+		GrpcInternalToken: os.Getenv("GRPC_INTERNAL_TOKEN"),
 
 		AuthURL:        getEnv("AUTH_URL", ""),
 		UserURL:        getEnv("USER_URL", ""),
@@ -59,10 +61,13 @@ func Load() (*Config, error) {
 		MetricsPort: getEnv("METRICS_PORT", "3001"),
 		LogLevel:    getEnv("LOG_LEVEL", "info"),
 
+		// Redis Streams thay RabbitMQ: RabbitGameQueue là tên stream
+		// (mặc định "game_events"); các biến RABBIT_* còn lại giữ tên
+		// cho tương thích .env cũ, không còn dùng cho transport.
 		RabbitURL:         getEnv("RABBIT_URL", ""),
 		RabbitQueue:       getEnv("RABBIT_QUEUE", ""),
 		RabbitGameService: getEnv("RABBIT_GAME_SERVICE", ""),
-		RabbitGameQueue:   getEnv("RABBIT_GAME_QUEUE", ""),
+		RabbitGameQueue:   getEnv("RABBIT_GAME_QUEUE", "game_events"),
 		R2Bucket:          os.Getenv("R2_BUCKET"),
 		R2PublicDomain:    os.Getenv("R2_PUBLIC_DOMAIN"),
 		SupabaseEndpoint:  os.Getenv("SUPABASE_S3_ENDPOINT"),
@@ -74,6 +79,9 @@ func Load() (*Config, error) {
 		LLMProvider:       getEnv("LLM_PROVIDER", "gpt"),
 	}
 
+	if cfg.GrpcInternalToken == "" {
+		return nil, fmt.Errorf("GRPC_INTERNAL_TOKEN is required")
+	}
 	if cfg.JWTSecret == "" {
 		return nil, fmt.Errorf("JWT_SECRET is required")
 	}

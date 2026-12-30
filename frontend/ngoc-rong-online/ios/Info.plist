@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Bundle identifier đồng bộ với ios/build.gradle + Google OAuth "iOS client". -->
+    <key>CFBundleIdentifier</key>
+    <string>com.dang.dragonboy.ios</string>
+    <key>CFBundleName</key>
+    <string>Ngoc Rong Online</string>
+    <key>CFBundleDisplayName</key>
+    <string>Ngoc Rong Online</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>CFBundleExecutable</key>
+    <string>NgocRongOnline</string>
+
+    <!-- URL scheme nhận redirect đăng nhập Google (xem IOSGoogleOAuth). -->
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>com.dang.dragonboy.ios</string>
+            </array>
+        </dict>
+    </array>
+
+    <!-- Mở URL https trong trình duyệt hệ thống (Gdx.net.openURI). -->
+    <key>LSApplicationQueriesSchemes</key>
+    <array>
+        <string>https</string>
+        <string>http</string>
+    </array>
+
+    <!-- Hướng màn hình: game chơi tốt nhất ngang, vẫn hỗ trợ dọc. -->
+    <key>UISupportedInterfaceOrientations</key>
+    <array>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationPortraitUpsideDown</string>
+    </array>
+    <key>UISupportedInterfaceOrientations~ipad</key>
+    <array>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationPortraitUpsideDown</string>
+    </array>
+
+    <!-- Không hiện status bar, không tắt màn hình khi chơi. -->
+    <key>UIStatusBarHidden</key>
+    <true/>
+    <key>UIApplicationExitsOnSuspend</key>
+    <false/>
+
+    <!-- Mọi URL đều HTTPS; vẫn giữ NSExceptionDomains cho host local
+         trong lúc test nếu cần. -->
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsArbitraryLoads</key>
+        <false/>
+    </dict>
+
+    <!-- Quyền cần thiết cho game online. -->
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Game can ket noi may chu de choi online.</string>
+    <key>NSMotionUsageDescription</key>
+    <string>Khong dung.</string>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>Khong dung.</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Khong dung.</string>
+
+    <key>UILaunchStoryboardName</key>
+    <string>LaunchScreen</string>
+</dict>
+</plist>

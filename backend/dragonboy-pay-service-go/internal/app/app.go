@@ -6,17 +6,16 @@ import (
 	"log/slog"
 
 	"github.com/DANG-PH/pay-service-go/internal/config"
+	"github.com/DANG-PH/pay-service-go/internal/db"
 	"github.com/DANG-PH/pay-service-go/internal/finance"
 	financepostgres "github.com/DANG-PH/pay-service-go/internal/finance/postgres"
 	"github.com/DANG-PH/pay-service-go/internal/pay"
 	paypostgres "github.com/DANG-PH/pay-service-go/internal/pay/postgres"
 	pb "github.com/DANG-PH/pay-service-go/internal/protocol/pb"
-	grpcserver "github.com/DANG-PH/pay-service-go/internal/transport/grpc"
-	httpserver "github.com/DANG-PH/pay-service-go/internal/transport/http"
+	grpcserver "github.com/DANG-PH/pay-service-go/internal/transport/grpcserver"
+	httpserver "github.com/DANG-PH/pay-service-go/internal/transport/httpserver"
 
-	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	gormlogger "gorm.io/gorm/logger"
 )
 
 // financeRecorderAdapter gắn finance.Service vào pay.FinanceRecorder
@@ -24,7 +23,7 @@ import (
 type financeRecorderAdapter struct{ svc finance.Service }
 
 func (a financeRecorderAdapter) RecordNap(ctx context.Context, userID int32, amount int64) error {
-	_, err := a.svc.CreateFinanceRecord(ctx, userID, "NAP", float64(amount))
+	_, err := a.svc.CreateFinanceRecord(ctx, userID, "NAP", amount)
 	return err
 }
 
@@ -38,20 +37,22 @@ type App struct {
 
 func New(cfg *config.Config, log *slog.Logger) (*App, error) {
 	// 1. Open PostgreSQL (driver gorm.io/driver/postgres, pgx stdlib).
-	db, err := gorm.Open(postgres.Open(cfg.PG.DSN()), &gorm.Config{
-		Logger: gormlogger.Default.LogMode(gormlogger.Warn),
-	})
+	db, err := db.Open(cfg.PG.DSN(), log)
 	if err != nil {
-		return nil, fmt.Errorf("connect db: %w", err)
+		return nil, err
 	}
-	sqlDB, err := db.DB()
-	if err != nil {
-		return nil, fmt.Errorf("get sql.DB: %w", err)
-	}
-	sqlDB.SetMaxOpenConns(50)
-	sqlDB.SetMaxIdleConns(10)
 	log.Info("db connected", "host", cfg.PG.Host, "name", cfg.PG.Name)
 
+	// Migrate chi khi PG_AUTOMIGRATE=true (mac dinh dung schema san co).
+	if cfg.PGMigrate {
+		if err := paypostgres.Migrate(db); err != nil {
+			return nil, fmt.Errorf("migrate: %w", err)
+		}
+		if err := financepostgres.Migrate(db); err != nil {
+			return nil, fmt.Errorf("migrate: %w", err)
+		}
+		log.Info("automigrate done")
+	}
 	// 2. Wire deps: finance trước vì pay dùng nó trong webhook.
 	financeRepo := financepostgres.NewRepository(db)
 	financeSvc := finance.NewService(financeRepo)
@@ -62,7 +63,7 @@ func New(cfg *config.Config, log *slog.Logger) (*App, error) {
 	payHandler := pay.NewHandler(paySvc)
 
 	// 3. gRPC server: đăng ký CẢ HAI service (PayService 5 RPC + FinanceService 4 RPC).
-	gs := grpcserver.NewServer(log, cfg.GRPCPort)
+	gs := grpcserver.NewServer(log, cfg.GRPCPort, cfg.InternalToken)
 	pb.RegisterPayServiceServer(gs.GRPC(), payHandler)
 	pb.RegisterFinanceServiceServer(gs.GRPC(), financeHandler)
 
@@ -98,8 +99,6 @@ func (a *App) Run(ctx context.Context) error {
 
 func (a *App) Shutdown(_ context.Context) error {
 	a.log.Info("closing db")
-	if sqlDB, err := a.db.DB(); err == nil {
-		_ = sqlDB.Close()
-	}
+	if err := db.Close(a.db); err != nil { return err }
 	return nil
 }

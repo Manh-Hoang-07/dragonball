@@ -125,7 +125,7 @@ go mod download
 go run .
 ```
 
-> *Cách build/run trên đây là chuẩn Go — nếu repo có Dockerfile hoặc Makefile thì thay bằng lệnh tương ứng.*
+> *Cách build/run trên đây là chuẩn Go.*
 
 ---
 

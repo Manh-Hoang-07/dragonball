@@ -91,11 +91,9 @@ public class HUDClickHandler {
             float x_ve = skillBaseX + i * (65f);
             if (x >= x_ve && x <= x_ve+oskillW && y >= skillY && y <= skillY+oskillH) {
                 if (!veHUD.dangHienPopup && !veHUD.dangHienDauThan && !veHUD.daClickVaoNpc) {
-                    if (veHUD.skillDangChon == i) {
-                        veHUD.dungSkill(i);
-                    } else {
-                        veHUD.chonSkill(i);
-                    }
+                    // Bấm thẳng vào ô skill dùng luôn, không cần chọn trước
+                    // (trước đây lần đầu chỉ chonSkill nên tưởng không có hiệu ứng).
+                    veHUD.dungSkill(i);
                     if (!veHUD.dangHienPopup) {
                         veHUD.clickY = skillY + oskillH / 2f;
                         veHUD.clickX = x_ve + oskillW / 2f;
@@ -232,11 +230,21 @@ public class HUDClickHandler {
                 if (x >= 2+i*68+3 && x <= 2+i*68+3 + 68 && y >= 450 && y <= 450 + 52){
                     if (!(veHUD.trangThaiChucNangHUDChucNang == TrangThaiChucNangHUD_ChucNang.DE_TU) && !(veHUD.trangThaiChucNangHUDChucNang == TrangThaiChucNangHUD_ChucNang.MINIGAME)) {
                         switch (i) {
-                            case 0 -> veHUD.trangThaiChucNangHUD = TrangThaiChucNangHUD.NHIEM_VU;
-                            case 1 -> veHUD.trangThaiChucNangHUD = TrangThaiChucNangHUD.HANH_TRANG;
-                            case 2 -> veHUD.trangThaiChucNangHUD = TrangThaiChucNangHUD.KY_NANG;
-                            case 3 -> veHUD.trangThaiChucNangHUD = TrangThaiChucNangHUD.BANG_HOI;
-                            case 4 -> veHUD.trangThaiChucNangHUD = TrangThaiChucNangHUD.CHUC_NANG;
+                            case 0:
+                                veHUD.trangThaiChucNangHUD = TrangThaiChucNangHUD.NHIEM_VU;
+                                break;
+                            case 1:
+                                veHUD.trangThaiChucNangHUD = TrangThaiChucNangHUD.HANH_TRANG;
+                                break;
+                            case 2:
+                                veHUD.trangThaiChucNangHUD = TrangThaiChucNangHUD.KY_NANG;
+                                break;
+                            case 3:
+                                veHUD.trangThaiChucNangHUD = TrangThaiChucNangHUD.BANG_HOI;
+                                break;
+                            case 4:
+                                veHUD.trangThaiChucNangHUD = TrangThaiChucNangHUD.CHUC_NANG;
+                                break;
                         }
                         veHUD.scrollYPhai = 0;
                         veHUD.oChiSoDangChon = -1;
@@ -938,13 +946,24 @@ public class HUDClickHandler {
                 int[] buocTangTheoChiSo = {20, 20, 1, 1};
                 int buocTang = buocTangTheoChiSo[veHUD.oChiSoDangChon];
 
-                int chiSoGoc = switch (veHUD.oChiSoDangChon) {
-                    case 0 -> duLieuNguoiChoi.getHpGoc();
-                    case 1 -> duLieuNguoiChoi.getKiGoc();
-                    case 2 -> duLieuNguoiChoi.getSucDanhGoc();
-                    case 3 -> duLieuNguoiChoi.getGiapGoc();
-                    default -> 0;
-                };
+                int chiSoGoc;
+                switch (veHUD.oChiSoDangChon) {
+                    case 0:
+                        chiSoGoc = duLieuNguoiChoi.getHpGoc();
+                        break;
+                    case 1:
+                        chiSoGoc = duLieuNguoiChoi.getKiGoc();
+                        break;
+                    case 2:
+                        chiSoGoc = duLieuNguoiChoi.getSucDanhGoc();
+                        break;
+                    case 3:
+                        chiSoGoc = duLieuNguoiChoi.getGiapGoc();
+                        break;
+                    default:
+                        chiSoGoc = 0;
+                        break;
+                }
 
                 float yNut = veHUD.PopupThongTinY - 115;
                 for (int i = 0; i < 3; i++) {

@@ -12,8 +12,8 @@ func NewService(repo Repository) Service { return &service{repo: repo} }
 
 // CreateFinanceRecord mirror finance.service.ts: tạo record với
 // create_at = now, trả về bản đã lưu.
-func (s *service) CreateFinanceRecord(ctx context.Context, userID int32, typ string, amount float64) (*Finance, error) {
-	f := &Finance{UserID: userID, Type: typ, Amount: amount, CreateAt: time.Now()}
+func (s *service) CreateFinanceRecord(ctx context.Context, userID int32, typ string, amount int64) (*Finance, error) {
+	f := &Finance{UserID: userID, Type: typ, Amount: amount, CreatedAt: time.Now()}
 	if err := s.repo.Create(ctx, f); err != nil {
 		return nil, err
 	}
@@ -30,12 +30,12 @@ func (s *service) GetAllFinance(ctx context.Context) ([]Finance, error) {
 
 // GetFinanceSummary mirror finance.service.ts: tổng NAP, tổng RUT,
 // balance = total_nap - total_rut (quét tất cả record như TS).
-func (s *service) GetFinanceSummary(ctx context.Context) (float64, float64, float64, error) {
+func (s *service) GetFinanceSummary(ctx context.Context) (int64, int64, int64, error) {
 	finances, err := s.repo.ListAll(ctx)
 	if err != nil {
 		return 0, 0, 0, err
 	}
-	var totalNap, totalRut float64
+	var totalNap, totalRut int64
 	for _, f := range finances {
 		switch f.Type {
 		case "NAP":

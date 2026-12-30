@@ -18,7 +18,7 @@ import com.google.gson.*;
 
 import java.nio.charset.StandardCharsets;
 import java.util.*;
-import java.util.function.Consumer;
+import com.dang.dragonboy.he_thong.Callback;
 
 import com.google.gson.reflect.TypeToken;
 
@@ -36,6 +36,11 @@ public class ApiService {
     // hiện đúng thông báo "Mất kết nối mạng" thay vì thông báo sai chung chung. Reset về false ở đầu
     // mỗi hàm gọi API để không bị "dính" trạng thái từ lần gọi trước.
     public static volatile boolean loiMangGanNhat = false;
+
+    // Lý do lần đăng ký gần nhất bị server từ chối (vd. username/email đã tồn tại), đọc được từ
+    // body lỗi; rỗng khi lần gọi thành công hoặc lỗi mạng. Giống loiMangGanNhat nhưng dành riêng
+    // cho đăng ký, để màn hình hiện đúng lý do thay vì "Đăng ký thất bại!" chung chung.
+    public static volatile String loiDangKyGanNhat = "";
 
     private static boolean laLoiMangInternet(Exception e) {
         return e instanceof java.net.UnknownHostException
@@ -114,12 +119,14 @@ public class ApiService {
 
     public static boolean register(String username, String password, String realname, String email, String gameName) {
         loiMangGanNhat = false;
+        loiDangKyGanNhat = "";
+        HttpURLConnection conn = null;
         try {
             URL url = new URL(BASE_URL + "/auth/register");
-            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("POST");
-
-//            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            conn.setConnectTimeout(10000);
+            conn.setReadTimeout(10000);
 
             conn.setRequestProperty("Content-Type", "application/json");
             conn.setRequestProperty("Accept", "application/json");
@@ -136,7 +143,22 @@ public class ApiService {
                 os.write(input, 0, input.length);
             }
 
-            return conn.getResponseCode() == 201;
+            int status = conn.getResponseCode();
+            // Gateway Go trả 200 (không phải 201) khi đăng ký thành công; chấp nhận cả hai.
+            if (status == 200 || status == 201) {
+                return true;
+            }
+            // Server từ chối (400 trùng username/email, 502 gateway chết...): đọc body để log
+            // và hiện thông báo thay vì im lặng như trước.
+            String errorBody = readErrorStream(conn);
+            String thongBaoLoi = layThongBaoLoiTuJson(errorBody);
+            System.out.println("Đăng ký thất bại. HTTP " + status + ": " + errorBody);
+            if (status >= 500) {
+                loiMangGanNhat = true;
+            } else if (!thongBaoLoi.isEmpty()) {
+                loiDangKyGanNhat = thongBaoLoi;
+            }
+            return false;
 
         } catch (Exception e) {
             loiMangGanNhat = laLoiMangInternet(e);
@@ -145,7 +167,9 @@ public class ApiService {
         }
     }
 
-    public static String login(String username, String password) {
+    // Đăng nhập không qua OTP nữa: /auth/login trả thẳng access_token/refresh_token/auth_id/role,
+    // lưu token vào State_Management rồi lấy profile như verifyOTP làm trước đây.
+    public static ProfileResult login(String username, String password) {
         loiMangGanNhat = false;
         try {
             // === 1️⃣ GỬI REQUEST LOGIN ===
@@ -169,67 +193,6 @@ public class ApiService {
 
             int status = conn.getResponseCode();
             if (status == 200 || status == 201) {
-                // ✅ Đăng nhập thành công → đọc access_token
-                BufferedReader br = new BufferedReader(
-                    new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8)
-                );
-                StringBuilder response = new StringBuilder();
-                String line;
-                while ((line = br.readLine()) != null) {
-                    response.append(line.trim());
-                }
-                br.close();
-//
-//                Server trả về JSON (text)
-//                    ↓
-//               Đọc vào biến response (String)
-//                    ↓
-//            JsonParser.parseString(response) → biến thành JSON thật sự
-//                    ↓
-//            .getAsJsonObject() để truy cập các field
-//                    ↓
-//            .get("access_token").getAsString() để lấy token
-
-                // Ví dụ: {"access_token":"eyJhbGciOi..."}
-                JsonObject jsonObject = JsonParser.parseString(response.toString()).getAsJsonObject();
-                String sessionId = jsonObject.get("sessionId").getAsString();
-
-                return sessionId;
-            } else {
-                System.err.println("Đăng nhập thất bại, mã lỗi HTTP: " + status);
-            }
-
-        } catch (Exception e) {
-            loiMangGanNhat = laLoiMangInternet(e);
-            e.printStackTrace();
-        }
-        return null; // login fail
-    }
-
-    public static ProfileResult verifyOTP(String sessionId, String OTP) {
-        loiMangGanNhat = false;
-        try {
-            URL url = new URL(BASE_URL + "/auth/verify-otp");
-            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestMethod("POST");
-            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-            conn.setRequestProperty("x-platform", "game");
-            conn.setConnectTimeout(5000);
-            conn.setReadTimeout(5000);
-            conn.setDoOutput(true);
-
-            String jsonInput = String.format(
-                "{\"sessionId\":\"%s\",\"otp\":\"%s\"}", sessionId, OTP
-            );
-
-            try (OutputStream os = conn.getOutputStream()) {
-                byte[] input = jsonInput.getBytes(StandardCharsets.UTF_8);
-                os.write(input, 0, input.length);
-            }
-
-            int status = conn.getResponseCode();
-            if (status == 200 || status == 201) {
-                // ✅ Đăng nhập thành công → đọc access_token
                 BufferedReader br = new BufferedReader(
                     new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8)
                 );
@@ -247,18 +210,15 @@ public class ApiService {
                 String role = jsonObject.get("role").getAsString();
 
                 if (access_token != null) {
-                    State_Management.setToken(access_token); // Lưu token nếu cần
+                    State_Management.setToken(access_token);
                     State_Management.setRole(role);
                     State_Management.setAuth_id(auth_id);
                     State_Management.setRefresh_token(refresh_token);
-//                    System.out.println("verify otp thanh cong");
-
-                    ProfileResult profile = ApiService.getProfile(access_token);
-                    return profile;
+                    return ApiService.getProfile(access_token);
                 }
                 return null;
             } else {
-                System.err.println("verify otp thất bại, mã lỗi HTTP: " + status);
+                System.err.println("Đăng nhập thất bại, mã lỗi HTTP: " + status);
             }
 
         } catch (Exception e) {
@@ -268,11 +228,11 @@ public class ApiService {
         return null; // login fail
     }
 
-    // 🟨 2️⃣ GET PROFILE → nhận token, trả về UserResponse
     public static ProfileResult getProfile(String token) {
         loiMangGanNhat = false;
         try {
-            URL profileUrl = new URL(BASE_URL + "/user/profile/" + State_Management.getAuth_id());
+            // Route gateway Go là GET /user/profile (không có /{id}): identity lấy từ JWT.
+            URL profileUrl = new URL(BASE_URL + "/user/profile");
             HttpURLConnection conn = (HttpURLConnection) profileUrl.openConnection();
             conn.setRequestMethod("GET");
             conn.setRequestProperty("Authorization", "Bearer " + token);
@@ -312,27 +272,34 @@ public class ApiService {
 
             JsonObject root = JsonParser.parseString(response.toString()).getAsJsonObject();
             JsonObject u = root.getAsJsonObject("user");
+            if (u == null) {
+                // Body không phải profile (ví dụ gateway trả health-check khi route sai):
+                // coi như server lỗi thay vì nổ NPE rồi im lặng.
+                System.err.println("getProfile: response thiếu trường 'user': " + response);
+                return ProfileResult.serverError();
+            }
 
             UserResponse user = new UserResponse();
-            user.id = u.get("id").getAsLong();
+            user.id = laySoLong(u, "id");
+            user.vang = laySoLong(u, "vang");
+            user.ngoc = laySoLong(u, "ngoc");
+            user.sucManh = laySoLong(u, "sucManh");
+            user.vangNapTuWeb = laySoLong(u, "vangNapTuWeb");
+            user.ngocNapTuWeb = laySoLong(u, "ngocNapTuWeb");
 
-            user.vang = parseProtoLong(u.getAsJsonObject("vang"));
-            user.ngoc = parseProtoLong(u.getAsJsonObject("ngoc"));
-            user.sucManh = parseProtoLong(u.getAsJsonObject("sucManh"));
-            user.vangNapTuWeb = parseProtoLong(u.getAsJsonObject("vangNapTuWeb"));
-            user.ngocNapTuWeb = parseProtoLong(u.getAsJsonObject("ngocNapTuWeb"));
+            user.x = u.has("x") ? (float) u.get("x").getAsDouble() : 0f;
+            user.y = u.has("y") ? (float) u.get("y").getAsDouble() : 0f;
+            user.mapHienTai = u.has("mapHienTai") ? u.get("mapHienTai").getAsString() : "";
+            user.gameName = u.has("gameName") ? u.get("gameName").getAsString() : "";
 
-            user.x = u.get("x").getAsFloat();
-            user.y = u.get("y").getAsFloat();
-            user.mapHienTai = u.get("mapHienTai").getAsString();
-            user.gameName = u.get("gameName").getAsString();
-
-            user.daVaoTaiKhoanLanDau = u.get("daVaoTaiKhoanLanDau").getAsBoolean();
-            user.coDeTu = u.get("coDeTu").getAsBoolean();
-            if ( user.coDeTu ) {
+            user.daVaoTaiKhoanLanDau = u.has("daVaoTaiKhoanLanDau") && u.get("daVaoTaiKhoanLanDau").getAsBoolean();
+            user.coDeTu = u.has("coDeTu") && u.get("coDeTu").getAsBoolean();
+            if (user.coDeTu) {
                 user.deTu = getDeTu(token);
             }
-            State_Management.setAuth_id(u.get("auth_id").getAsInt());
+            if (u.has("auth_id")) {
+                State_Management.setAuth_id((int) laySoLong(u, "auth_id"));
+            }
 
             if (u.has("danhSachVatPhamWeb")) {
                 user.danhSachVatPhamWeb = new Gson().fromJson(
@@ -343,10 +310,11 @@ public class ApiService {
 
             State_Management.setUserResponse(user);
             String[] role_biBan = getProfileAuth(token);
-
-            State_Management.getUserResponse().biBan = role_biBan[1].equals("true") ? true : false;
-            State_Management.getUserResponse().role = role_biBan[0];
-            State_Management.getUserResponse().username = role_biBan[2];
+            if (role_biBan != null) {
+                State_Management.getUserResponse().biBan = "true".equals(role_biBan[1]);
+                State_Management.getUserResponse().role = role_biBan[0];
+                State_Management.getUserResponse().username = role_biBan[2];
+            }
 
             LocalStorage.saveLastUser(State_Management.getUserResponse().username, token); // Lưu vào file JSON
 
@@ -356,8 +324,11 @@ public class ApiService {
             if (user != null) {
                 int mapId = MapIdHelper.layMapId(user.mapHienTai);
                 if (mapId != 0) {
-                    ApiService.layNpcCuaMap(mapId, data -> {
-                        MapDataCache.getInstance().luu(mapId, data);
+                    ApiService.layNpcCuaMap(mapId, new Callback<List<NpcServerData>>() {
+                        @Override
+                        public void onResult(List<NpcServerData> data) {
+                            MapDataCache.getInstance().luu(mapId, data);
+                        }
                     });
                 }
             }
@@ -412,7 +383,8 @@ public class ApiService {
 
     public static String[] getProfileAuth(String token) {
         try {
-            URL profileUrl = new URL(BASE_URL + "/auth/profile/" + State_Management.getAuth_id());
+            // Route gateway Go là GET /auth/profile (không có /{id}): identity lấy từ JWT.
+            URL profileUrl = new URL(BASE_URL + "/auth/profile");
             HttpURLConnection conn = (HttpURLConnection) profileUrl.openConnection();
             conn.setRequestMethod("GET");
             conn.setRequestProperty("Authorization", "Bearer " + token);
@@ -436,9 +408,10 @@ public class ApiService {
             br.close();
 
             JsonObject jsonObject = JsonParser.parseString(response.toString()).getAsJsonObject();
-            String role = jsonObject.get("role").getAsString();
-            String biBan = jsonObject.get("biBan").getAsString();
-            String username = jsonObject.get("username").getAsString();
+            String role = jsonObject.has("role") ? jsonObject.get("role").getAsString() : "";
+            // /auth/profile hiện không trả biBan (ban check nằm ở chỗ khác); mặc định "false".
+            String biBan = jsonObject.has("biBan") ? jsonObject.get("biBan").getAsString() : "false";
+            String username = jsonObject.has("username") ? jsonObject.get("username").getAsString() : "";
 
             String[] a = new String[3];
             a[0] = role;
@@ -454,9 +427,36 @@ public class ApiService {
     }
 
     public static long parseProtoLong(JsonObject obj) {
-        long low = obj.get("low").getAsLong();
-        long high = obj.get("high").getAsLong();
-        return (high << 32) + (low & 0xffffffffL);
+        if (obj == null || obj.isJsonNull()) {
+            return 0;
+        }
+        if (obj.has("low") && obj.has("high")) {
+            long low = obj.get("low").getAsLong();
+            long high = obj.get("high").getAsLong();
+            return (high << 32) + (low & 0xffffffffL);
+        }
+        // Gateway Go MarshalJSON int64 thành chuỗi số (ví dụ "1000") hoặc số thường.
+        try {
+            return obj.getAsLong();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    // Đọc trường số từ JsonObject, thiếu hoặc null thì trả mặc định 0 (không nổ NPE).
+    public static long laySoLong(JsonObject obj, String tenTruong) {
+        if (obj == null || !obj.has(tenTruong) || obj.get(tenTruong).isJsonNull()) {
+            return 0;
+        }
+        JsonElement el = obj.get(tenTruong);
+        if (el.isJsonObject()) {
+            return parseProtoLong(el.getAsJsonObject());
+        }
+        try {
+            return el.getAsLong();
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     public static boolean saveGame(UserResponse user) {
@@ -479,10 +479,14 @@ public class ApiService {
             userObj.addProperty("coDeTu", user.coDeTu);
             userObj.addProperty("gameName", user.gameName);
 
-            // danhSachVatPhamWeb (array)
+            // danhSachVatPhamWeb (array). Guard null: server có thể bỏ
+            // hẳn key khi mảng rỗng, và user có thể được tạo thủ công
+            // mà chưa qua login -> field vẫn null nếu không có guard.
             JsonArray arr = new JsonArray();
-            for (int id : user.danhSachVatPhamWeb) {
-                arr.add(id);
+            if (user.danhSachVatPhamWeb != null) {
+                for (int id : user.danhSachVatPhamWeb) {
+                    arr.add(id);
+                }
             }
             userObj.add("danhSachVatPhamWeb", arr);
 
@@ -550,7 +554,9 @@ public class ApiService {
     }
 
     public static void taoDeTu() {
-        new Thread(() -> {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
             try {
                 Gson gson = new Gson();
                 JsonObject json = new JsonObject();
@@ -571,16 +577,20 @@ public class ApiService {
             } catch (Exception e) {
                 e.printStackTrace();
             }
+            }
         }).start();
     }
 
-    public static void saveGameAsync(UserResponse user) {
-        new Thread(() -> {
+    public static void saveGameAsync(final UserResponse user) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
             boolean success = saveGame(user);
             if (success) {
 //                System.out.println("Save game async: success");
             } else {
 //                System.out.println("Save game async: failed");
+            }
             }
         }).start();
     }
@@ -711,7 +721,7 @@ public class ApiService {
 //                    System.out.println("Response JSON: " + jsonResponse);
 
                     JsonObject obj = gson.fromJson(jsonResponse, JsonObject.class);
-                    JsonArray itemsArray = obj.getAsJsonArray("itemWebs");
+                    JsonArray itemsArray = obj.has("itemWebs") && obj.get("itemWebs").isJsonArray() ? obj.getAsJsonArray("itemWebs") : new JsonArray();
                     ItemWeb[] items = gson.fromJson(itemsArray, ItemWeb[].class);
 
                     if (items == null) {
@@ -720,7 +730,7 @@ public class ApiService {
 //                        System.out.println("Deserialization success, items length: " + items.length);
                     }
 
-                    List<ItemWeb> list = Arrays.asList(items);
+                    List<ItemWeb> list = items == null ? new ArrayList<>() : Arrays.asList(items);
                     List<Integer> ids = new ArrayList<>();
                     for (ItemWeb item : list) {
                         ids.add(item.itemId);
@@ -853,8 +863,10 @@ public class ApiService {
         public boolean register;
     }
 
-    public static void layNpcCuaMap(int mapId, Consumer<List<NpcServerData>> onHoanThanh) {
-        new Thread(() -> {
+    public static void layNpcCuaMap(final int mapId, final Callback<List<NpcServerData>> onHoanThanh) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
             try {
                 URL url = new URL(BASE_URL +"/game-data/map/npcs?map_id=" + mapId);
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
@@ -876,12 +888,13 @@ public class ApiService {
                 while ((line = br.readLine()) != null) response.append(line.trim());
                 br.close();
 
-                JsonArray npcsArray = JsonParser.parseString(response.toString())
-                    .getAsJsonObject()
-                    .getAsJsonArray("npcs");
+                JsonObject root = JsonParser.parseString(response.toString()).getAsJsonObject();
+                // Gateway marshal proto bằng protojson với EmitUnpopulated=false:
+                // mảng rỗng bị omit key hẳn, nên phải có guard null ở client.
+                JsonArray npcsArray = root.has("npcs") && root.get("npcs").isJsonArray() ? root.getAsJsonArray("npcs") : new JsonArray();
 
                 List<NpcServerData> danhSach = new ArrayList<>();
-                for (var element : npcsArray) {
+                for (JsonElement element : npcsArray) {
                     JsonObject obj = element.getAsJsonObject();
                     NpcServerData npc = new NpcServerData();
                     npc.id         = obj.get("id").getAsInt();
@@ -893,16 +906,24 @@ public class ApiService {
                     danhSach.add(npc);
                 }
 
-                Gdx.app.postRunnable(() -> onHoanThanh.accept(danhSach));
+                Gdx.app.postRunnable(new Runnable() {
+                    @Override
+                    public void run() {
+                        onHoanThanh.onResult(danhSach);
+                    }
+                });
 
             } catch (Exception e) {
                 Gdx.app.error("ApiService", "layNpcCuaMap exception", e);
             }
+            }
         }).start();
     }
 
-    public static void layShopCuaNpc(int npcBaseId, Consumer<List<ShopItemServerData>> onHoanThanh) {
-        new Thread(() -> {
+    public static void layShopCuaNpc(final int npcBaseId, final Callback<List<ShopItemServerData>> onHoanThanh) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
             try {
                 URL url = new URL(BASE_URL + "/game-data/npc-shop?npc_base_id=" + npcBaseId);
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
@@ -924,12 +945,11 @@ public class ApiService {
                 while ((line = br.readLine()) != null) response.append(line.trim());
                 br.close();
 
-                JsonArray itemsArray = JsonParser.parseString(response.toString())
-                    .getAsJsonObject()
-                    .getAsJsonArray("items");
+                JsonObject root = JsonParser.parseString(response.toString()).getAsJsonObject();
+                JsonArray itemsArray = root.has("items") && root.get("items").isJsonArray() ? root.getAsJsonArray("items") : new JsonArray();
 
                 List<ShopItemServerData> danhSach = new ArrayList<>();
-                for (var element : itemsArray) {
+                for (JsonElement element : itemsArray) {
                     JsonObject obj = element.getAsJsonObject();
                     ShopItemServerData item = new ShopItemServerData();
                     item.id           = obj.get("id").getAsInt();
@@ -952,12 +972,33 @@ public class ApiService {
                     danhSach.add(item);
                 }
 
-                onHoanThanh.accept(danhSach);
+                onHoanThanh.onResult(danhSach);
 
             } catch (Exception e) {
                 Gdx.app.error("ApiService", "layShopCuaNpc exception", e);
             }
+            }
         }).start();
+    }
+
+    // Trả về thông báo lỗi đọc được từ body của response không phải 2xx (rỗng nếu không parse được).
+    // Dùng để phân biệt "tài khoản đã tồn tại" với lỗi server, thay vì chỉ log ra console.
+    private static String layThongBaoLoiTuJson(String body) {
+        if (body == null || body.isEmpty()) {
+            return "";
+        }
+        try {
+            JsonObject json = JsonParser.parseString(body).getAsJsonObject();
+            if (json.has("message") && !json.get("message").isJsonNull()) {
+                return json.get("message").getAsString();
+            }
+            if (json.has("error") && !json.get("error").isJsonNull()) {
+                return json.get("error").getAsString();
+            }
+        } catch (Exception e) {
+            // body không phải JSON — giữ thông báo chung, không crash.
+        }
+        return "";
     }
 
     private static String readErrorStream(HttpURLConnection conn) {
@@ -979,8 +1020,10 @@ public class ApiService {
      * Lấy danh sách nhạc nền từ server.
      * Public API, không cần token.
      */
-    public static void layDanhSachNhac(Consumer<List<MusicServerData>> onHoanThanh) {
-        new Thread(() -> {
+    public static void layDanhSachNhac(final Callback<List<MusicServerData>> onHoanThanh) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
             try {
                 URL url = new URL(BASE_URL + "/game-data/music");
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
@@ -991,7 +1034,12 @@ public class ApiService {
                 int status = conn.getResponseCode();
                 if (status != 200) {
                     Gdx.app.error("ApiService", "layDanhSachNhac thất bại, HTTP: " + status);
-                    Gdx.app.postRunnable(() -> onHoanThanh.accept(new ArrayList<>()));
+                    Gdx.app.postRunnable(new Runnable() {
+                    @Override
+                    public void run() {
+                        onHoanThanh.onResult(new ArrayList<MusicServerData>());
+                    }
+                });
                     return;
                 }
 
@@ -1003,12 +1051,11 @@ public class ApiService {
                 while ((line = br.readLine()) != null) response.append(line.trim());
                 br.close();
 
-                JsonArray arr = JsonParser.parseString(response.toString())
-                    .getAsJsonObject()
-                    .getAsJsonArray("musics");
+                JsonObject root = JsonParser.parseString(response.toString()).getAsJsonObject();
+                JsonArray arr = root.has("musics") && root.get("musics").isJsonArray() ? root.getAsJsonArray("musics") : new JsonArray();
 
                 List<MusicServerData> danhSach = new ArrayList<>();
-                for (var el : arr) {
+                for (JsonElement el : arr) {
                     JsonObject obj = el.getAsJsonObject();
                     MusicServerData m = new MusicServerData();
                     m.id       = obj.get("id").getAsInt();
@@ -1019,11 +1066,22 @@ public class ApiService {
                     danhSach.add(m);
                 }
 
-                Gdx.app.postRunnable(() -> onHoanThanh.accept(danhSach));
+                Gdx.app.postRunnable(new Runnable() {
+                    @Override
+                    public void run() {
+                        onHoanThanh.onResult(danhSach);
+                    }
+                });
 
             } catch (Exception e) {
                 Gdx.app.error("ApiService", "layDanhSachNhac exception", e);
-                Gdx.app.postRunnable(() -> onHoanThanh.accept(new ArrayList<>()));
+                Gdx.app.postRunnable(new Runnable() {
+                    @Override
+                    public void run() {
+                        onHoanThanh.onResult(new ArrayList<MusicServerData>());
+                    }
+                });
+            }
             }
         }).start();
     }

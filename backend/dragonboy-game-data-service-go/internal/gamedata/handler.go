@@ -27,9 +27,9 @@ func mapErr(err error) error {
 	switch {
 	case errors.Is(err, ErrNotFound):
 		return status.Error(codes.NotFound, err.Error())
-	case errors.Is(err, ErrAlreadyExist):
+	case errors.Is(err, ErrAlreadyExists):
 		return status.Error(codes.AlreadyExists, err.Error())
-	case errors.Is(err, ErrInvalidArg):
+	case errors.Is(err, ErrInvalidArgument):
 		return status.Error(codes.InvalidArgument, err.Error())
 	default:
 		return status.Error(codes.Internal, err.Error())
@@ -207,8 +207,8 @@ func (h *Handler) ThemShopItem(ctx context.Context, req *pb.ThemShopItemRequest)
 	it := NpcShopItem{
 		NpcBaseID:  req.NpcBaseId,
 		ItemBaseID: req.ItemBaseId,
-		Gia:        req.Gia,
-		LoaiTien:   req.LoaiTien,
+		Price:        req.Gia,
+		CurrencyType:   req.LoaiTien,
 		Tab:        req.Tab,
 		IsActive:   isActive,
 		StartAt:    req.StartAt,
@@ -228,8 +228,8 @@ func (h *Handler) SuaShopItem(ctx context.Context, req *pb.SuaShopItemRequest) (
 	patch := ShopItemPatch{
 		ID:         req.Id,
 		ItemBaseID: req.ItemBaseId,
-		Gia:        req.Gia,
-		LoaiTien:   req.LoaiTien,
+		Price:        req.Gia,
+		CurrencyType:   req.LoaiTien,
 		Tab:        req.Tab,
 		IsActive:   req.IsActive,
 	}

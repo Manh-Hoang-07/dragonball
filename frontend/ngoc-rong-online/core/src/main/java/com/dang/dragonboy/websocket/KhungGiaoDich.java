@@ -107,10 +107,11 @@ public class KhungGiaoDich {
         }
 
         switch (trangThaiHanhTrangGd) {
-            case HANH_TRANG -> {
+            case HANH_TRANG: {
                 HUDPopupRenderer.veHanhTrangNhanVat(batch, true);
             }
-            case ITEM_CHO -> {
+                break;
+            case ITEM_CHO: {
                 NPC_CUA_HANG.render_item(true, batch, 344, veHUD, veHUD.getDuLieuNguoiChoi().hanhTrangGiaoDich, veHUD.indexItemGiaoDich);
                 int soLuongItem = veHUD.getDuLieuNguoiChoi().hanhTrangGiaoDich.size();
                 Texture nutVe = timeClickNutGiaoDich > 0f ? veHUD.nutclick : veHUD.nutdn;
@@ -121,6 +122,7 @@ public class KhungGiaoDich {
                 float textY = 400 - 50 * soLuongItem + (40 - layout.height) / 2f + layout.height;
                 veHUD.font.draw(batch, layout, textX, textY);
             }
+                break;
         }
 
         if (duLieuNguoiChoi.hanhTrangGiaoDichPlayer2.size() > 0) {

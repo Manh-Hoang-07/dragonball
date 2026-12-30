@@ -10,8 +10,8 @@ import (
 	"context"
 
 	pb "github.com/DANG-PH/queue-service-go/internal/protocol/pb"
+	"github.com/DANG-PH/queue-service-go/internal/grpcinternal"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 // Client bam gRPC interface cua pb de test duoc bang fake.
@@ -30,8 +30,8 @@ type Service struct {
 	conn   *grpc.ClientConn
 }
 
-func New(addr string) (*Service, error) {
-	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+func New(addr, internalToken string) (*Service, error) {
+	conn, err := grpc.NewClient(addr, grpcinternal.DialOptions(internalToken)...)
 	if err != nil {
 		return nil, err
 	}

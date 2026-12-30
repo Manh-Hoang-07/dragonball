@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/DANG-PH/auth-service-go/internal/auth"
-	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -29,22 +28,23 @@ type UserModel struct {
 	Username     string    `gorm:"column:username;uniqueIndex;not null"`
 	Email        string    `gorm:"column:email;not null"`
 	Realname     string    `gorm:"column:realname;not null"`
-	BiBan        bool      `gorm:"column:biBan;default:false"`
+	IsBanned        bool      `gorm:"column:is_banned;default:false"`
 	Role         string    `gorm:"column:role;default:'USER'"`
-	TokenVersion int64     `gorm:"column:tokenVersion;default:0"`
+	TokenVersion int64     `gorm:"column:token_version;default:0"`
 	Password     *string   `gorm:"column:password"`
-	AvatarURL    string    `gorm:"column:avatarUrl"`
+	AvatarURL    string    `gorm:"column:avatar_url"`
 	Type         int       `gorm:"column:type;not null"`
-	CreatedAt    time.Time `gorm:"column:createdAt;autoCreateTime"`
-	UpdatedAt    time.Time `gorm:"column:updatedAt;autoUpdateTime"`
+	CreatedAt    time.Time `gorm:"column:created_at;autoCreateTime"`
+	UpdatedAt    time.Time `gorm:"column:updated_at;autoUpdateTime"`
 }
 
-func (UserModel) TableName() string { return "auth" }
+func (UserModel) TableName() string { return "auth_users" }
 
 type IdempotencyKeyModel struct {
 	Key       string     `gorm:"primaryKey;column:key"`
 	Response  []byte     `gorm:"column:response;type:jsonb"`
 	CreatedAt time.Time  `gorm:"column:created_at;autoCreateTime"`
+	UpdatedAt time.Time  `gorm:"column:updated_at;autoUpdateTime"`
 	ExpiresAt *time.Time `gorm:"column:expires_at"`
 }
 
@@ -55,20 +55,20 @@ type OutboxModel struct {
 	Payload     string    `gorm:"column:payload;type:jsonb;not null"`
 	Status      string    `gorm:"column:status;default:'PENDING';index:idx_outbox_status_retry,priority:1"`
 	Retries     int       `gorm:"column:retries;default:0"`
-	MaxRetries  int       `gorm:"column:maxRetries;default:3"`
-	NextRetryAt time.Time `gorm:"column:nextRetryAt;index:idx_outbox_status_retry,priority:2"`
-	LastError   string    `gorm:"column:lastError;type:text"`
-	CreatedAt   time.Time `gorm:"column:createdAt;autoCreateTime"`
-	UpdatedAt   time.Time `gorm:"column:updatedAt;autoUpdateTime"`
+	MaxRetries  int       `gorm:"column:max_retries;default:3"`
+	NextRetryAt time.Time `gorm:"column:next_retry_at;index:idx_outbox_status_retry,priority:2"`
+	LastError   string    `gorm:"column:last_error;type:text"`
+	CreatedAt   time.Time `gorm:"column:created_at;autoCreateTime"`
+	UpdatedAt   time.Time `gorm:"column:updated_at;autoUpdateTime"`
 }
 
-func (OutboxModel) TableName() string { return "register_outbox" }
+func (OutboxModel) TableName() string { return "register_outboxes" }
 
 type Repository struct {
 	db *gorm.DB
 }
 
-func New(db *gorm.DB) *Repository { return &Repository{db: db} }
+func NewRepository(db *gorm.DB) *Repository { return &Repository{db: db} }
 
 func (r *Repository) DB() *gorm.DB { return r.db }
 
@@ -84,7 +84,7 @@ func toUser(m *UserModel) *auth.User {
 		Username:     m.Username,
 		Email:        m.Email,
 		Realname:     m.Realname,
-		BiBan:        m.BiBan,
+		IsBanned:        m.IsBanned,
 		Role:         m.Role,
 		TokenVersion: m.TokenVersion,
 		AvatarURL:    m.AvatarURL,
@@ -104,7 +104,7 @@ func fromUser(u *auth.User) *UserModel {
 		Username:     u.Username,
 		Email:        u.Email,
 		Realname:     u.Realname,
-		BiBan:        u.BiBan,
+		IsBanned:        u.IsBanned,
 		Role:         u.Role,
 		TokenVersion: u.TokenVersion,
 		AvatarURL:    u.AvatarURL,
@@ -212,7 +212,7 @@ func (r *Repository) FindEmails(ctx context.Context, db *gorm.DB, role string) (
 
 func (r *Repository) FindRealnameAvatar(ctx context.Context, db *gorm.DB, ids []int64) ([]auth.RealnameAvatarInfo, error) {
 	var ms []UserModel
-	if err := db.WithContext(ctx).Select("id", "realname", "avatarUrl").
+	if err := db.WithContext(ctx).Select("id", "realname", "avatar_url").
 		Where("id IN ?", ids).Find(&ms).Error; err != nil {
 		return nil, err
 	}
@@ -227,14 +227,14 @@ func (r *Repository) FindRealnameAvatar(ctx context.Context, db *gorm.DB, ids []
 	return out, nil
 }
 
-func (r *Repository) FindAllUser(ctx context.Context, db *gorm.DB) ([]auth.UserTraVe, error) {
+func (r *Repository) FindAllUser(ctx context.Context, db *gorm.DB) ([]auth.UserSummary, error) {
 	var ms []UserModel
-	if err := db.WithContext(ctx).Select("id", "realname", "avatarUrl").Find(&ms).Error; err != nil {
+	if err := db.WithContext(ctx).Select("id", "realname", "avatar_url").Find(&ms).Error; err != nil {
 		return nil, err
 	}
-	out := make([]auth.UserTraVe, 0, len(ms))
+	out := make([]auth.UserSummary, 0, len(ms))
 	for i := range ms {
-		out = append(out, auth.UserTraVe{
+		out = append(out, auth.UserSummary{
 			UserID:    ms[i].ID,
 			Realname:  ms[i].Realname,
 			AvatarURL: ms[i].AvatarURL,
@@ -304,7 +304,7 @@ func (r *Repository) CreateOutbox(ctx context.Context, db *gorm.DB, e *auth.Outb
 func (r *Repository) MarkOutboxDoneByAuthID(ctx context.Context, db *gorm.DB, authID int64) error {
 	return db.WithContext(ctx).Model(&OutboxModel{}).
 		Where("payload->>'authId' = ?", authID).
-		Updates(map[string]any{"status": auth.OutboxDone, "updatedAt": time.Now()}).Error
+		Updates(map[string]any{"status": auth.OutboxDone, "updated_at": time.Now()}).Error
 }
 
 func (r *Repository) UpdateOutbox(ctx context.Context, db *gorm.DB, e *auth.OutboxEvent) error {
@@ -316,10 +316,10 @@ func (r *Repository) UpdateOutbox(ctx context.Context, db *gorm.DB, e *auth.Outb
 		"payload":     string(payload),
 		"status":      e.Status,
 		"retries":     e.Retries,
-		"maxRetries":  e.MaxRetries,
-		"nextRetryAt": e.NextRetryAt,
-		"lastError":   e.LastError,
-		"updatedAt":   time.Now(),
+		"max_retries":  e.MaxRetries,
+		"next_retry_at": e.NextRetryAt,
+		"last_error":   e.LastError,
+		"updated_at":   time.Now(),
 	}).Error
 }
 
@@ -329,14 +329,14 @@ func (r *Repository) UpdateOutbox(ctx context.Context, db *gorm.DB, e *auth.Outb
 func (r *Repository) ClaimNextOutbox(ctx context.Context, db *gorm.DB, max int) (*auth.OutboxEvent, bool, error) {
 	var ms []OutboxModel
 	if err := db.WithContext(ctx).
-		Where("status = ? AND \"nextRetryAt\" <= ?", auth.OutboxPending, time.Now()).
-		Order("\"createdAt\" ASC").Limit(max).Find(&ms).Error; err != nil {
+		Where("status = ? AND next_retry_at <= ?", auth.OutboxPending, time.Now()).
+		Order("\"created_at\" ASC").Limit(max).Find(&ms).Error; err != nil {
 		return nil, false, err
 	}
 	for i := range ms {
 		res := db.WithContext(ctx).Model(&OutboxModel{}).
 			Where("id = ? AND status = ?", ms[i].ID, auth.OutboxPending).
-			Updates(map[string]any{"status": auth.OutboxProcessing, "updatedAt": time.Now()})
+			Updates(map[string]any{"status": auth.OutboxProcessing, "updated_at": time.Now()})
 		if res.Error != nil {
 			return nil, false, res.Error
 		}
@@ -366,18 +366,11 @@ func toOutbox(m *OutboxModel) *auth.OutboxEvent {
 
 func (r *Repository) RecoverStuckProcessing(ctx context.Context, db *gorm.DB, stuckBefore time.Time) error {
 	return db.WithContext(ctx).Model(&OutboxModel{}).
-		Where("status = ? AND \"updatedAt\" <= ?", auth.OutboxProcessing, stuckBefore).
-		Updates(map[string]any{"status": auth.OutboxPending, "updatedAt": time.Now()}).Error
+		Where("status = ? AND updated_at <= ?", auth.OutboxProcessing, stuckBefore).
+		Updates(map[string]any{"status": auth.OutboxPending, "updated_at": time.Now()}).Error
 }
 
-// Open mở GORM Postgres + AutoMigrate (khớp TS synchronize: true).
-func Open(dsn string) (*gorm.DB, error) {
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
-	if err != nil {
-		return nil, err
-	}
-	if err := db.AutoMigrate(&UserModel{}, &IdempotencyKeyModel{}, &OutboxModel{}); err != nil {
-		return nil, err
-	}
-	return db, nil
+// Migrate tạo bảng (chỉ chạy khi PG_AUTOMIGRATE=true).
+func Migrate(db *gorm.DB) error {
+	return db.AutoMigrate(&UserModel{}, &IdempotencyKeyModel{}, &OutboxModel{})
 }

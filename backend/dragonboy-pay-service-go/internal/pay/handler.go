@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strings"
 
 	pb "github.com/DANG-PH/pay-service-go/internal/protocol/pb"
 
@@ -28,7 +29,7 @@ func mapErr(err error) error {
 	switch {
 	case errors.Is(err, ErrNotFound):
 		return status.Error(codes.NotFound, err.Error())
-	case errors.Is(err, ErrAlreadyExist):
+	case errors.Is(err, ErrAlreadyExists):
 		return status.Error(codes.AlreadyExists, err.Error())
 	case errors.Is(err, ErrInvalidArgument):
 		return status.Error(codes.InvalidArgument, err.Error())
@@ -58,7 +59,12 @@ func (h *Handler) UpdateMoney(ctx context.Context, req *pb.UpdateMoneyRequest) (
 }
 
 func (h *Handler) UpdateStatus(ctx context.Context, req *pb.UpdateStatusRequest) (*pb.PayResponse, error) {
-	res, err := h.svc.UpdateStatus(ctx, req.UserId, req.Status)
+	// Wire proto: "open"/"locked" -> DB/domain: "OPEN"/"LOCKED".
+	dbStatus := strings.ToUpper(req.Status)
+	if dbStatus != "OPEN" && dbStatus != "LOCKED" {
+		return nil, status.Error(codes.InvalidArgument, "status must be open or locked")
+	}
+	res, err := h.svc.UpdateStatus(ctx, req.UserId, dbStatus)
 	if err != nil {
 		return nil, mapErr(err)
 	}

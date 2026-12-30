@@ -7,6 +7,7 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
+	"github.com/DANG-PH/game-service-go/internal/game/monster"
 	"github.com/DANG-PH/game-service-go/internal/game/player"
 	"github.com/DANG-PH/game-service-go/internal/game/state"
 	pb "github.com/DANG-PH/game-service-go/internal/protocol/pb"
@@ -18,6 +19,7 @@ type Ticker struct {
 	hub           *ws.Hub
 	manager       *state.Manager
 	playerService *player.Service
+	monsters      *monster.Manager
 
 	interval      time.Duration
 	flushInterval time.Duration
@@ -26,6 +28,10 @@ type Ticker struct {
 }
 
 func NewTicker(log *slog.Logger, hub *ws.Hub, manager *state.Manager, playerService *player.Service, interval time.Duration) *Ticker {
+	return NewTickerWithMonsters(log, hub, manager, playerService, nil, interval)
+}
+
+func NewTickerWithMonsters(log *slog.Logger, hub *ws.Hub, manager *state.Manager, playerService *player.Service, monsters *monster.Manager, interval time.Duration) *Ticker {
 	if interval <= 0 {
 		interval = 50 * time.Millisecond
 	}
@@ -34,6 +40,7 @@ func NewTicker(log *slog.Logger, hub *ws.Hub, manager *state.Manager, playerServ
 		hub:           hub,
 		manager:       manager,
 		playerService: playerService,
+		monsters:      monsters,
 		interval:      interval,
 		flushInterval: 2 * time.Second,
 		lastFlush:     time.Now(),
@@ -82,6 +89,10 @@ func (t *Ticker) run(ctx context.Context) {
 //     khi chuyển sang server-authoritative.
 func (t *Ticker) tick() {
 	start := time.Now()
+	// AI quái + respawn: chạy độc lập, không phụ thuộc dirty player.
+	if t.monsters != nil {
+		t.monsters.Tick(time.Now(), float64(t.interval)/float64(time.Second))
+	}
 	maps := t.manager.AllMaps()
 	doFlush := time.Since(t.lastFlush) >= t.flushInterval
 

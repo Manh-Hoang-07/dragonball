@@ -11,8 +11,12 @@ import (
 	"strings"
 	"time"
 
+	authpb "github.com/DANG-PH/api-gateway-go/internal/protocol/pb/auth"
+
 	"github.com/DANG-PH/api-gateway-go/internal/gateway/clients"
 	"github.com/redis/go-redis/v9"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // HTTPError là lỗi trả về client theo format của GlobalExceptionFilter TS:
@@ -89,15 +93,15 @@ func pathInt(r *http.Request, key string) (int32, error) {
 
 func firstValue[T any](v T) T { return v }
 
-// Handler là tập handler REST. auth/redis/rmq có thể nil nếu env thiếu —
-// khi đó chỉ route cần chúng mới fail (khớp TS: module init fail ở cấp
-// Nest, nhưng gateway Go chọn fail-soft để /health vẫn sống).
+// Handler là tập handler REST. auth/redis/redisqueue có thể nil nếu env
+// thiếu — khi đó chỉ route cần chúng mới fail (khớp TS: module init fail
+// ở cấp Nest, nhưng gateway Go chọn fail-soft để /health vẫn sống).
 type Handler struct {
 	log        *slog.Logger
 	clients    *clients.Clients
 	authn      *Authenticator
 	redis      *redis.Client // nil nếu REDIS_URL trống
-	rmq        *RMQ          // nil nếu RABBIT_URL trống
+	rq         *RedisQueue   // nil nếu REDIS_URL trống
 	redisAvail bool
 
 	cfgR2PublicDomain string
@@ -106,8 +110,8 @@ type Handler struct {
 
 // NewHandler dựng Handler. clients có thể nil từng client — handler
 // kiểm tra trước khi gọi.
-func NewHandler(log *slog.Logger, cl *clients.Clients, authn *Authenticator, rc *redis.Client, rmq *RMQ, r2PublicDomain, r2Bucket string) *Handler {
-	return &Handler{log: log, clients: cl, authn: authn, redis: rc, rmq: rmq, redisAvail: rc != nil, cfgR2PublicDomain: r2PublicDomain, cfgR2Bucket: r2Bucket}
+func NewHandler(log *slog.Logger, cl *clients.Clients, authn *Authenticator, rc *redis.Client, rq *RedisQueue, r2PublicDomain, r2Bucket string) *Handler {
+	return &Handler{log: log, clients: cl, authn: authn, redis: rc, rq: rq, redisAvail: rc != nil, cfgR2PublicDomain: r2PublicDomain, cfgR2Bucket: r2Bucket}
 }
 
 // requireAuth verify Bearer, gắn Claims vào request context.
@@ -121,7 +125,70 @@ func (h *Handler) requireAuth(r *http.Request) (*Claims, *HTTPError) {
 	if err != nil {
 		return nil, &HTTPError{Status: http.StatusUnauthorized, Message: "Unauthorized"}
 	}
+	if he := h.verifySession(r.Context(), claims); he != nil {
+		return nil, he
+	}
 	return claims, nil
+}
+
+// verifySession đối chiếu tokenVersion trong JWT với giá trị hiện tại của
+// auth-service và chặn user bị ban. Đây là lớp bảo vệ mà trước đây thiếu:
+// đổi mật khẩu / logout / đổi role / ban đều tăng TokenVersion ở auth, nhưng
+// token cũ vẫn được chấp nhận tới exp (1 ngày).
+//
+// tokenVersion lấy từ Redis cache "TOKEN_VER:<id>" (TTL 10 phút, khớp
+// auth-service) khi có; miss thì gọi GetTokenVersion và ghi lại cache.
+// GetBan gọi mỗi request (không cache) để ban có hiệu lực ngay.
+//
+// Fail-closed: auth-service không sẵn sàng thì 503, user không tồn tại thì
+// 401, tokenVersion lệch thì 401, bị ban thì 403.
+func (h *Handler) verifySession(ctx context.Context, claims *Claims) *HTTPError {
+	if h.clients == nil || h.clients.Auth == nil {
+		return &HTTPError{Status: http.StatusServiceUnavailable, Message: "Auth service unavailable"}
+	}
+	current, ok := h.currentTokenVersion(ctx, claims.UserID)
+	if !ok {
+		return &HTTPError{Status: http.StatusServiceUnavailable, Message: "Auth service unavailable"}
+	}
+	if current != claims.TokenVersion {
+		return &HTTPError{Status: http.StatusUnauthorized, Message: "Unauthorized"}
+	}
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	resp, err := h.clients.Auth.GetBan(ctx, &authpb.GetBanRequest{UserId: claims.UserID})
+	if err != nil {
+		if st, ok := status.FromError(err); ok && st.Code() == codes.NotFound {
+			return &HTTPError{Status: http.StatusUnauthorized, Message: "Unauthorized"}
+		}
+		return &HTTPError{Status: http.StatusServiceUnavailable, Message: "Auth service unavailable"}
+	}
+	if !resp.GetSuccess() {
+		return &HTTPError{Status: http.StatusForbidden, Message: "Tài khoản đã bị khóa"}
+	}
+	return nil
+}
+
+// currentTokenVersion đọc tokenVersion hiện tại: Redis cache trước, miss thì
+// gọi auth-service và ghi cache lại 10 phút (khớp auth-service).
+func (h *Handler) currentTokenVersion(ctx context.Context, userID int32) (int32, bool) {
+	key := "TOKEN_VER:" + strconv.FormatInt(int64(userID), 10)
+	if cached, ok := h.cacheGet(ctx, key); ok {
+		if v, err := strconv.ParseInt(cached, 10, 32); err == nil {
+			return int32(v), true
+		}
+	}
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	resp, err := h.clients.Auth.GetTokenVersion(ctx, &authpb.GetTokenVersionRequest{UserId: userID})
+	if err != nil {
+		if st, ok := status.FromError(err); ok && st.Code() == codes.NotFound {
+			return -1, true // user không tồn tại: coi như lệch version -> 401 ở caller
+		}
+		return 0, false
+	}
+	v := resp.GetTokenVersion()
+	h.cacheSet(ctx, key, strconv.FormatInt(int64(v), 10), 10*time.Minute)
+	return v, true
 }
 
 func (h *Handler) requireRoles(claims *Claims, roles ...string) *HTTPError {
@@ -175,16 +242,15 @@ func (h *Handler) cacheSet(ctx context.Context, key string, value string, ttl ti
 	_ = h.redis.Set(ctx, h.cacheKey(key), value, ttl).Err()
 }
 
-// ---- RMQ emit (khớp gameClient.emit của TS) ----
+// ---- Redis Streams emit (khớp gameClient.emit của TS) ----
 // TS: @Inject(RABBIT_GAME_SERVICE) ClientProxy RMQ → queue RabbitMQ của
-// game-service. Gateway Go dùng amqp091 publish (không ack chờ — TS
-// emit là fire-and-forget).
+// game-service. Go dùng Redis Streams XADD (fire-and-forget như TS emit).
 
 func (h *Handler) emitGame(event, body string) {
-	if h.rmq == nil {
+	if h.rq == nil {
 		return
 	}
-	_ = h.rmq.PublishJSON(h.rmq.GameQueue, event, body)
+	_ = h.rq.PublishJSON(h.rq.GameQueue, event, body)
 }
 
 func (h *Handler) emitAuthRevoke(userID int32) {

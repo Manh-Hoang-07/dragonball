@@ -11,9 +11,6 @@ import com.badlogic.gdx.utils.Align;
 import com.dang.dragonboy.du_lieu.State_Management;
 import com.dang.dragonboy.websocket.GameSocket;
 
-import javax.swing.plaf.nimbus.State;
-import java.awt.*;
-
 public class HUDTradeItem {
     public static final Texture nutTron = new Texture("hud/giaodientrong/myTexture2dnut.png");
     public static final Texture nutTronClick = new Texture("hud/giaodientrong/myTexture2dnutF.png");

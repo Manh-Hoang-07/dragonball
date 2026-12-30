@@ -1,7 +1,7 @@
 // Package postgres implement partner.Repository bằng GORM + PostgreSQL.
 // Schema khớp dump pg_2026-09-17: bảng public.accounts_sell (id serial PK,
 // price integer, status default 'ACTIVE', buyer_id nullable,
-// "createdAt" timestamp default now()). Entity TS có @VersionColumn version —
+// "created_at" timestamp default now()). Entity TS có @VersionColumn version —
 // dump KHÔNG có cột version (TypeORM synchronize đã tạo nhưng dump này
 // thiếu; GORM không map version để tránh lệch schema — optimistic lock
 // được thay bằng SELECT ... FOR UPDATE trong BeginBuyAccountSaga, như TS
@@ -32,17 +32,22 @@ type AccountModel struct {
 	Password    string    `gorm:"column:password;not null"`
 	Url         string    `gorm:"column:url;not null"`
 	Description string    `gorm:"column:description;not null"`
-	Price       float64   `gorm:"column:price;not null"`
-	Status      string    `gorm:"column:status;default:ACTIVE;not null"`
+	Price       int64     `gorm:"column:price;type:bigint;not null"`
+	Status      string    `gorm:"column:status;default:'ACTIVE';not null"`
 	PartnerID   int32     `gorm:"column:partner_id;not null"`
 	BuyerID     *int32    `gorm:"column:buyer_id"`
-	CreatedAt   time.Time `gorm:"column:\"createdAt\";autoCreateTime"`
+	CreatedAt   time.Time `gorm:"column:created_at;autoCreateTime;not null"`
+	UpdatedAt   time.Time `gorm:"column:updated_at;autoUpdateTime;not null"`
 }
 
-func (AccountModel) TableName() string { return "accounts_sell" }
+func (AccountModel) TableName() string { return "account_sales" }
 
 type Repository struct {
 	db *gorm.DB
+}
+
+func Migrate(db *gorm.DB) error {
+	return db.AutoMigrate(&AccountModel{})
 }
 
 func NewRepository(db *gorm.DB) *Repository {
@@ -99,7 +104,7 @@ func (r *Repository) FindActivePaged(ctx context.Context, search string, limit, 
 	if err := q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-	if err := q.Order(`"createdAt" DESC`).Limit(limit).Offset(offset).Find(&ms).Error; err != nil {
+	if err := q.Order(`"created_at" DESC`).Limit(limit).Offset(offset).Find(&ms).Error; err != nil {
 		return nil, 0, err
 	}
 	return mapDomains(ms), total, nil
@@ -113,7 +118,7 @@ func (r *Repository) FindByPartnerPaged(ctx context.Context, partnerID int32, se
 	if err := q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-	if err := q.Order(`"createdAt" DESC`).Limit(limit).Offset(offset).Find(&ms).Error; err != nil {
+	if err := q.Order(`"created_at" DESC`).Limit(limit).Offset(offset).Find(&ms).Error; err != nil {
 		return nil, 0, err
 	}
 	return mapDomains(ms), total, nil

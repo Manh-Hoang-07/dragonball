@@ -18,6 +18,6 @@ public class DuLieuOffsetNpc {
     }
 
     public static NpcOffset get(String npcName) {
-        return OFFSET_DATA.getOrDefault(npcName, new NpcOffset(0, 0, 0, 0, 0, 0));
+        return OFFSET_DATA.containsKey(npcName) ? OFFSET_DATA.get(npcName) : new NpcOffset(0, 0, 0, 0, 0, 0);
     }
 }

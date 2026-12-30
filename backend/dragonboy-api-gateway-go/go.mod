@@ -4,7 +4,6 @@ go 1.25.0
 
 require (
 	github.com/joho/godotenv v1.5.1
-	github.com/rabbitmq/amqp091-go v1.17.0
 	github.com/redis/go-redis/v9 v9.18.0
 	google.golang.org/grpc v1.81.1
 	google.golang.org/protobuf v1.36.11

@@ -1300,8 +1300,11 @@ public class HUDPopupRenderer {
                         batch.draw(tex, 3, y, 344, 62);
                         batch.draw(veHUD.oskill, 3 + (70 - 56) / 2f, y + (62 - 56) / 2f, 56, 56);
                         String[] sucManhYeuCau = {"0", "150 triệu", "1,5 tỉ", "20 tỉ"};
-                        if (duLieuNguoiChoi.deTu.getTenSkill(i) != null) {
-                            batch.draw(duLieuNguoiChoi.deTu.iconSkill.get(duLieuNguoiChoi.deTu.getTenSkill(i)), 3 + (70 - 56) / 2f + 8, y + (62 - 56) / 2f + 8, 56 - 16, 56 - 16);
+                        if (duLieuNguoiChoi.deTu.getMaSkill(i) != null) {
+                            Texture iconDeTu = duLieuNguoiChoi.deTu.iconSkill.get(duLieuNguoiChoi.deTu.getMaSkill(i));
+                            if (iconDeTu != null) {
+                                batch.draw(iconDeTu, 3 + (70 - 56) / 2f + 8, y + (62 - 56) / 2f + 8, 56 - 16, 56 - 16);
+                            }
                             layout.setText(veHUD.fontMotaNganSkill1, duLieuNguoiChoi.deTu.getTenSkill(i));
                             veHUD.fontMotaNganSkill1.draw(batch, layout, 3 + 70 + 12, y + 62 - 12);
                             layout.setText(veHUD.fontMotaNhiemVu, "Cấp: " + duLieuNguoiChoi.deTu.getCapSkill(i));

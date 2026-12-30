@@ -45,6 +45,7 @@ public class ThaoTac extends InputAdapter {
         if (hud.timeChoHopThe == 0 && !hud.dangHienDauThan && !hud.daClickVaoNpc && !hud.dangHienPopup && !hud.dangHienRuongDo && !hud.dangHienDieuUocRongThan && hud.timeChoBienKhi == 0) {
             switch (keycode) {
                 case Input.Keys.LEFT:
+                case Input.Keys.A:
                     if (nhanVat.diChuyenDenMucTieu) {
                         nhanVat.diChuyenDenMucTieu = false;
                         nhanVat.phimTraiDangGiu = false;
@@ -55,6 +56,7 @@ public class ThaoTac extends InputAdapter {
                     nhanVat.setFlipTrai();
                     break;
                 case Input.Keys.RIGHT:
+                case Input.Keys.D:
                     if (nhanVat.diChuyenDenMucTieu) {
                         nhanVat.diChuyenDenMucTieu = false;
                         nhanVat.phimTraiDangGiu = false;
@@ -65,6 +67,8 @@ public class ThaoTac extends InputAdapter {
                     nhanVat.setFlipPhai();
                     break;
                 case Input.Keys.UP:
+                case Input.Keys.W:
+                case Input.Keys.SPACE:
                     if (nhanVat.diChuyenDenMucTieu) {
                         nhanVat.diChuyenDenMucTieu = false;
                         nhanVat.phimTraiDangGiu = false;
@@ -74,41 +78,26 @@ public class ThaoTac extends InputAdapter {
                     nhanVat.nhanNhay();
                     break;
 
-                // Bấm phím số 1–5 để chọn skill
+                // Phím số 1–5 dùng skill ngay, không cần chọn ô trước
+                // (trước đây lần bấm đầu chỉ gọi chonSkill, phải bấm lần 2
+                // mới dungSkill, nên trông như skill không có hiệu ứng).
                 case Input.Keys.NUM_1:
-                    if (hud.skillDangChon == 0) {
-                        hud.dungSkill(0);
-                    } else {
-                        hud.chonSkill(0);
-                    }
+                    hud.dungSkill(0);
                     break;
                 case Input.Keys.NUM_2:
-                    if (hud.skillDangChon == 1) {
-                        hud.dungSkill(1);
-                    } else {
-                        hud.chonSkill(1);
-                    }
+                    hud.dungSkill(1);
                     break;
                 case Input.Keys.NUM_3:
-                    if (hud.skillDangChon == 2) {
-                        hud.dungSkill(2);
-                    } else {
-                        hud.chonSkill(2);
-                    }
+                    hud.dungSkill(2);
                     break;
                 case Input.Keys.NUM_4:
-                    if (hud.skillDangChon == 3) {
-                        hud.dungSkill(3);
-                    } else {
-                        hud.chonSkill(3);
-                    }
+                    hud.dungSkill(3);
                     break;
                 case Input.Keys.NUM_5:
-                    if (hud.skillDangChon == 4) {
-                        hud.dungSkill(4);
-                    } else {
-                        hud.chonSkill(4);
-                    }
+                    hud.dungSkill(4);
+                    break;
+                case Input.Keys.J:
+                    com.dang.dragonboy.websocket.GameSocketGo.danhQuai(nhanVat);
                     break;
             }
         }
@@ -121,12 +110,16 @@ public class ThaoTac extends InputAdapter {
         if (GameSocket.isReconnecting || GameSocket.retryCount > 0) return true;
         switch (keycode) {
             case Input.Keys.LEFT:
+            case Input.Keys.A:
                 nhanVat.dungTrai();
                 break;
             case Input.Keys.RIGHT:
+            case Input.Keys.D:
                 nhanVat.dungPhai();
                 break;
             case Input.Keys.UP:
+            case Input.Keys.W:
+            case Input.Keys.SPACE:
                 nhanVat.thaNhay();
                 break;
         }

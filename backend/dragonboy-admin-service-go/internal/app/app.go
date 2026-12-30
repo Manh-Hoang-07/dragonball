@@ -16,22 +16,19 @@ import (
 	"github.com/DANG-PH/admin-service-go/internal/clients/auth"
 	"github.com/DANG-PH/admin-service-go/internal/clients/pay"
 	"github.com/DANG-PH/admin-service-go/internal/config"
+	"github.com/DANG-PH/admin-service-go/internal/db"
 	"github.com/DANG-PH/admin-service-go/internal/editor"
 	editorpg "github.com/DANG-PH/admin-service-go/internal/editor/postgres"
 	outboxpg "github.com/DANG-PH/admin-service-go/internal/outbox/postgres"
 	"github.com/DANG-PH/admin-service-go/internal/partner"
 	partnerpg "github.com/DANG-PH/admin-service-go/internal/partner/postgres"
 	pb "github.com/DANG-PH/admin-service-go/internal/protocol/pb"
-	"github.com/DANG-PH/admin-service-go/internal/redis"
+	"github.com/DANG-PH/admin-service-go/internal/redisstore"
 	sagapg "github.com/DANG-PH/admin-service-go/internal/saga/postgres"
-	grpcserver "github.com/DANG-PH/admin-service-go/internal/transport/grpc"
-	httpserver "github.com/DANG-PH/admin-service-go/internal/transport/http"
+	grpcserver "github.com/DANG-PH/admin-service-go/internal/transport/grpcserver"
+	httpserver "github.com/DANG-PH/admin-service-go/internal/transport/httpserver"
 
-	_ "github.com/jackc/pgx/v5/stdlib" // driver cho gorm postgres
-
-	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	gormlogger "gorm.io/gorm/logger"
 )
 
 type App struct {
@@ -46,44 +43,37 @@ type App struct {
 
 func New(cfg *config.Config, log *slog.Logger) (*App, error) {
 	// 1. Open PostgreSQL (GORM + pgx stdlib).
-	db, err := gorm.Open(postgres.Open(cfg.DB.DSN()), &gorm.Config{
-		Logger: gormlogger.Default.LogMode(gormlogger.Warn),
-	})
+	db, err := db.Open(cfg.PG.DSN(), log)
 	if err != nil {
-		return nil, fmt.Errorf("connect db: %w", err)
+		return nil, err
 	}
-	sqlDB, err := db.DB()
-	if err != nil {
-		return nil, fmt.Errorf("get sql.DB: %w", err)
-	}
-	sqlDB.SetMaxOpenConns(50)
-	sqlDB.SetMaxIdleConns(10)
-	log.Info("db connected", "host", cfg.DB.Host, "name", cfg.DB.Name)
+	log.Info("db connected", "host", cfg.PG.Host, "name", cfg.PG.Name)
 
 	// AutoMigrate chá»‰ khi PG_AUTOMIGRATE=true (máº·c Ä‘á»‹nh dÃ¹ng schema tá»« dump).
 	if cfg.PGMigrate {
-		if err := db.AutoMigrate(
-			&editorpg.PostModel{}, &cashierpg.WithdrawModel{},
-			&partnerpg.AccountModel{}, &outboxpg.EventModel{}, &sagapg.StateModel{},
-		); err != nil {
-			return nil, fmt.Errorf("automigrate: %w", err)
+		for _, m := range []func(*gorm.DB) error{
+			editorpg.Migrate, cashierpg.Migrate, partnerpg.Migrate, outboxpg.Migrate, sagapg.Migrate,
+		} {
+			if err := m(db); err != nil {
+				return nil, fmt.Errorf("migrate: %w", err)
+			}
 		}
 		log.Info("automigrate done")
 	}
 
 	// 2. Redis (REDIS_URL) â€” báº¯t buá»™c cho partner pending token + saga lock
 	// vÃ  cache rut_tien cá»§a cashier.
-	redisStore, err := redis.New(cfg.RedisURL)
+	redisStore, err := redisstore.New(cfg.RedisURL)
 	if err != nil {
 		return nil, err
 	}
 
 	// 3. gRPC clients downstream.
-	authClient, err := auth.New(cfg.AuthURL)
+	authClient, err := auth.New(cfg.AuthURL, cfg.InternalToken)
 	if err != nil {
 		return nil, err
 	}
-	payClient, err := pay.New(cfg.PayURL)
+	payClient, err := pay.New(cfg.PayURL, cfg.InternalToken)
 	if err != nil {
 		return nil, err
 	}
@@ -104,7 +94,7 @@ func New(cfg *config.Config, log *slog.Logger) (*App, error) {
 	)
 
 	// 5. gRPC server â€” register 3 service (admin.controller.ts).
-	gs := grpcserver.NewServer(log, cfg.GRPCPort)
+	gs := grpcserver.NewServer(log, cfg.GRPCPort, cfg.InternalToken)
 	pb.RegisterEditorServiceServer(gs.GRPC(), editor.NewHandler(editorSvc))
 	pb.RegisterCashierServiceServer(gs.GRPC(), cashier.NewHandler(cashierSvc))
 	pb.RegisterPartnerServiceServer(gs.GRPC(), partner.NewHandler(partnerSvc))
@@ -169,8 +159,6 @@ func (a *App) Shutdown(_ context.Context) error {
 		_ = fn()
 	}
 	a.log.Info("closing db")
-	if sqlDB, err := a.db.DB(); err == nil {
-		_ = sqlDB.Close()
-	}
+	if err := db.Close(a.db); err != nil { return err }
 	return nil
 }

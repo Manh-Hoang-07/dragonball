@@ -13,13 +13,13 @@ func (p *Post) ToProto() *pb.Post {
 	return &pb.Post{
 		Id:             p.ID,
 		Title:          p.Title,
-		UrlAnh:         p.UrlAnh,
+		UrlAnh:         p.ImageURL,
 		Content:        p.Content,
 		EditorId:       p.EditorID,
 		EditorRealname: p.EditorRealname,
 		Status:         p.Status,
-		CreateAt:       p.CreateAt.Format("2006-01-02T15:04:05.000Z07:00"),
-		UpdateAt:       p.UpdateAt.Format("2006-01-02T15:04:05.000Z07:00"),
+		CreateAt:       p.CreatedAt.Format("2006-01-02T15:04:05.000Z07:00"),
+		UpdateAt:       p.UpdatedAt.Format("2006-01-02T15:04:05.000Z07:00"),
 	}
 }
 

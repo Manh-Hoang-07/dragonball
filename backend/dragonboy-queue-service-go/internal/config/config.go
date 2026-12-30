@@ -1,8 +1,9 @@
 // Package config doc cac bien moi truong cua queue-service.
 //
-// Giu nguyen ten bien tu ban TypeScript (dragonboy-queue-service/.env.example
-// va src/*): RABBIT_SERVICE, RABBIT_URL, RABBIT_QUEUE, MAIL_USER, MAIL_PASS,
-// ITEM_URL. Ban TS khong co HTTP port (chi la RMQ microservice) nen PORT la
+// Transport da chuyen tu RabbitMQ sang Redis Streams: REDIS_URL la bat
+// buoc, RABBIT_QUEUE la ten stream (mac dinh "email_queue"). Cac ten
+// RABBIT_* con lai chi giu cho tuong thich .env cu.
+// Ban TS khong co HTTP port (chi la RMQ microservice) nen PORT la
 // them moi duy nhat, dung cho GET /health. SMTP_HOST/SMTP_PORT mac dinh giong
 // gia tri hardcode trong email.module.ts (smtp.gmail.com:465, secure).
 package config
@@ -16,9 +17,10 @@ import (
 type Config struct {
 	HTTPPort string // healthcheck (/health)
 
-	RabbitURL     string
-	RabbitQueue   string
-	RabbitService string // ten client RMQ (TS: @Inject(String(process.env.RABBIT_SERVICE)))
+	RedisURL      string // REDIS_URL — bat buoc (Redis Streams)
+	RabbitURL     string // RABBIT_URL (không còn dùng — giữ cho tương thích)
+	RabbitQueue   string // RABBIT_QUEUE — tên Redis Stream (mac dinh "email_queue")
+	RabbitService string // RABBIT_SERVICE (chi giu ten)
 
 	SMTPHost string
 	SMTPPort int
@@ -26,6 +28,7 @@ type Config struct {
 	MailPass string
 
 	ItemURL string // gRPC item-service (TS: process.env.ITEM_URL)
+	InternalToken string // GRPC_INTERNAL_TOKEN (xac thuc caller giua cac service)
 
 	LogLevel string
 }
@@ -36,9 +39,10 @@ func Load() (*Config, error) {
 		// (3002 disciple, 3003 item, 3007 game-data).
 		HTTPPort: getEnv("PORT", "3008"),
 
+		RedisURL:      os.Getenv("REDIS_URL"),
 		RabbitURL:     os.Getenv("RABBIT_URL"),
-		RabbitQueue:   os.Getenv("RABBIT_QUEUE"),
-		RabbitService: os.Getenv("RABBIT_SERVICE"),
+		RabbitQueue:   getEnv("RABBIT_QUEUE", "email_queue"),
+		RabbitService: getEnv("RABBIT_SERVICE", "queue-service"),
 
 		SMTPHost: getEnv("SMTP_HOST", "smtp.gmail.com"),
 		SMTPPort: getEnvInt("SMTP_PORT", 465),
@@ -46,20 +50,23 @@ func Load() (*Config, error) {
 		MailPass: os.Getenv("MAIL_PASS"),
 
 		ItemURL:  os.Getenv("ITEM_URL"),
+		InternalToken: os.Getenv("GRPC_INTERNAL_TOKEN"),
 		LogLevel: getEnv("LOG_LEVEL", "info"),
 	}
 
 	for name, v := range map[string]string{
-		"RABBIT_URL":     cfg.RabbitURL,
-		"RABBIT_QUEUE":   cfg.RabbitQueue,
-		"RABBIT_SERVICE": cfg.RabbitService,
-		"MAIL_USER":      cfg.MailUser,
-		"MAIL_PASS":      cfg.MailPass,
-		"ITEM_URL":       cfg.ItemURL,
+		"REDIS_URL":    cfg.RedisURL,
+		"RABBIT_QUEUE": cfg.RabbitQueue,
+		"MAIL_USER":    cfg.MailUser,
+		"MAIL_PASS":    cfg.MailPass,
+		"ITEM_URL":     cfg.ItemURL,
 	} {
 		if v == "" {
 			return nil, fmt.Errorf("%s is required", name)
 		}
+	}
+	if cfg.InternalToken == "" {
+		return nil, fmt.Errorf("GRPC_INTERNAL_TOKEN is required")
 	}
 	if cfg.SMTPPort <= 0 {
 		return nil, fmt.Errorf("SMTP_PORT must be a positive integer, got %d", cfg.SMTPPort)

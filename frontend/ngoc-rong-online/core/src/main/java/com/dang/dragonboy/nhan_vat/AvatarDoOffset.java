@@ -1,9 +1,10 @@
 package com.dang.dragonboy.nhan_vat;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.List;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 public class AvatarDoOffset {
 
     private static final Map<String, Map<TrangThai, List<DoLechModular>>> OFFSET_AVATAR = new HashMap<>();
@@ -38,6 +39,43 @@ public class AvatarDoOffset {
             lechDau(-0.3f, -21f),
             lechDau(-0.3f, -21f),
             lechDau(-0.3f, -21f)
+        ));
+
+        // 3 avatar mặc định của hành tinh. Trước đây không có entry nên
+        // AvatarDoOffset.getOffset() rơi về getMacDinh() (toàn 0): dauY
+        // không được hạ xuống khớp than (than vẽ thấp hơn thanY 10.2f),
+        // tạo khoảng trống 10.2px giữa đầu và thân. Giá trị DUNG_YEN
+        // lấy từ Goku_base (cùng than/chan 72x48 / 68x48, scale 0.5f):
+        // than vẽ ở y+chanH-10.2f-0.4f (set_base), đầu phải nằm ở
+        // chanH+thanH+lechDauY = thanTop+thanH-0.4f nên lechDauY = -10.6f.
+        // Trạng thái khác dùng giá trị tương tự Goku (DI_CHUYEN -9, NHAY
+        // -23.5, ROI -31, BAY_NGANG -22, THU -15.5, GONG -22).
+        OFFSET_AVATAR.put("traidat_base", taoLech(
+            lechDau(0f, -10.6f),
+            lechDau(3.3f, -9f, 3.3f, -9f, 3.3f, -9f, 3.3f, -9f, 3.3f, -9f),
+            lechDau(3f, -23.5f),
+            lechDau(0.2f, -31f),
+            lechDau(12f, -22f),
+            lechDau(0f, -15.5f),
+            lechDau(0f, -22f)
+        ));
+        OFFSET_AVATAR.put("xayda_base", taoLech(
+            lechDau(0f, -10.6f),
+            lechDau(3.3f, -9f, 3.3f, -9f, 3.3f, -9f, 3.3f, -9f, 3.3f, -9f),
+            lechDau(3f, -23.5f),
+            lechDau(0.2f, -31f),
+            lechDau(12f, -22f),
+            lechDau(0f, -15.5f),
+            lechDau(0f, -22f)
+        ));
+        OFFSET_AVATAR.put("namek_base", taoLech(
+            lechDau(0f, -10.6f),
+            lechDau(3.3f, -9f, 3.3f, -9f, 3.3f, -9f, 3.3f, -9f, 3.3f, -9f),
+            lechDau(3f, -23.5f),
+            lechDau(0.2f, -31f),
+            lechDau(12f, -22f),
+            lechDau(0f, -15.5f),
+            lechDau(0f, -22f)
         ));
 
         OFFSET_AVATAR.put("avt_vip", taoLech(
@@ -107,9 +145,9 @@ public class AvatarDoOffset {
     public static Map<TrangThai, List<DoLechModular>> getOffset(String avatar, String ao, String quan) {
         Map<TrangThai, List<DoLechModular>> result = new HashMap<>();
 
-        Map<TrangThai, List<DoLechModular>> lechAvt = OFFSET_AVATAR.getOrDefault(avatar, getMacDinh());
-        Map<TrangThai, List<DoLechModular>> lechAo = OFFSET_AO.getOrDefault(ao, getMacDinh());
-        Map<TrangThai, List<DoLechModular>> lechQuan = OFFSET_QUAN.getOrDefault(quan, getMacDinh());
+        Map<TrangThai, List<DoLechModular>> lechAvt = OFFSET_AVATAR.containsKey(avatar) ? OFFSET_AVATAR.get(avatar) : getMacDinh();
+        Map<TrangThai, List<DoLechModular>> lechAo = OFFSET_AO.containsKey(ao) ? OFFSET_AO.get(ao) : getMacDinh();
+        Map<TrangThai, List<DoLechModular>> lechQuan = OFFSET_QUAN.containsKey(quan) ? OFFSET_QUAN.get(quan) : getMacDinh();
 
         for (TrangThai tt : TrangThai.values()) {
             List<DoLechModular> la = lechAvt.get(tt);
@@ -179,7 +217,7 @@ public class AvatarDoOffset {
     }
 
     private static List<DoLechModular> lechChan() {
-        return List.of(
+        return Arrays.asList(
             new DoLechModular(0f, 0f, 0f, 0f,0,0),
             new DoLechModular(0f, 0f, 0f, 0f,0,0),
             new DoLechModular(0f, 0f, 0f, 0f,0,0),

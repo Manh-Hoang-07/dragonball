@@ -43,7 +43,7 @@ type Service interface {
 	SetTokenVersion(username string) error
 	GetBan(userID int64) (bool, error) // success = !biBan
 	GetRealnameAvatar(userIDs []int64) ([]RealnameAvatarInfo, error)
-	GetAllUser() ([]UserTraVe, error)
+	GetAllUser() ([]UserSummary, error)
 	SendEmailToUser(req SendEmailToUserInput) error
 	CheckAccount(req LoginInput) (*LoginResult, error)
 	LoginWithGoogle(tokenFromGoogle, platform string) (*GoogleLoginResult, error)
@@ -72,7 +72,11 @@ type LoginInput struct {
 }
 
 type LoginResult struct {
-	SessionID string // base64(username) — temp identifier, không phải session thật (giữ quirk TS)
+	SessionID    string // base64(username) — temp identifier, không phải session thật (giữ quirk TS)
+	AccessToken  string
+	RefreshToken string
+	AuthID       int64
+	Role         string
 }
 
 type VerifyOTPInput struct {
@@ -148,7 +152,7 @@ type ChangeRolePartnerInput struct {
 }
 
 type ProfileResult struct {
-	BiBan     bool
+	IsBanned     bool
 	Role      string
 	AvatarURL string
 	Username  string
@@ -160,7 +164,7 @@ type RealnameAvatarInfo struct {
 	AvatarURL string
 }
 
-type UserTraVe struct {
+type UserSummary struct {
 	UserID    int64
 	Realname  string
 	AvatarURL string

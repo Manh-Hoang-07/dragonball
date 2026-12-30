@@ -6,7 +6,7 @@ import "time"
 type Withdraw struct {
 	ID         int32
 	UserID     int32
-	Amount     float64
+	Amount     int64
 	BankName   string
 	BankNumber string
 	BankOwner  string

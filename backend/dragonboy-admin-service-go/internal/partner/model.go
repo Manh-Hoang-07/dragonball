@@ -10,7 +10,7 @@ type Account struct {
 	Password    string
 	Url         string
 	Description string
-	Price       float64
+	Price       int64
 	Status      string // ACTIVE, PENDING, SOLD
 	PartnerID   int32
 	BuyerID     *int32 // nil khi chưa bán (TS nullable)
@@ -24,7 +24,7 @@ type BuyAccountPayload struct {
 	ID           int32    `json:"id"`
 	UserID       int32    `json:"userId"`
 	Username     string   `json:"username"`
-	AccountPrice float64  `json:"accountPrice"`
+	AccountPrice int64    `json:"accountPrice"`
 	NewPassword  string   `json:"newPassword"`
 	IdemKeys     IdemKeys `json:"idemKeys"`
 }

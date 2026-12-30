@@ -88,7 +88,7 @@ public class DuLieuNguoiChoi {
     // dữ liệu vé quay khóa ở npc hải đăng
     private int soVeQuayKhoa = 0;
 
-    private List<String> giftCodeTanThu = new ArrayList<>(List.of("HDG01", "HDG02", "HDG03"));
+    private List<String> giftCodeTanThu = new ArrayList<String>(Arrays.asList("HDG01", "HDG02", "HDG03"));
     private List<String> giftCodeTanThuDaDung = new ArrayList<>();
 
     private boolean daNhanQuaTanThu = false;

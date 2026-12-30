@@ -18,9 +18,10 @@ import (
 // PG_NAME bắt buộc). DSN dạng keyword: host=... port=... user=... password=... dbname=... sslmode=disable.
 type Config struct {
 	GRPCPort string
+	InternalToken string // GRPC_INTERNAL_TOKEN (xac thuc caller giua cac service)
 	HTTPPort string // healthcheck (GET /health)
 
-	DB DBConfig
+	PG PGConfig
 
 	AuthURL string
 	PayURL  string
@@ -49,7 +50,7 @@ type Config struct {
 	LogLevel string
 }
 
-type DBConfig struct {
+type PGConfig struct {
 	Host     string
 	Port     string
 	User     string
@@ -57,7 +58,7 @@ type DBConfig struct {
 	Name     string
 }
 
-func (d DBConfig) DSN() string {
+func (d PGConfig) DSN() string {
 	return fmt.Sprintf(
 		"host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
 		d.Host, d.Port, d.User, d.Password, d.Name,
@@ -67,6 +68,7 @@ func (d DBConfig) DSN() string {
 func Load() (*Config, error) {
 	cfg := &Config{
 		GRPCPort:          getEnv("GRPC_PORT", "50056"),
+	InternalToken: os.Getenv("GRPC_INTERNAL_TOKEN"),
 		HTTPPort:          getEnv("PORT", "3006"),
 		LogLevel:          getEnv("LOG_LEVEL", "info"),
 		AuthURL:           os.Getenv("AUTH_URL"),
@@ -81,7 +83,7 @@ func Load() (*Config, error) {
 		TelegramChatID:    os.Getenv("TELEGRAM_CHAT_ID"),
 		DiscordWebhookURL: os.Getenv("DISCORD_WEBHOOK_URL"),
 		PGMigrate:         strings.EqualFold(os.Getenv("PG_AUTOMIGRATE"), "true"),
-		DB: DBConfig{
+		PG: PGConfig{
 			Host:     getEnv("PG_HOST", "localhost"),
 			Port:     getEnv("PG_PORT", "5432"),
 			User:     getEnv("PG_USER", "postgres"),
@@ -98,10 +100,13 @@ func Load() (*Config, error) {
 		}
 	}
 
-	if cfg.DB.Name == "" {
+	if cfg.PG.Name == "" {
 		return nil, fmt.Errorf("PG_NAME is required")
 	}
-	if cfg.DB.User == "" {
+	if cfg.InternalToken == "" {
+		return nil, fmt.Errorf("GRPC_INTERNAL_TOKEN is required")
+	}
+	if cfg.PG.User == "" {
 		return nil, fmt.Errorf("PG_USER is required")
 	}
 	return cfg, nil

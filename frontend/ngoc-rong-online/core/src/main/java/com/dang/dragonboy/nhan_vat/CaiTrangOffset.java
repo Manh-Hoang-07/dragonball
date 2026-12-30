@@ -31,7 +31,7 @@ public class CaiTrangOffset {
     }
 
     public static Map<TrangThai, List<DoLechModular>> getOffset(String ten) {
-        return OFFSET_CAI_TRANG.getOrDefault(ten, getMacDinh());
+        return OFFSET_CAI_TRANG.containsKey(ten) ? OFFSET_CAI_TRANG.get(ten) : getMacDinh();
     }
 
     private static Map<TrangThai, List<DoLechModular>> getMacDinh() {
@@ -266,11 +266,11 @@ public class CaiTrangOffset {
     }
 
     private static List<DoLechModular> lech(float thanX, float thanY, float dauX, float dauY, float chanX, float chanY) {
-        return List.of(new DoLechModular(thanX, thanY, dauX, dauY, chanX, chanY));
+        return Arrays.asList(new DoLechModular(thanX, thanY, dauX, dauY, chanX, chanY));
     }
 
     private static List<DoLechModular> lechChan() {
-        return List.of(
+        return Arrays.asList(
             new DoLechModular(0, 0, 0, 0,0,0),
             new DoLechModular(0, 0, 0, 0,0,0),
             new DoLechModular(0, 0, 0, 0,0,0),

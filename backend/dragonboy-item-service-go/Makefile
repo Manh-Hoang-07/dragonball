@@ -1,9 +1,9 @@
+.PHONY: help dev run build test test/cover lint fmt vet tidy clean proto-win
+
 # ══════════════════════════════════════════════════════
 # game-service-go — Makefile
 # Dùng: make <command>
 # ══════════════════════════════════════════════════════
-
-.PHONY: run dev build test test/cover lint fmt vet tidy clean docker/build docker/run help
 
 help:
 	@echo ""
@@ -19,10 +19,6 @@ help:
 	@echo "  make vet          Static check (go vet)"
 	@echo "  make tidy         Dọn go.mod và go.sum"
 	@echo "  make clean        Xóa bin/, coverage, tmp/"
-	@echo "  make docker/build Build Docker image"
-	@echo "  make docker/run   Chạy container với .env"
-	@echo ""
-
 # ── Development ───────────────────────────────────────
 dev:
 	air
@@ -62,14 +58,6 @@ tidy:
 
 clean:
 	rm -rf bin/ coverage.out coverage.html tmp/
-
-# ── Docker ────────────────────────────────────────────
-
-docker/build:
-	docker build -t game-service-go .
-
-docker/run:
-	docker run --env-file .env -p 8080:8080 game-service-go
 
 proto-win:
 	if not exist internal\protocol\pb mkdir internal\protocol\pb

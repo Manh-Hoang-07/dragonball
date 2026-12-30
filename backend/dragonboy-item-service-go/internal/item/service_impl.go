@@ -22,14 +22,11 @@ func NewService(repo Repository) Service {
 // applyDefaults mirror các default `|| ”`, `|| 0`, `|| 'null'`, `|| '[]'` ở bản TS.
 // Tách helper để dùng lại giữa AddItem và AddMultipleItems.
 func applyDefaults(it *Item) {
-	if it.SetKichHoat == "" {
-		it.SetKichHoat = "null"
+	if it.ActivationSet == "" {
+		it.ActivationSet = "null"
 	}
-	if it.Chiso == "" {
-		it.Chiso = "[]"
-	}
-	if it.SucManhYeuCau == "" {
-		it.SucManhYeuCau = "0"
+	if it.Stats == "" {
+		it.Stats = "[]"
 	}
 }
 
@@ -38,9 +35,9 @@ func applyDefaults(it *Item) {
 // LƯU Ý: default khi GHI là '[]' nhưng khi ĐỌC fallback lại là '{}'.
 // Đây là inconsistency trong code TS gốc — mình giữ nguyên để không phá client,
 // nhưng nên fix về sau (chuẩn JSON cho field này nên là '[]' cho cả 2 chiều).
-func normalizeChisoForRead(it *Item) {
-	if it.Chiso == "" {
-		it.Chiso = "{}"
+func normalizeStatsForRead(it *Item) {
+	if it.Stats == "" {
+		it.Stats = "{}"
 	}
 }
 
@@ -50,7 +47,7 @@ func (s *service) GetItemsByUser(ctx context.Context, userID int32) ([]Item, err
 		return nil, err
 	}
 	for i := range items {
-		normalizeChisoForRead(&items[i])
+		normalizeStatsForRead(&items[i])
 	}
 	return items, nil
 }
@@ -65,13 +62,13 @@ func (s *service) GetItemsByUUIDs(ctx context.Context, uuids []string) ([]Item, 
 		return nil, err
 	}
 	for i := range items {
-		normalizeChisoForRead(&items[i])
+		normalizeStatsForRead(&items[i])
 	}
 	return items, nil
 }
 
 func (s *service) AddItem(ctx context.Context, userID int32, it Item) (Item, error) {
-	it.UserId = userID
+	it.UserID = userID
 	applyDefaults(&it)
 	if err := s.repo.Save(ctx, &it); err != nil {
 		return Item{}, err
@@ -89,12 +86,12 @@ func (s *service) UpdateItem(ctx context.Context, in Item) (Item, error) {
 	}
 	// Bản TS chỉ update 1 subset field, KHÔNG update toàn bộ.
 	// Giữ nguyên hành vi: chỉ ghi đè các field client cho phép sửa.
-	existing.Ten = in.Ten
-	existing.Loai = in.Loai
-	existing.MoTa = in.MoTa
-	existing.SoLuong = in.SoLuong
-	existing.ViTri = in.ViTri
-	existing.Chiso = in.Chiso
+	existing.Name = in.Name
+	existing.Type = in.Type
+	existing.Description = in.Description
+	existing.Quantity = in.Quantity
+	existing.Position = in.Position
+	existing.Stats = in.Stats
 
 	if err := s.repo.Save(ctx, existing); err != nil {
 		return Item{}, err
@@ -112,7 +109,7 @@ func (s *service) AddMultipleItems(ctx context.Context, userID int32, items []It
 	}
 	// Apply defaults + sinh uuid nếu thiếu — giống bản TS.
 	for i := range items {
-		items[i].UserId = userID
+		items[i].UserID = userID
 		applyDefaults(&items[i])
 		if items[i].Uuid == "" {
 			items[i].Uuid = uuid.NewString()

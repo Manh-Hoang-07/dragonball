@@ -4,6 +4,9 @@ import com.dang.dragonboy.du_lieu.State_Management;
 import com.dang.dragonboy.he_thong.AppConfig;
 import com.dang.dragonboy.nhan_vat.NhanVat;
 import com.dang.dragonboy.network.proto.GameProto.*;
+import com.dang.dragonboy.quai.QuaiManager;
+import com.dang.dragonboy.xu_ly_map.MapIdHelper;
+import org.json.JSONObject;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 
@@ -92,7 +95,9 @@ public class GameSocketGo {
 
                 @Override
                 public void onMessage(String message) {
-                    // Go chỉ gửi binary, ignore text.
+                    // Kênh quái: server -> client bằng TEXT JSON
+                    // (monster_snapshot / monster_update / monster_combat).
+                    handleTextMessage(message);
                 }
 
                 @Override
@@ -165,24 +170,22 @@ public class GameSocketGo {
     private static void scheduleReconnect() {
         if (isReconnecting || isManualDisconnect) return;
         if (retryCount >= MAX_RETRY) return;
-
         isReconnecting = true;
         retryCount++;
 
-        long delay = 5_000L; // 5s, giống Socket.IO retry
+        final long delay = 5_000L; // 5s, giống Socket.IO retry
 
-        new Thread(() -> {
-            try { Thread.sleep(delay); } catch (InterruptedException ignored) {}
-            isReconnecting = false;
-            if (isManualDisconnect) return;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try { Thread.sleep(delay); } catch (InterruptedException ignored) {}
+                isReconnecting = false;
+                if (isManualDisconnect) return;
 
-            // Go server cần gameSessionId. Nếu Socket.IO master vẫn connected → session vẫn valid.
-            // Nếu master cũng dead → đừng reconnect Go (sẽ fail auth).
-            if (!GameSocket.isConnected()) {
-                System.out.println("Socket.IO master not connected, skipping Go reconnect");
-                return;
+                // Dev/local: gameSessionId do POST /game/play cấp qua Redis
+                // (TTL 2h), Go là đường duy nhất. Không cần Socket.IO master.
+                connect(State_Management.getToken());
             }
-            connect(State_Management.getToken());
         }, "GameSocketGo-Reconnect").start();
     }
 
@@ -259,8 +262,152 @@ public class GameSocketGo {
                 .build();
 
             client.send(ByteBuffer.wrap(env.toByteArray()));
+            // Map đổi thì xin lại snapshot quái của map mới.
+            xinSnapshotQuai();
         } catch (Exception e) {
             e.printStackTrace();
+        }
+    }
+
+    // Kênh quái (TEXT JSON, server -> client). Phân loại theo trường "type".
+    private static void handleTextMessage(String message) {
+        try {
+            if (message == null || message.isEmpty()) return;
+            JSONObject env = new JSONObject(message);
+            String type = env.optString("type", "");
+            switch (type) {
+                case "monster_snapshot":
+                    QuaiManager.onSnapshot(env);
+                    break;
+                case "monster_update":
+                    QuaiManager.onUpdate(env);
+                    break;
+                case "monster_combat":
+                    QuaiManager.onCombat(env);
+                    break;
+                case "player_hit":
+                    QuaiManager.onPlayerHit(env);
+                    break;
+                case "player_hp_sync":
+                    QuaiManager.onPlayerHpSync(env);
+                    break;
+                default:
+                    break;
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    // Xin snapshot quái của map hiện tại. Gọi khi vừa handshake xong hoặc
+    // khi đổi map (guiPlayerMove phát hiện mapId khác map đã xin).
+    private static volatile String lastSyncMapId = null;
+
+    public static void xinSnapshotQuai() {
+        if (!isConnected()) return;
+        String tenMap = State_Management.getCurrentMap();
+        if (tenMap == null) return;
+        int mapId = MapIdHelper.layMapId(tenMap);
+        if (mapId == 0) return;
+        if (tenMap.equals(lastSyncMapId)) return;
+        lastSyncMapId = tenMap;
+        try {
+            JSONObject env = new JSONObject();
+            env.put("type", "monster_sync");
+            env.put("mapId", tenMap);
+            client.send(env.toString());
+        } catch (Exception ignored) {
+        }
+    }
+
+    // Đánh quái gần nhất trong tầm. Server tính lại dame và chặn spam.
+    public static void danhQuai(NhanVat nhanVat) {
+        if (!isConnected() || nhanVat == null) return;
+        String tenMap = State_Management.getCurrentMap();
+        if (tenMap == null) return;
+        com.dang.dragonboy.quai.Quai q =
+            com.dang.dragonboy.quai.QuaiManager.nearestAlive(
+                nhanVat.getX(), nhanVat.getY(), 220f);
+        if (q == null) return;
+        // Động tác đấm của chính nhân vật + tia nổ ngay khi gửi đòn
+        // (không đợi monster_combat): server tính dame rồi mới gửi lại,
+        // còn client cần thấy hiệu ứng tức thì. Server vẫn là nguồn
+        // chính, floater số dame vẫn đi theo combat.
+        try {
+            nhanVat.damThuong();
+        } catch (Exception ignored) {
+        }
+        try {
+            com.dang.dragonboy.quai.HieuUngDanh.hit(q.x, q.y + 20f);
+        } catch (Exception ignored) {
+        }
+        try {
+            JSONObject attack = new JSONObject();
+            attack.put("monsterId", q.id);
+            attack.put("damageRaw", nhanVat.getSucDanhNhanVat());
+            attack.put("x", nhanVat.getX());
+            attack.put("y", nhanVat.getY());
+            attack.put("dir", nhanVat.getFlipX() ? -1 : 1);
+            JSONObject env = new JSONObject();
+            env.put("type", "monster_attack");
+            env.put("mapId", tenMap);
+            env.put("attack", attack);
+            client.send(env.toString());
+        } catch (Exception ignored) {
+        }
+    }
+
+    // Đánh quái bằng skill (slot 1..9). Server tính lại dame theo hệ số
+    // bảng. Skill 5 (Tự phát nổ) là AoE quanh player nên không cần quái
+    // trong tầm mới gửi được.
+    // Lưu ý: hiệu ứng phải vẽ ngay khi ấn, KHÔNG chờ server hay quái trong
+    // tầm — nếu không, ở map không có quái thì skill trông như không làm gì.
+    // Slot 1/2 không có quái thì bắn về hướng nhân vật đang quay (flipX).
+    public static void guiSkill(int slot, NhanVat nhanVat) {
+        if (nhanVat == null || slot < 1 || slot > 9) return;
+        String tenMap = State_Management.getCurrentMap();
+        if (tenMap == null) return;
+        com.dang.dragonboy.quai.Quai q =
+            com.dang.dragonboy.quai.QuaiManager.nearestAlive(
+                nhanVat.getX(), nhanVat.getY(), 400f);
+        // Hiệu ứng hình ảnh ngay khi gửi: slot 1 = tia nổ tại quái,
+        // slot 2 = đạn Ki bay tới quái, slot 5 = nổ lớn tại player.
+        // Server vẫn tính dame, floater số dame đi theo monster_combat.
+        try {
+            if (slot == 1) {
+                if (q != null) {
+                    com.dang.dragonboy.quai.HieuUngDanh.hit(q.x, q.y + 20f);
+                } else {
+                    float dir = nhanVat.getFlipX() ? -1f : 1f;
+                    com.dang.dragonboy.quai.HieuUngDanh.hit(
+                        nhanVat.getX() + dir * 60f, nhanVat.getY() + 28f);
+                }
+            } else if (slot == 2) {
+                float tx = q != null ? q.x : nhanVat.getX() + (nhanVat.getFlipX() ? -1f : 1f) * 180f;
+                float ty = q != null ? q.y + 20f : nhanVat.getY() + 28f;
+                com.dang.dragonboy.quai.HieuUngDanh.banDanKi(
+                    nhanVat.getX(), nhanVat.getY() + 28f, tx, ty);
+            } else if (slot == 5) {
+                com.dang.dragonboy.quai.HieuUngDanh.noLon(nhanVat.getX(), nhanVat.getY() + 24f);
+            }
+        } catch (Exception ignored) {
+        }
+        if (!isConnected()) return;
+        if (q == null && slot != 5) return;
+        try {
+            JSONObject skill = new JSONObject();
+            skill.put("monsterId", q == null ? "" : q.id);
+            skill.put("slot", slot);
+            skill.put("damageRaw", nhanVat.getSucDanhNhanVat());
+            skill.put("x", nhanVat.getX());
+            skill.put("y", nhanVat.getY());
+            skill.put("dir", nhanVat.getFlipX() ? -1 : 1);
+            JSONObject env = new JSONObject();
+            env.put("type", "monster_skill");
+            env.put("mapId", tenMap);
+            env.put("skill", skill);
+            client.send(env.toString());
+        } catch (Exception ignored) {
         }
     }
 
@@ -290,6 +437,7 @@ public class GameSocketGo {
                         if (nv != null && State_Management.getVeHUD() != null) {
                             guiPlayerMove(nv);
                         }
+                        xinSnapshotQuai();
                     } catch (Exception ignored) {}
                     break;
 
@@ -310,6 +458,7 @@ public class GameSocketGo {
 
                 default:
                     System.out.println("GO unknown payload case: " + env.getPayloadCase());
+                    break;
             }
         } catch (Exception e) {
             e.printStackTrace();

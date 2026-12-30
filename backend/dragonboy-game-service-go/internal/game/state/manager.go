@@ -29,22 +29,22 @@ type PlayerState struct {
 	// Tất cả field này khớp với PlayerSync để ToSync() trả về đúng định dạng.
 	X              float32
 	Y              float32
-	Trangthai      uint32 // uint8 → uint32, khớp proto
+	State          uint32 // uint8 → uint32, khớp proto
 	Dir            int32  // int8 → int32, khớp proto
-	Dau            string
-	Than           string
-	ChanField      string // "chan" là keyword Go → đổi thành ChanField; Redis key vẫn là "chan"
-	TimeChoHienBay float32
-	LechDauX       float32
-	LechDauY       float32
-	LechThanX      float32
-	LechThanY      float32
-	LechChanX      float32
-	LechChanY      float32
-	DangMangVanBay bool
-	TenVanBay      string
-	Rong           float32
-	Cao            float32
+	Head string
+	Body string
+	Leg  string // "chan" là keyword Go → đổi thành ChanField; Redis key vẫn là "chan"
+	FlyingWaitTime float32
+	HeadOffsetX float32
+	HeadOffsetY float32
+	BodyOffsetX float32
+	BodyOffsetY float32
+	LegOffsetX float32
+	LegOffsetY float32
+	IsCarryingFlying bool
+	FlyingName string
+	Width float32
+	Height float32
 	Avatar         string
 
 	UpdatedAt  int64 // unix milli — server timestamp khi nhận update gần nhất
@@ -68,22 +68,22 @@ func (p *PlayerState) ToSync() *pb.PlayerSync {
 		UserId:         p.UserID,
 		X:              p.X,
 		Y:              p.Y,
-		Trangthai:      p.Trangthai,
+		Trangthai:      p.State,
 		Dir:            p.Dir,
-		Dau:            p.Dau,
-		Than:           p.Than,
-		ChanField:      p.ChanField,
-		TimeChoHienBay: p.TimeChoHienBay,
-		LechDauX:       p.LechDauX,
-		LechDauY:       p.LechDauY,
-		LechThanX:      p.LechThanX,
-		LechThanY:      p.LechThanY,
-		LechChanX:      p.LechChanX,
-		LechChanY:      p.LechChanY,
-		DangMangVanBay: p.DangMangVanBay,
-		TenVanBay:      p.TenVanBay,
-		Rong:           p.Rong,
-		Cao:            p.Cao,
+		Dau:            p.Head,
+		Than:           p.Body,
+		ChanField:      p.Leg,
+		TimeChoHienBay: p.FlyingWaitTime,
+		LechDauX:       p.HeadOffsetX,
+		LechDauY:       p.HeadOffsetY,
+		LechThanX:      p.BodyOffsetX,
+		LechThanY:      p.BodyOffsetY,
+		LechChanX:      p.LegOffsetX,
+		LechChanY:      p.LegOffsetY,
+		DangMangVanBay: p.IsCarryingFlying,
+		TenVanBay:      p.FlyingName,
+		Rong:           p.Width,
+		Cao:            p.Height,
 		Avatar:         p.Avatar,
 		// ServerTime KHÔNG set ở đây — caller (ticker) set sau khi ToSync() trả về
 		// vì ServerTime là thời điểm gửi packet, không phải thời điểm nhận move
@@ -106,22 +106,22 @@ func (p *PlayerState) ToMove() *pb.PlayerMove {
 		MapId:          p.MapID,
 		X:              p.X,
 		Y:              p.Y,
-		Trangthai:      p.Trangthai,
+		Trangthai:      p.State,
 		Dir:            p.Dir,
-		Dau:            p.Dau,
-		Than:           p.Than,
-		ChanField:      p.ChanField,
-		TimeChoHienBay: p.TimeChoHienBay,
-		LechDauX:       p.LechDauX,
-		LechDauY:       p.LechDauY,
-		LechThanX:      p.LechThanX,
-		LechThanY:      p.LechThanY,
-		LechChanX:      p.LechChanX,
-		LechChanY:      p.LechChanY,
-		DangMangVanBay: p.DangMangVanBay,
-		TenVanBay:      p.TenVanBay,
-		Rong:           p.Rong,
-		Cao:            p.Cao,
+		Dau:            p.Head,
+		Than:           p.Body,
+		ChanField:      p.Leg,
+		TimeChoHienBay: p.FlyingWaitTime,
+		LechDauX:       p.HeadOffsetX,
+		LechDauY:       p.HeadOffsetY,
+		LechThanX:      p.BodyOffsetX,
+		LechThanY:      p.BodyOffsetY,
+		LechChanX:      p.LegOffsetX,
+		LechChanY:      p.LegOffsetY,
+		DangMangVanBay: p.IsCarryingFlying,
+		TenVanBay:      p.FlyingName,
+		Rong:           p.Width,
+		Cao:            p.Height,
 		Avatar:         p.Avatar,
 	}
 }
@@ -193,22 +193,22 @@ func (ms *MapState) UpdateFromMove(userID int32, m *pb.PlayerMove) {
 
 	p.X = m.X
 	p.Y = m.Y
-	p.Trangthai = m.Trangthai
+	p.State = m.Trangthai
 	p.Dir = m.Dir
-	p.Dau = m.Dau
-	p.Than = m.Than
-	p.ChanField = m.ChanField // proto dùng ChanField; Redis key vẫn là "chan" (xem service.go)
-	p.TimeChoHienBay = m.TimeChoHienBay
-	p.LechDauX = m.LechDauX
-	p.LechDauY = m.LechDauY
-	p.LechThanX = m.LechThanX
-	p.LechThanY = m.LechThanY
-	p.LechChanX = m.LechChanX
-	p.LechChanY = m.LechChanY
-	p.DangMangVanBay = m.DangMangVanBay
-	p.TenVanBay = m.TenVanBay
-	p.Rong = m.Rong
-	p.Cao = m.Cao
+	p.Head = m.Dau
+	p.Body = m.Than
+	p.Leg = m.ChanField // proto dùng ChanField; Redis key vẫn là "chan" (xem service.go)
+	p.FlyingWaitTime = m.TimeChoHienBay
+	p.HeadOffsetX = m.LechDauX
+	p.HeadOffsetY = m.LechDauY
+	p.BodyOffsetX = m.LechThanX
+	p.BodyOffsetY = m.LechThanY
+	p.LegOffsetX = m.LechChanX
+	p.LegOffsetY = m.LechChanY
+	p.IsCarryingFlying = m.DangMangVanBay
+	p.FlyingName = m.TenVanBay
+	p.Width = m.Rong
+	p.Height = m.Cao
 	p.Avatar = m.Avatar
 	p.UpdatedAt = now
 	p.Dirty = true
@@ -472,6 +472,24 @@ func (m *Manager) RemovePlayerFromMap(mapID string, userID int32) {
 			delete(m.maps, mapID)
 		}
 	}
+}
+
+// PlayerPositions trả vị trí hiện tại của mọi player trong map.
+// Dùng cho AI quái (đuổi player). Trả copy, an toàn để iterate ngoài lock.
+func (ms *MapState) PlayerPositions() []PlayerPosition {
+	ms.mu.RLock()
+	defer ms.mu.RUnlock()
+	out := make([]PlayerPosition, 0, len(ms.players))
+	for _, p := range ms.players {
+		out = append(out, PlayerPosition{UserID: p.UserID, X: float64(p.X), Y: float64(p.Y)})
+	}
+	return out
+}
+
+type PlayerPosition struct {
+	UserID int32
+	X      float64
+	Y      float64
 }
 
 // PlayerExistsInMap kiểm tra player có tồn tại trên map không.

@@ -8,7 +8,7 @@ import (
 	"log/slog"
 	"sync"
 
-	redisclient "github.com/DANG-PH/game-service-go/internal/infra/redis"
+	redisclient "github.com/DANG-PH/game-service-go/internal/infra/redisclient"
 	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
 )

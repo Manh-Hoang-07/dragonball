@@ -42,22 +42,38 @@ public class MusicManager {
      * Khởi tạo + load tất cả nhạc nền.
      * Gọi 1 lần khi game khởi động (ví dụ trong loading screen).
      */
-    public static void init(Runnable onXong) {
+    public static void init(final Runnable onXong) {
         if (daLoad) {
             if (onXong != null) onXong.run();
             return;
         }
 
-        ApiService.layDanhSachNhac(danhSach -> {
-            // Chạy phần download trong thread riêng
-            new Thread(() -> taiVaLoad(danhSach, onXong)).start();
+        ApiService.layDanhSachNhac(new Callback<List<MusicServerData>>() {
+            @Override
+            public void onResult(final List<MusicServerData> danhSach) {
+                // Chạy phần download trong thread riêng
+                new Thread(new Runnable() {
+                    @Override
+                    public void run() {
+                        taiVaLoad(danhSach, onXong);
+                    }
+                }).start();
+            }
         });
     }
 
-    public static void refresh(Runnable onXong) {
+    public static void refresh(final Runnable onXong) {
         // Không check daLoad — luôn fetch list mới
-        ApiService.layDanhSachNhac(danhSach -> {
-            new Thread(() -> taiVaLoad(danhSach, onXong)).start();
+        ApiService.layDanhSachNhac(new Callback<List<MusicServerData>>() {
+            @Override
+            public void onResult(final List<MusicServerData> danhSach) {
+                new Thread(new Runnable() {
+                    @Override
+                    public void run() {
+                        taiVaLoad(danhSach, onXong);
+                    }
+                }).start();
+            }
         });
     }
 
@@ -96,15 +112,19 @@ public class MusicManager {
             // Load music phải chạy trên main thread (LibGDX yêu cầu)
             final int id = m.id;
             final String name = m.name;
-            Gdx.app.postRunnable(() -> {
-                try {
-                    Music music = Gdx.audio.newMusic(local);
-                    music.setLooping(true);
-                    music.setVolume(0.5f);
-                    nhacNen.put(id, music);
-                } catch (Exception e) {
-                    Gdx.app.error("MusicManager", "Load music fail: " + name, e);
-                    loiTaiNhac.add(name);
+            final FileHandle localFinal = local;
+            Gdx.app.postRunnable(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Music music = Gdx.audio.newMusic(localFinal);
+                        music.setLooping(true);
+                        music.setVolume(0.5f);
+                        nhacNen.put(id, music);
+                    } catch (Exception e) {
+                        Gdx.app.error("MusicManager", "Load music fail: " + name, e);
+                        loiTaiNhac.add(name);
+                    }
                 }
             });
         }

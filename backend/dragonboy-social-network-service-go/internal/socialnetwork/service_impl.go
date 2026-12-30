@@ -62,7 +62,7 @@ func (s *service) existsByPair(ctx context.Context, userID, friendID int32) (boo
 
 func (s *service) AddFriend(ctx context.Context, userID, friendID int32) (*Relation, error) {
 	if userID == friendID {
-		return nil, &InvalidArgError{Msg: "KhÃ´ng thá»ƒ gá»­i káº¿t báº¡n cho báº£n thÃ¢n"}
+		return nil, &InvalidArgumentError{Msg: "KhÃ´ng thá»ƒ gá»­i káº¿t báº¡n cho báº£n thÃ¢n"}
 	}
 	existed, err := s.existsByPair(ctx, userID, friendID)
 	if err != nil {
@@ -176,7 +176,7 @@ func (s *service) Unfriend(ctx context.Context, userID, friendID int32) error {
 
 func (s *service) BlockUser(ctx context.Context, userID, friendID int32) error {
 	if userID == friendID {
-		return &InvalidArgError{Msg: "KhÃ´ng thá»ƒ block báº£n thÃ¢n"}
+		return &InvalidArgumentError{Msg: "KhÃ´ng thá»ƒ block báº£n thÃ¢n"}
 	}
 	relation, err := s.repo.FindRelationByPair(ctx, userID, friendID)
 	if err != nil {
@@ -194,7 +194,7 @@ func (s *service) BlockUser(ctx context.Context, userID, friendID int32) error {
 
 func (s *service) CanChat(ctx context.Context, userID, friendID int32) error {
 	if userID == friendID {
-		return &InvalidArgError{Msg: "KhÃ´ng thá»ƒ chat vá»›i báº£n thÃ¢n"}
+		return &InvalidArgumentError{Msg: "KhÃ´ng thá»ƒ chat vá»›i báº£n thÃ¢n"}
 	}
 	// Báº£n TS chá»‰ query status=1 rá»“i check status===2 (khÃ´ng bao giá» Ä‘Ãºng,
 	// vÃ¬ query Ä‘Ã£ lá»c) â€” giá»¯ nguyÃªn: chá»‰ quan há»‡ ACCEPTED má»›i chat Ä‘Æ°á»£c.
@@ -212,7 +212,7 @@ func (s *service) CanChat(ctx context.Context, userID, friendID int32) error {
 
 func (s *service) SaveMessage(ctx context.Context, roomID string, userID int32, content string) error {
 	if roomID == "" || userID == 0 || content == "" {
-		return &InvalidArgError{Msg: "Thiáº¿u thÃ´ng tin message"}
+		return &InvalidArgumentError{Msg: "Thiáº¿u thÃ´ng tin message"}
 	}
 	return s.repo.SaveMessage(ctx, &ChatMessage{
 		RoomID:    roomID,
@@ -224,7 +224,7 @@ func (s *service) SaveMessage(ctx context.Context, roomID string, userID int32, 
 
 func (s *service) GetMessage(ctx context.Context, userID int32, roomID string) ([]ChatMessage, []RealnameAvatar, error) {
 	if userID == 0 || roomID == "" {
-		return nil, nil, &InvalidArgError{Msg: "Thiáº¿u userId hoáº·c roomId"}
+		return nil, nil, &InvalidArgumentError{Msg: "Thiáº¿u userId hoáº·c roomId"}
 	}
 	messages, err := s.repo.ListMessagesByRoom(ctx, roomID)
 	if err != nil {
@@ -274,7 +274,7 @@ func (s *service) GetMessage(ctx context.Context, userID int32, roomID string) (
 
 func (s *service) CreateGroup(ctx context.Context, name, avatarURL, description string, ownerID, maxMember int32, memberIDs []int32) error {
 	if name == "" || avatarURL == "" || ownerID == 0 || maxMember == 0 {
-		return &InvalidArgError{Msg: "Thiáº¿u thÃ´ng tin group"}
+		return &InvalidArgumentError{Msg: "Thiáº¿u thÃ´ng tin group"}
 	}
 	group := ChatGroup{
 		Name:        name,
@@ -299,7 +299,7 @@ func (s *service) CreateGroup(ctx context.Context, name, avatarURL, description 
 func (s *service) AddUserToGroup(ctx context.Context, userID, groupID, role int32) error {
 	_ = role // báº£n TS: táº¡m thá»i khÃ´ng dÃ¹ng role gá»­i vÃ o
 	if userID == 0 || groupID == 0 {
-		return &InvalidArgError{Msg: "Thiáº¿u userId hoáº·c groupId"}
+		return &InvalidArgumentError{Msg: "Thiáº¿u userId hoáº·c groupId"}
 	}
 	group, err := s.repo.FindGroupByID(ctx, groupID)
 	if err != nil {
@@ -332,7 +332,7 @@ func (s *service) AddUserToGroup(ctx context.Context, userID, groupID, role int3
 
 func (s *service) AddUsersToGroup(ctx context.Context, userIDs []int32, groupID int32) error {
 	if len(userIDs) == 0 || groupID == 0 {
-		return &InvalidArgError{Msg: "Thiáº¿u hoáº·c sai Ä‘á»‹nh dáº¡ng userId / groupId"}
+		return &InvalidArgumentError{Msg: "Thiáº¿u hoáº·c sai Ä‘á»‹nh dáº¡ng userId / groupId"}
 	}
 	group, err := s.repo.FindGroupByID(ctx, groupID)
 	if err != nil {
@@ -377,7 +377,7 @@ func (s *service) AddUsersToGroup(ctx context.Context, userIDs []int32, groupID 
 
 func (s *service) CheckGroupUser(ctx context.Context, userID, groupID int32) (bool, error) {
 	if userID == 0 || groupID == 0 {
-		return false, &InvalidArgError{Msg: "Thiáº¿u userId hoáº·c groupId"}
+		return false, &InvalidArgumentError{Msg: "Thiáº¿u userId hoáº·c groupId"}
 	}
 	m, err := s.repo.FindGroupMember(ctx, groupID, userID)
 	if err != nil {
@@ -405,7 +405,7 @@ func (s *service) GetAllGroup(ctx context.Context, userID int32) ([]ChatGroup, e
 
 func (s *service) CreateComment(ctx context.Context, postID, parentID, userID int32, content string) (*Comment, RealnameAvatar, error) {
 	if postID == 0 || userID == 0 || content == "" {
-		return nil, RealnameAvatar{}, &InvalidArgError{Msg: "Missing data"}
+		return nil, RealnameAvatar{}, &InvalidArgumentError{Msg: "Missing data"}
 	}
 	if parentID != 0 {
 		parent, err := s.repo.FindCommentByID(ctx, parentID)
@@ -416,7 +416,7 @@ func (s *service) CreateComment(ctx context.Context, postID, parentID, userID in
 			return nil, RealnameAvatar{}, &NotFoundError{Msg: "Parent comment not found"}
 		}
 		if parent.PostID != postID {
-			return nil, RealnameAvatar{}, &InvalidArgError{Msg: "Parent comment does not belong to this post"}
+			return nil, RealnameAvatar{}, &InvalidArgumentError{Msg: "Parent comment does not belong to this post"}
 		}
 		if parent.IsDelete {
 			return nil, RealnameAvatar{}, &FailedPreconditionError{Msg: "Cannot reply to deleted comment"}
@@ -445,7 +445,7 @@ func (s *service) CreateComment(ctx context.Context, postID, parentID, userID in
 
 func (s *service) GetAllComment(ctx context.Context, postID, userID int32) ([]*CommentNode, error) {
 	if postID == 0 || userID == 0 {
-		return nil, &InvalidArgError{Msg: "Missing postId or userId"}
+		return nil, &InvalidArgumentError{Msg: "Missing postId or userId"}
 	}
 	comments, err := s.repo.ListCommentsByPost(ctx, postID)
 	if err != nil {
@@ -520,7 +520,7 @@ func (s *service) GetComment(ctx context.Context, commentID int32) (*Comment, er
 	}
 	if c == nil {
 		// Báº£n TS dÃ¹ng INVALID_ARGUMENT (khÃ´ng pháº£i NOT_FOUND) á»Ÿ Ä‘Ã¢y.
-		return nil, &InvalidArgError{Msg: "Comment not found"}
+		return nil, &InvalidArgumentError{Msg: "Comment not found"}
 	}
 	return c, nil
 }

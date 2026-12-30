@@ -15,10 +15,10 @@ import (
 	"time"
 
 	"github.com/DANG-PH/auth-service-go/internal/auth/cache"
-	"github.com/DANG-PH/auth-service-go/internal/auth/jwt"
+	"github.com/DANG-PH/auth-service-go/internal/auth/tokens"
 	"github.com/DANG-PH/auth-service-go/internal/auth/mail"
-	"github.com/DANG-PH/auth-service-go/internal/auth/rmq"
-	"github.com/DANG-PH/auth-service-go/internal/auth/template"
+	"github.com/DANG-PH/auth-service-go/internal/auth/redisqueue"
+	"github.com/DANG-PH/auth-service-go/internal/auth/emailtemplate"
 	"github.com/DANG-PH/auth-service-go/internal/config"
 	userpb "github.com/DANG-PH/auth-service-go/internal/protocol/pb/user"
 	"github.com/google/uuid"
@@ -30,11 +30,11 @@ import (
 // các client gRPC (pay/user) có thể nil khi URL trống.
 type Deps struct {
 	Repo     Repository
-	JWT      *jwt.Manager
+	JWT      *tokens.Manager
 	Cache    *cache.Cache
 	Mailer   *mail.Mailer
-	EmailRMQ *rmq.Publisher
-	UserRMQ  *rmq.Publisher
+	EmailRMQ *redisqueue.Publisher
+	UserRMQ  *redisqueue.Publisher
 	Pay      PayClient
 	User     UserClient
 	Log      *slog.Logger
@@ -188,7 +188,7 @@ func (s *service) setTokenVersion(ctx context.Context, db *gorm.DB, userID int64
 }
 
 func (s *service) issueTokens(ctx context.Context, u *User, platform string) (*TokenPair, error) {
-	access, err := s.d.JWT.SignAccess(jwt.AccessClaims{
+	access, err := s.d.JWT.SignAccess(tokens.AccessClaims{
 		UserID:       u.ID,
 		Username:     u.Username,
 		Role:         u.Role,
@@ -198,7 +198,7 @@ func (s *service) issueTokens(ctx context.Context, u *User, platform string) (*T
 	if err != nil {
 		return nil, err
 	}
-	refresh, err := s.d.JWT.SignRefresh(jwt.RefreshClaims{
+	refresh, err := s.d.JWT.SignRefresh(tokens.RefreshClaims{
 		Username: u.Username,
 		JTI:      uuid.NewString(),
 	})
@@ -250,7 +250,7 @@ func (s *service) Register(req RegisterInput) (*RegisterResult, error) {
 		Realname: req.Realname,
 		Role:     RoleUser,
 		Type:     TypeNormal,
-		BiBan:    false,
+		IsBanned:    false,
 	}
 
 	// 1 transaction: auth + outbox (khớp registerSaga TS).
@@ -383,27 +383,30 @@ func (s *service) Login(req LoginInput, platform string) (*LoginResult, error) {
 			s.emitEmail("send_email", map[string]any{
 				"to":      user.Email,
 				"subject": "Cảnh báo bảo mật – Tài khoản bị khóa tạm thời",
-				"html":    template.SecurityAlertEmailTemplate(user.Realname, user.Username),
+				"html":    emailtemplate.SecurityAlertEmailTemplate(user.Realname, user.Username),
 			})
 			return nil, fmt.Errorf("%w: Sai mật khẩu quá nhiều. Tài khoản bị vô hiệu 10 phút", ErrUnauthenticated)
 		}
 		return nil, fmt.Errorf("%w: Sai mật khẩu, vui lòng thử lại", ErrUnauthenticated)
 	}
 
-	if user.BiBan {
+	if user.IsBanned {
 		return nil, fmt.Errorf("%w: Tài khoản đã bị khóa, vui lòng liên hệ Admin", ErrPermissionDenied)
 	}
 
-	otp := generateOTP()
-	if err := s.d.Cache.Set(ctx, "OTP:"+user.Username, otp, 5*time.Minute); err != nil {
+	// Đăng nhập không qua OTP nữa: check mật khẩu xong cấp thẳng token, không gửi
+	// email OTP và không lưu OTP vào cache. VerifyOTP vẫn giữ cho client cũ (web).
+	pair, err := s.issueTokens(ctx, user, platform)
+	if err != nil {
 		return nil, err
 	}
-	s.emitEmail("send_email", map[string]any{
-		"to":      user.Email,
-		"subject": "Xác thực đăng nhập – Ngọc Rồng Online",
-		"html":    template.OTPEmailTemplate(template.UserInfo{Realname: user.Realname, Username: user.Username}, otp),
-	})
-	return &LoginResult{SessionID: sessionID(user.Username)}, nil
+	return &LoginResult{
+		SessionID:    sessionID(user.Username),
+		AccessToken:  pair.AccessToken,
+		RefreshToken: pair.RefreshToken,
+		AuthID:       user.ID,
+		Role:         user.Role,
+	}, nil
 }
 
 func (s *service) CheckAccount(req LoginInput) (*LoginResult, error) {
@@ -415,7 +418,7 @@ func (s *service) CheckAccount(req LoginInput) (*LoginResult, error) {
 		}
 		return nil, err
 	}
-	if user.BiBan {
+	if user.IsBanned {
 		return nil, fmt.Errorf("%w: Tài khoản đã bị khóa, không thể đăng bán", ErrPermissionDenied)
 	}
 	if !checkPassword(req.Password, user.Password) {
@@ -505,7 +508,7 @@ func (s *service) Refresh(refreshToken, platform string) (*TokenPair, error) {
 		}
 		return nil, err
 	}
-	if user.BiBan {
+	if user.IsBanned {
 		return nil, fmt.Errorf("%w: User not allowed", ErrUnauthenticated)
 	}
 	// TS: refresh ký access mới với payload userId/username/role/platform/tokenVersion.
@@ -594,7 +597,7 @@ func (s *service) ChangeEmail(req ChangeEmailInput) error {
 	if changedUser != nil && s.d.Mailer != nil {
 		go func() {
 			if err := s.d.Mailer.SendMail(req.NewEmail, "Email đã được cập nhật",
-				template.ChangeEmailConfirmationTemplate(template.UserInfo{
+				emailtemplate.ChangeEmailConfirmationTemplate(emailtemplate.UserInfo{
 					Realname: changedUser.Realname, Username: changedUser.Username,
 				}, req.NewEmail)); err != nil {
 				s.d.Log.Warn("changeEmail confirmation mail failed", "err", err)
@@ -655,7 +658,7 @@ func (s *service) RequestResetPassword(req RequestResetPasswordInput) error {
 	// TS: mailerService.sendMail trực tiếp (không qua RMQ).
 	if s.d.Mailer != nil {
 		if err := s.d.Mailer.SendMail(user.Email, "OTP reset mật khẩu",
-			template.OTPResetPassTemplate(user.Realname, user.Username, otp)); err != nil {
+			emailtemplate.OTPResetPassTemplate(user.Realname, user.Username, otp)); err != nil {
 			s.d.Log.Warn("reset password OTP mail failed", "err", err)
 		}
 	}
@@ -696,7 +699,7 @@ func (s *service) ResetPassword(req ResetPasswordInput, platform string) error {
 	if s.d.Mailer != nil {
 		go func() {
 			if err := s.d.Mailer.SendMail(user.Email, "Mật khẩu đã được đặt lại",
-				template.ResetPasswordEmailTemplate(template.UserInfo{
+				emailtemplate.ResetPasswordEmailTemplate(emailtemplate.UserInfo{
 					Realname: user.Realname, Username: user.Username,
 				})); err != nil {
 				s.d.Log.Warn("reset password confirmation mail failed", "err", err)
@@ -771,7 +774,7 @@ func (s *service) BanUser(req BanUserInput) (*BanUserResult, error) {
 	if user.Role == RoleAdmin {
 		return nil, fmt.Errorf("%w: ADMIN không thể bị ban", ErrPermissionDenied)
 	}
-	user.BiBan = true
+	user.IsBanned = true
 	if err := s.d.Repo.Save(ctx, s.d.Repo.DB(), user); err != nil {
 		return nil, err
 	}
@@ -790,7 +793,7 @@ func (s *service) UnbanUser(req UnbanUserInput) error {
 	if user.Role == RoleAdmin {
 		return fmt.Errorf("%w: User trên là ADMIN", ErrPermissionDenied)
 	}
-	user.BiBan = false
+	user.IsBanned = false
 	return s.d.Repo.Save(ctx, s.d.Repo.DB(), user)
 }
 
@@ -807,7 +810,7 @@ func (s *service) ChangeRolePartner(req ChangeRolePartnerInput) error {
 	if err != nil {
 		return err
 	}
-	if ParsePayTien(resp) < 50000 {
+	if ParsePayBalance(resp) < 50000 {
 		return fmt.Errorf("%w: Số dư không đủ để nâng role Partner", ErrFailedPrecondition)
 	}
 	if user.Role != RoleUser {
@@ -852,7 +855,7 @@ func (s *service) GetProfile(id int64) (*ProfileResult, error) {
 		}
 		return nil, err
 	}
-	return &ProfileResult{BiBan: u.BiBan, Role: u.Role, AvatarURL: u.AvatarURL, Username: u.Username}, nil
+	return &ProfileResult{IsBanned: u.IsBanned, Role: u.Role, AvatarURL: u.AvatarURL, Username: u.Username}, nil
 }
 
 func (s *service) GetTokenVersion(userID int64) (int64, error) {
@@ -893,7 +896,7 @@ func (s *service) GetBan(userID int64) (bool, error) {
 		}
 		return false, err
 	}
-	return !u.BiBan, nil
+	return !u.IsBanned, nil
 }
 
 func (s *service) GetRealnameAvatar(userIDs []int64) ([]RealnameAvatarInfo, error) {
@@ -903,7 +906,7 @@ func (s *service) GetRealnameAvatar(userIDs []int64) ([]RealnameAvatarInfo, erro
 	return s.d.Repo.FindRealnameAvatar(context.Background(), s.d.Repo.DB(), userIDs)
 }
 
-func (s *service) GetAllUser() ([]UserTraVe, error) {
+func (s *service) GetAllUser() ([]UserSummary, error) {
 	return s.d.Repo.FindAllUser(context.Background(), s.d.Repo.DB())
 }
 
@@ -915,13 +918,13 @@ func (s *service) SendEmailToUser(req SendEmailToUserInput) error {
 		if err != nil {
 			return err
 		}
-		s.emitEmails(emails, req.Title, template.ManagerEmailTemplate(req.Title, req.Content, "", ""))
+		s.emitEmails(emails, req.Title, emailtemplate.ManagerEmailTemplate(req.Title, req.Content, "", ""))
 	case "ADMIN":
 		emails, err := s.d.Repo.FindEmails(ctx, s.d.Repo.DB(), RoleAdmin)
 		if err != nil {
 			return err
 		}
-		s.emitEmails(emails, req.Title, template.ManagerEmailTemplate(req.Title, req.Content, "ADMIN", "HDGSTUDIO"))
+		s.emitEmails(emails, req.Title, emailtemplate.ManagerEmailTemplate(req.Title, req.Content, "ADMIN", "HDGSTUDIO"))
 	default:
 		user, err := s.findUser(ctx, s.d.Repo.DB(), req.Who)
 		if err != nil {
@@ -933,7 +936,7 @@ func (s *service) SendEmailToUser(req SendEmailToUserInput) error {
 		s.emitEmail("send_email", map[string]any{
 			"to":      user.Email,
 			"subject": req.Title,
-			"html":    template.ManagerEmailTemplate(req.Title, req.Content, user.Realname, user.Username),
+			"html":    emailtemplate.ManagerEmailTemplate(req.Title, req.Content, user.Realname, user.Username),
 		})
 	}
 	return nil
@@ -982,7 +985,7 @@ func (s *service) LoginWithGoogle(tokenFromGoogle, platform string) (*GoogleLogi
 			return nil, err
 		}
 	}
-	if user.BiBan {
+	if user.IsBanned {
 		return nil, fmt.Errorf("%w: Tài khoản đã bị khóa, vui lòng liên hệ Admin", ErrPermissionDenied)
 	}
 	pair, err := s.issueTokens(ctx, user, platform)
@@ -1028,7 +1031,7 @@ func (s *service) registerWithGoogle(ctx context.Context, payload *GooglePayload
 		Role:      RoleUser,
 		Type:      TypeGoogle,
 		AvatarURL: payload.Picture,
-		BiBan:     false,
+		IsBanned:     false,
 	}
 	tx := s.d.Repo.Begin()
 	if err := s.d.Repo.Save(ctx, tx, user); err != nil {
@@ -1062,7 +1065,7 @@ func (s *service) registerWithGoogle(ctx context.Context, payload *GooglePayload
 		savedUser := *user
 		go func() {
 			_ = s.d.Mailer.SendMail(savedUser.Email, "[NRO]Chào mừng tân thủ",
-				template.ManagerEmailTemplate(
+				emailtemplate.ManagerEmailTemplate(
 					fmt.Sprintf("Chào mừng người chơi <br> %s", savedUser.Realname),
 					fmt.Sprintf("Chào mừng bạn đã đến với thế giới Ngọc rồng online (thông qua cách đăng ký với google)<br><br>Đây là tài khoản đăng nhập game của bạn:<br><br><b>username</b>: %s<br><br><b>password</b>: %s<br><br>Vui lòng không chia sẻ thông tin trên cho bất kỳ ai<br><br><i>Lưu ý: Bạn có thể đổi mật khẩu tại website của game, bạn có thể dùng tài khoản này hoặc login bằng google trên website</i>.<br><br>Xin cảm ơn!", savedUser.Username, passwordAccount),
 					savedUser.Realname, "",

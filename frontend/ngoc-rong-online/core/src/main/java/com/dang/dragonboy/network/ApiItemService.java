@@ -55,7 +55,9 @@ public class ApiItemService {
                     JsonObject obj = gson.fromJson(jsonResponse, JsonObject.class);
 
                     // Lấy array bên trong key "items"
-                    JsonArray itemsArray = obj.getAsJsonArray("items");
+                    // Gateway marshal proto bằng protojson EmitUnpopulated=false:
+                    // mảng rỗng bị omit key "items" hẳn -> guard null ở client.
+                    JsonArray itemsArray = obj != null && obj.has("items") && obj.get("items").isJsonArray() ? obj.getAsJsonArray("items") : new JsonArray();
 
                     // Chuyển JsonArray thành List<ItemCanLuu>
                     ItemCanLuu[] itemss = gson.fromJson(itemsArray, ItemCanLuu[].class);
@@ -108,7 +110,9 @@ public class ApiItemService {
                     JsonObject obj = gson.fromJson(jsonResponse, JsonObject.class);
 
                     // Lấy array bên trong key "items"
-                    JsonArray itemsArray = obj.getAsJsonArray("items");
+                    // Gateway marshal proto bằng protojson EmitUnpopulated=false:
+                    // mảng rỗng bị omit key "items" hẳn -> guard null ở client.
+                    JsonArray itemsArray = obj != null && obj.has("items") && obj.get("items").isJsonArray() ? obj.getAsJsonArray("items") : new JsonArray();
 
                     // Chuyển JsonArray thành List<ItemCanLuu>
                     ItemCanLuu[] items = gson.fromJson(itemsArray, ItemCanLuu[].class);
@@ -123,8 +127,11 @@ public class ApiItemService {
 
     // lấy items từ itemUuids
     public static List<ItemCanLuu> getItemsByItemUuids(List<String> itemUuids) {
-        new Thread(() -> {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
 
+            }
         }).start();
         try {
             URL url = new URL(BASE_URL + "/itemUuids");
@@ -170,7 +177,9 @@ public class ApiItemService {
                     String jsonResponse = response.toString();
 
                     JsonObject obj = gson.fromJson(jsonResponse, JsonObject.class);
-                    JsonArray itemsArray = obj.getAsJsonArray("items");
+                    // Gateway marshal proto bằng protojson EmitUnpopulated=false:
+                    // mảng rỗng bị omit key "items" hẳn -> guard null ở client.
+                    JsonArray itemsArray = obj != null && obj.has("items") && obj.get("items").isJsonArray() ? obj.getAsJsonArray("items") : new JsonArray();
 
                     ItemCanLuu[] items = gson.fromJson(itemsArray, ItemCanLuu[].class);
                     return Arrays.asList(items);

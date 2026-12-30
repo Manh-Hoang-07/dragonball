@@ -20,8 +20,9 @@ import (
 	socialpb "github.com/DANG-PH/api-gateway-go/internal/protocol/pb/socialnetwork"
 	userpb "github.com/DANG-PH/api-gateway-go/internal/protocol/pb/user"
 
+	"github.com/DANG-PH/api-gateway-go/internal/grpcinternal"
+
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 type Clients struct {
@@ -41,14 +42,14 @@ type Clients struct {
 	conns          []*grpc.ClientConn
 }
 
-func New(log *slog.Logger, urls map[string]string, namespace string) *Clients {
+func New(log *slog.Logger, urls map[string]string, namespace, internalToken string) *Clients {
 	c := &Clients{CacheNamespace: namespace}
 	dial := func(name, url string) *grpc.ClientConn {
 		if url == "" {
 			log.Warn("downstream url empty, client disabled", "service", name)
 			return nil
 		}
-		conn, err := grpc.NewClient(url, grpc.WithTransportCredentials(insecure.NewCredentials()))
+		conn, err := grpc.NewClient(url, grpcinternal.DialOptions(internalToken)...)
 		if err != nil {
 			log.Warn("dial downstream failed", "service", name, "err", err)
 			return nil

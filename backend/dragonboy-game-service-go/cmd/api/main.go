@@ -36,23 +36,21 @@ func main() {
 		os.Exit(1)
 	}
 
+	// signal handling — graceful shutdown trên SIGINT/SIGTERM.
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
 	errCh := make(chan error, 1)
-
-	go func() {
-		errCh <- a.Run()
-	}()
-
-	sigCh := make(chan os.Signal, 1)
-
-	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
+	go func() { errCh <- a.Run(ctx) }()
 
 	select {
-	case sig := <-sigCh:
-		log.Info("signal received", "signal", sig.String())
-
+	case <-ctx.Done():
+		log.Info("signal received, shutting down")
 	case err := <-errCh:
-		log.Error("server failed", "err", err)
-		os.Exit(1)
+		if err != nil {
+			log.Error("server failed", "err", err)
+			os.Exit(1)
+		}
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

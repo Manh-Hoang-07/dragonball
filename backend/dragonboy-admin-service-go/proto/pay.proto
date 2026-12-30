@@ -12,8 +12,8 @@ import "admin.proto";
 message Pay {
   int32 id = 1;
   int32 userId = 2;
-  string tien = 3;     // sÃƒÂ¡Ã‚Â»Ã¢â‚¬Ëœ tiÃƒÂ¡Ã‚Â»Ã‚Ân
-  string status = 4;   // "open" hoÃƒÂ¡Ã‚ÂºÃ‚Â·c "locked"
+  int64 balance = 3;   // so du (VND, nguyen)
+  string status = 4;   // "OPEN" hoac "LOCKED"
   string updatedAt = 5;
 }
 
@@ -32,7 +32,7 @@ message UpdateMoneyRequest {
 // Request thay Ãƒâ€žÃ¢â‚¬ËœÃƒÂ¡Ã‚Â»Ã¢â‚¬Â¢i trÃƒÂ¡Ã‚ÂºÃ‚Â¡ng thÃƒÆ’Ã‚Â¡i tÃƒÆ’Ã‚Â i khoÃƒÂ¡Ã‚ÂºÃ‚Â£n (lock/unlock)
 message UpdateStatusRequest {
   int32 userId = 1;
-  string status = 2;   // "open" hoÃƒÂ¡Ã‚ÂºÃ‚Â·c "locked"
+  string status = 2;   // "OPEN" hoac "LOCKED"
 }
 
 // Request khÃƒÂ¡Ã‚Â»Ã…Â¸i tÃƒÂ¡Ã‚ÂºÃ‚Â¡o vÃƒÆ’Ã‚Â­ mÃƒÂ¡Ã‚Â»Ã¢â‚¬Âºi khi tÃƒÂ¡Ã‚ÂºÃ‚Â¡o user
@@ -92,7 +92,7 @@ message Finance {
   int32 id = 1;
   int32 userId = 2;
   string type = 3;   // NAP hoÃƒÂ¡Ã‚ÂºÃ‚Â·c RUT
-  double amount = 4;
+  int64 amount = 4;
   string create_at = 5;
 }
 
@@ -101,7 +101,7 @@ message Finance {
 message CreateFinanceRequest {
   int32 userId = 1;
   string type = 2;   // NAP hoÃƒÂ¡Ã‚ÂºÃ‚Â·c RUT
-  double amount = 3;
+  int64 amount = 3;
 }
 
 message GetFinanceByUserRequest {
@@ -119,9 +119,9 @@ message ListFinanceResponse {
 }
 
 message FinanceSummaryResponse {
-  double total_nap = 1;
-  double total_rut = 2;
-  double balance = 3; // tÃƒÂ¡Ã‚Â»Ã¢â‚¬Â¢ng nÃƒÂ¡Ã‚ÂºÃ‚Â¡p - tÃƒÂ¡Ã‚Â»Ã¢â‚¬Â¢ng rÃƒÆ’Ã‚Âºt
+  int64 total_nap = 1;
+  int64 total_rut = 2;
+  int64 balance = 3;
 }
 
 

@@ -3,6 +3,8 @@ package com.dang.dragonboy.websocket;
 import com.badlogic.gdx.Gdx;
 import com.dang.dragonboy.du_lieu.DuLieuNguoiChoi;
 import com.dang.dragonboy.du_lieu.State_Management;
+import com.dang.dragonboy.he_thong.Callback;
+import com.dang.dragonboy.network.DTO.ShopItemServerData;
 import com.dang.dragonboy.hien_thi.VeHUD;
 import com.dang.dragonboy.item.Item;
 import com.dang.dragonboy.item.ItemData;
@@ -11,6 +13,8 @@ import com.dang.dragonboy.network.ApiItemService;
 import com.dang.dragonboy.network.ApiService;
 import com.dang.dragonboy.network.DTO.ItemCanLuu;
 import com.dang.dragonboy.network.DTO.RongThanState;
+import com.dang.dragonboy.skill.SkillCatalog;
+import com.dang.dragonboy.skill.SkillDef;
 import com.dang.dragonboy.xu_ly_map.npc.ShopCache;
 import com.google.gson.Gson;
 import org.json.JSONArray;
@@ -356,10 +360,20 @@ public class WorldState {
 
             VeHUD veHUD = State_Management.getVeHUD();
             if (veHUD != null && veHUD.daClickVaoNpc && veHUD.npcHienTai != null) {
-                if (veHUD.npcHienTai.npcHUDrender.ui_npc instanceof admin_thanhle ui) {
-                    ApiService.layShopCuaNpc(npcId, data -> {
-                        ShopCache.getInstance().luu(npcId, data);
-                        Gdx.app.postRunnable(() -> ui.apDungDuLieuShop(data));
+                if (veHUD.npcHienTai.npcHUDrender.ui_npc instanceof admin_thanhle) {
+                    final admin_thanhle ui = (admin_thanhle) veHUD.npcHienTai.npcHUDrender.ui_npc;
+                    final int npcIdFinal = npcId;
+                    ApiService.layShopCuaNpc(npcId, new Callback<List<ShopItemServerData>>() {
+                        @Override
+                        public void onResult(final List<ShopItemServerData> data) {
+                            ShopCache.getInstance().luu(npcIdFinal, data);
+                            Gdx.app.postRunnable(new Runnable() {
+                                @Override
+                                public void run() {
+                                    ui.apDungDuLieuShop(data);
+                                }
+                            });
+                        }
                     });
                 }
             }
@@ -459,31 +473,55 @@ public class WorldState {
             if (action.isEmpty() || itemUuid.isEmpty()) return;
 
             switch (action) {
-                case "add" -> {
-                    tradeExecutor.submit(() -> {
-                        List<String> listt = new ArrayList<>();
-                        listt.add(itemUuid);
-                        List<ItemCanLuu> itemData = ApiItemService.getItemsByItemUuids(listt);
-                        // Check cả null lẫn empty trước khi get(0)
-                        if (itemData == null || itemData.isEmpty()) return;
-                        System.out.println("Item UUID nhận: " + itemData.toArray());
+                case "add": {
+                    final String itemUuidFinal = itemUuid;
+                    final DuLieuNguoiChoi duLieuFinal = duLieuNguoiChoi;
+                    tradeExecutor.submit(new Runnable() {
+                        @Override
+                        public void run() {
+                            List<String> listt = new ArrayList<>();
+                            listt.add(itemUuidFinal);
+                            List<ItemCanLuu> itemData = ApiItemService.getItemsByItemUuids(listt);
+                            // Check cả null lẫn empty trước khi get(0)
+                            if (itemData == null || itemData.isEmpty()) return;
+                            System.out.println("Item UUID nhận: " + itemData.toArray());
 
-                        Gdx.app.postRunnable(() -> {
-                            boolean exists = duLieuNguoiChoi.hanhTrangGiaoDichPlayer2
-                                .stream().anyMatch(i -> i.uuid.equals(itemUuid));
-                            if (exists) return;
+                            final List<ItemCanLuu> itemDataFinal = itemData;
+                            Gdx.app.postRunnable(new Runnable() {
+                                @Override
+                                public void run() {
+                                    boolean exists = false;
+                                    for (Item i : duLieuFinal.hanhTrangGiaoDichPlayer2) {
+                                        if (i.uuid.equals(itemUuidFinal)) {
+                                            exists = true;
+                                            break;
+                                        }
+                                    }
+                                    if (exists) return;
 
-                            duLieuNguoiChoi.hanhTrangGiaoDichPlayer2.add(buildItem(itemData.get(0)));
-                        });
+                                    duLieuFinal.hanhTrangGiaoDichPlayer2.add(buildItem(itemDataFinal.get(0)));
+                                }
+                            });
+                        }
                     });
                 }
-                case "remove" -> {
+                    break;
+                case "remove": {
+                    final String itemUuidFinal = itemUuid;
+                    final DuLieuNguoiChoi duLieuFinal = duLieuNguoiChoi;
                     // Không cần gọi API
-                    Gdx.app.postRunnable(() ->
-                        duLieuNguoiChoi.hanhTrangGiaoDichPlayer2
-                            .removeIf(i -> i.uuid.equals(itemUuid))
-                    );
+                    Gdx.app.postRunnable(new Runnable() {
+                        @Override
+                        public void run() {
+                            for (int i = duLieuFinal.hanhTrangGiaoDichPlayer2.size() - 1; i >= 0; i--) {
+                                if (duLieuFinal.hanhTrangGiaoDichPlayer2.get(i).uuid.equals(itemUuidFinal)) {
+                                    duLieuFinal.hanhTrangGiaoDichPlayer2.remove(i);
+                                }
+                            }
+                        }
+                    });
                 }
+                    break;
             }
 
         } catch (Exception e) {
@@ -601,18 +639,22 @@ public class WorldState {
             PlayerState ps = players.get(userId);
             if (ps == null) return;
 
-            switch (skillId) {
-                case "Tái tạo năng lượng" -> {
+            SkillDef def = SkillCatalog.byCode(skillId);
+            if (def == null) return;
+            switch (def.code) {
+                case "xd-3": // Tái tạo năng lượng
                     ps.dangTtnl = true;
-                }
-                case "Biến hình" -> {
+                    break;
+                case "xd-4": // Biến hình
                     ps.timeChoBienKhi = 2f;
-                }
-                case "Huýt sáo" -> {
+                    break;
+                case "xd-6": // Huýt sáo
 //                    ps.timeHuytSao = 45f;
                     ps.dangHuytSao = true;
                     ps.chuaSetTimeHuytSao = true;
-                }
+                    break;
+                default:
+                    break;
             }
 
             System.out.println("Vẽ animation skill");
@@ -632,16 +674,20 @@ public class WorldState {
             PlayerState ps = players.get(userId);
             if (ps == null) return;
 
-            switch (skillId) {
-                case "Tái tạo năng lượng" -> {
+            SkillDef def = SkillCatalog.byCode(skillId);
+            if (def == null) return;
+            switch (def.code) {
+                case "xd-3":
                     ps.huyTtnl();
-                }
-                case "Biến hình" -> {
+                    break;
+                case "xd-4":
                     ps.huyBienKhi();
-                }
-                case "Huýt sáo" -> {
+                    break;
+                case "xd-6":
                     ps.huyHuytSao();
-                }
+                    break;
+                default:
+                    break;
             }
 
             System.out.println("Hủy animation skill");
@@ -668,22 +714,28 @@ public class WorldState {
                 PlayerState ps = players.get(userId);
                 if (ps == null) return;
 
-                switch (skillId) {
-                    case "Tái tạo năng lượng" -> {
+                SkillDef def = SkillCatalog.byCode(skillId);
+                if (def == null) return;
+                switch (def.code) {
+                    case "xd-3":
                         ps.dangTtnl = true;
-                    }
-                    case "Biến hình" -> {
+                        break;
+                    case "xd-4": {
                         float totalTime = 2f;
                         float remaining = totalTime - elapsed;
                         if (remaining > 0) {
                             ps.timeChoBienKhi = remaining;
                         }
                     }
-                    case "Huýt sáo" -> {
+                        break;
+                    case "xd-6": {
 //                        ps.timeHuytSao = 45f;
                         ps.dangHuytSao = true;
                         ps.chuaSetTimeHuytSao = true;
                     }
+                        break;
+                    default:
+                        break;
                 }
             }
         } catch (Exception e) {

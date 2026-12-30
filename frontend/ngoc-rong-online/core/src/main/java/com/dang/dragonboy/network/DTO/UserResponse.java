@@ -30,5 +30,8 @@ public class UserResponse {
     public boolean biBan;
     public String role;
 
-    public List<Integer> danhSachVatPhamWeb;
+    // Server có thể bỏ hẳn key này khi mảng rỗng (protojson
+    // EmitUnpopulated=false) -> field này phải có mặc định rỗng, nếu
+    // không saveGame() sẽ ném NPE khi duyệt danh sách.
+    public List<Integer> danhSachVatPhamWeb = new ArrayList<>();
 }

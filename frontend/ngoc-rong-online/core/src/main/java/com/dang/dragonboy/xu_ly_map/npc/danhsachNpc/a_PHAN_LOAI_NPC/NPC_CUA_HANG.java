@@ -131,22 +131,42 @@ public class NPC_CUA_HANG {
         float baseX = (width/4.91f)+15 + x, baseY = y + 19;
 
         switch (item.getLoai()) {
-            case VANBAY, DEOLUNG, AURA, HUYHIEU, BONGTAI, NANGSKILL, VE_QUAY_NPC_HAIDANG -> {
+            case VANBAY:
+            case DEOLUNG:
+            case AURA:
+            case HUYHIEU:
+            case BONGTAI:
+            case NANGSKILL:
+            case VE_QUAY_NPC_HAIDANG:
                 layout.setText(veHUD.fontCapSKill, item.getMoTa());
                 veHUD.fontCapSKill.draw(batch, layout, baseX, baseY);
-            }
-            case GIAPLUYENTAP -> {
+                break;
+            case GIAPLUYENTAP: {
                 String text = "Hiệu lực trong " +
                     (item.getHanSuDung() > 60f ? (int) (item.getHanSuDung() / 60f) + " phút" : (int) item.getHanSuDung() + " giây");
                 layout.setText(veHUD.fontCapSKill, text);
                 veHUD.fontCapSKill.draw(batch, layout, baseX, baseY);
             }
-            case CAITRANG, AVATAR -> veChiSoCaiTrang(batch,veHUD, item, baseX, baseY);
-            case AO -> veChiSoDon(batch,veHUD, "Giáp+" + item.getChiso()[4], item, baseX, baseY);
-            case QUAN -> veChiSoDon(batch,veHUD, "HP+" + item.getChiso()[9], item, baseX, baseY);
-            case GANG -> veChiSoDon(batch,veHUD, "Tấn công+" + item.getChiso()[11], item, baseX, baseY);
-            case GIAY -> veChiSoDon(batch,veHUD, "KI+" + item.getChiso()[10], item, baseX, baseY);
-            case RADA -> veChiSoDon(batch,veHUD, "Chí mạng+" + item.getChiso()[3] + "%", item, baseX, baseY);
+                break;
+            case CAITRANG:
+            case AVATAR:
+                veChiSoCaiTrang(batch,veHUD, item, baseX, baseY);
+                break;
+            case AO:
+                veChiSoDon(batch,veHUD, "Giáp+" + item.getChiso()[4], item, baseX, baseY);
+                break;
+            case QUAN:
+                veChiSoDon(batch,veHUD, "HP+" + item.getChiso()[9], item, baseX, baseY);
+                break;
+            case GANG:
+                veChiSoDon(batch,veHUD, "Tấn công+" + item.getChiso()[11], item, baseX, baseY);
+                break;
+            case GIAY:
+                veChiSoDon(batch,veHUD, "KI+" + item.getChiso()[10], item, baseX, baseY);
+                break;
+            case RADA:
+                veChiSoDon(batch,veHUD, "Chí mạng+" + item.getChiso()[3] + "%", item, baseX, baseY);
+                break;
         }
     }
 

@@ -9,8 +9,8 @@ import (
 
 	pb "github.com/DANG-PH/admin-service-go/internal/protocol/pb"
 
+	"github.com/DANG-PH/admin-service-go/internal/grpcinternal"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 // Client là contract dùng trong domain (consumer defines interface).
@@ -34,11 +34,11 @@ type client struct {
 }
 
 // New dial PAY_URL (insecure — khớp NestJS Transport.GRPC mặc định trong TS).
-func New(addr string) (Client, error) {
+func New(addr, internalToken string) (Client, error) {
 	if addr == "" {
 		return nil, errors.New("PAY_URL is required")
 	}
-	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(addr, grpcinternal.DialOptions(internalToken)...)
 	if err != nil {
 		return nil, err
 	}

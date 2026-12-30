@@ -29,13 +29,17 @@ public class ThemItemTest {
         this.duLieu = duLieu;
     }
     public void themItemTest() {
-        new Thread(() -> {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
             // HTTP chạy trên background thread
-            List<ItemCanLuu> itemTuDatabase = ApiItemService.getItems();
+            final List<ItemCanLuu> itemTuDatabase = ApiItemService.getItems();
 
             // Xử lý data + update GL objects phải về GL thread
-            Gdx.app.postRunnable(() -> {
-                this.duLieu.setLaiHanhTrangTuDatabase(itemTuDatabase);
+            Gdx.app.postRunnable(new Runnable() {
+                @Override
+                public void run() {
+                ThemItemTest.this.duLieu.setLaiHanhTrangTuDatabase(itemTuDatabase);
 //                duLieu.themItemVaoHanhTrangNoSave(new Item(
 //                    "candauvan", "Cân Đẩu Vân", LoaiItem.VANBAY,
 //                    "vatpham/vanbay/candauvan/candauvan.png",
@@ -43,7 +47,9 @@ public class ThemItemTest {
 //                    new int[]{0,0,0,0,0,0,0,0,0,0,0,0,0},
 //                    "all", 1500000L, null, 0, 0, 0, -1
 //                ));
+                }
             });
+            }
         }).start();
 
 //        duLieu.themItemVaoHanhTrang(new Item(

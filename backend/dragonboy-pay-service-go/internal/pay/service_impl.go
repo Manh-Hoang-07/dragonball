@@ -88,7 +88,7 @@ func (s *service) UpdateMoney(ctx context.Context, userID int32, amount int64, i
 					Pay: &Pay{
 						ID:        cached.Pay.ID,
 						UserID:    cached.Pay.UserID,
-						Tien:      cached.Pay.Tien,
+						Balance:   cached.Pay.Balance,
 						Status:    cached.Pay.Status,
 						UpdatedAt: parseRFC3339(cached.Pay.UpdatedAt),
 					},
@@ -106,29 +106,18 @@ func (s *service) UpdateMoney(ctx context.Context, userID int32, amount int64, i
 		if p == nil {
 			return &NotFoundError{Msg: "Không tìm thấy ví của user"}
 		}
-		if p.Status == "locked" {
+		if p.Status == "LOCKED" {
 			return &PermissionDeniedError{Msg: "Ví của bạn đã bị khóa"}
 		}
 
-		// STEP 5: tính số dư mới. TS: Number(pay.tien), Number(data.amount),
-		// kiểm tra Number.isFinite cả hai. Ở Go amount là int64 (finite),
-		// nên chỉ tien có thể không parse được -> INVALID_ARGUMENT.
-		currentMoney, perr := strconv.ParseFloat(p.Tien, 64)
-		if perr != nil || math.IsNaN(currentMoney) || math.IsInf(currentMoney, 0) {
-			return &InvalidArgumentError{Msg: "Giá trị tiền không hợp lệ"}
-		}
-		delta := float64(amount)
-		if !finite64(delta) {
-			return &InvalidArgumentError{Msg: "Giá trị tiền không hợp lệ"}
-		}
-		newMoney := currentMoney + delta
+		// STEP 5: tính số dư mới (int64 — không còn parse string nữa).
+		newMoney := p.Balance + amount
 		if newMoney < 0 {
 			return &FailedPreconditionError{Msg: "Số dư không đủ"}
 		}
 
-		// STEP 6: update ví. TS: pay.tien = String(newMoney) — giữ nguyên
-		// định dạng số của JS (vd 100000 -> "100000", 1.5 -> "1.5").
-		p.Tien = jsNumberString(newMoney)
+		// STEP 6: update ví.
+		p.Balance = newMoney
 		p.UpdatedAt = time.Now()
 		if err := s.repo.SavePayInTx(ctx, tx, p); err != nil {
 			return err
@@ -142,7 +131,7 @@ func (s *service) UpdateMoney(ctx context.Context, userID int32, amount int64, i
 			Pay: &CachedPay{
 				ID:        p.ID,
 				UserID:    p.UserID,
-				Tien:      p.Tien,
+				Balance:   p.Balance,
 				Status:    p.Status,
 				UpdatedAt: p.UpdatedAt.Format(time.RFC3339Nano),
 			},
@@ -161,7 +150,7 @@ func (s *service) UpdateMoney(ctx context.Context, userID int32, amount int64, i
 	return result, nil
 }
 
-func finite64(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }
+
 
 // jsNumberString mirror JS String(number): số nguyên thì không có ".0",
 // số thập phân thì dùng decimal ngắn nhất (như strconv.FormatFloat 'g' -1).
@@ -199,7 +188,7 @@ func (s *service) UpdateStatus(ctx context.Context, userID int32, status string)
 		return nil, err
 	}
 	msg := "Đã mở khóa ví"
-	if status == "locked" {
+	if status == "LOCKED" {
 		msg = "Đã khóa ví"
 	}
 	return &PayResult{Pay: p, Message: msg}, nil
@@ -215,7 +204,7 @@ func (s *service) CreatePay(ctx context.Context, userID int32) (*PayResult, erro
 	if existed != nil {
 		return nil, &AlreadyExistsError{Msg: "Ví đã tồn tại"}
 	}
-	p := &Pay{UserID: userID, Tien: "0", Status: "open", UpdatedAt: time.Now()}
+	p := &Pay{UserID: userID, Balance: 0, Status: "OPEN", UpdatedAt: time.Now()}
 	if err := s.repo.Create(ctx, p); err != nil {
 		return nil, err
 	}

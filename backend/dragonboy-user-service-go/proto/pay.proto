@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package pay;
 
-option go_package = "github.com/DANG-PH/user-service-go/internal/protocol/pb;pb";
+option go_package = "github.com/DANG-PH/user-service-go/internal/protocol/pb/pay;pay";
 
 // ---- Message Definitions ----
 
@@ -10,8 +10,8 @@ option go_package = "github.com/DANG-PH/user-service-go/internal/protocol/pb;pb"
 message Pay {
   int32 id = 1;
   int32 userId = 2;
-  string tien = 3;     // số tiền
-  string status = 4;   // "open" hoặc "locked"
+  int64 balance = 3;   // số dư (VND, nguyên)
+  string status = 4;   // "OPEN" hoặc "LOCKED"
   string updatedAt = 5;
 }
 
@@ -30,7 +30,7 @@ message UpdateMoneyRequest {
 // Request thay đổi trạng thái tài khoản (lock/unlock)
 message UpdateStatusRequest {
   int32 userId = 1;
-  string status = 2;   // "open" hoặc "locked"
+  string status = 2;   // "OPEN" hoặc "LOCKED"
 }
 
 // Request khởi tạo ví mới khi tạo user
@@ -89,7 +89,7 @@ message Finance {
   int32 id = 1;
   int32 userId = 2;
   string type = 3;   // NAP hoặc RUT
-  double amount = 4;
+  int64 amount = 4;
   string create_at = 5;
 }
 
@@ -98,7 +98,7 @@ message Finance {
 message CreateFinanceRequest {
   int32 userId = 1;
   string type = 2;   // NAP hoặc RUT
-  double amount = 3;
+  int64 amount = 3;
 }
 
 message GetFinanceByUserRequest {
@@ -116,7 +116,7 @@ message ListFinanceResponse {
 }
 
 message FinanceSummaryResponse {
-  double total_nap = 1;
-  double total_rut = 2;
-  double balance = 3; // tổng nạp - tổng rút
+  int64 total_nap = 1;
+  int64 total_rut = 2;
+  int64 balance = 3; // tổng nạp - tổng rút
 }

@@ -12,7 +12,7 @@ const (
 	PhaseFailed       Phase = "FAILED"
 )
 
-// State là domain model — mirror @Entity('saga_state') (saga-state.entity.ts).
+// State là domain model — bảng saga_states (cũ: @Entity('saga_state')).
 type State struct {
 	SagaID           string
 	Phase            Phase

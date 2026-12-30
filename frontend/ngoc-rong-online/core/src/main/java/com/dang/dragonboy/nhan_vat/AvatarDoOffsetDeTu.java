@@ -2,10 +2,11 @@ package com.dang.dragonboy.nhan_vat;
 
 import com.dang.dragonboy.du_lieu.TrangThaiDeTu;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.List;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 public class AvatarDoOffsetDeTu {
 
     private static final Map<String, Map<TrangThaiDeTu, List<DoLechModular>>> OFFSET_AVATAR = new HashMap<>();
@@ -119,9 +120,9 @@ public class AvatarDoOffsetDeTu {
     public static Map<TrangThaiDeTu, List<DoLechModular>> getOffset(String avatar, String ao, String quan) {
         Map<TrangThaiDeTu, List<DoLechModular>> result = new HashMap<>();
 
-        Map<TrangThaiDeTu, List<DoLechModular>> lechAvt = OFFSET_AVATAR.getOrDefault(avatar, getMacDinh());
-        Map<TrangThaiDeTu, List<DoLechModular>> lechAo = OFFSET_AO.getOrDefault(ao, getMacDinh());
-        Map<TrangThaiDeTu, List<DoLechModular>> lechQuan = OFFSET_QUAN.getOrDefault(quan, getMacDinh());
+        Map<TrangThaiDeTu, List<DoLechModular>> lechAvt = OFFSET_AVATAR.containsKey(avatar) ? OFFSET_AVATAR.get(avatar) : getMacDinh();
+        Map<TrangThaiDeTu, List<DoLechModular>> lechAo = OFFSET_AO.containsKey(ao) ? OFFSET_AO.get(ao) : getMacDinh();
+        Map<TrangThaiDeTu, List<DoLechModular>> lechQuan = OFFSET_QUAN.containsKey(quan) ? OFFSET_QUAN.get(quan) : getMacDinh();
 
         for (TrangThaiDeTu tt : TrangThaiDeTu.values()) {
             List<DoLechModular> la = lechAvt.get(tt);
@@ -191,7 +192,7 @@ public class AvatarDoOffsetDeTu {
     }
 
     private static List<DoLechModular> lechChan() {
-        return List.of(
+        return Arrays.asList(
             new DoLechModular(0f, 0f, 0f, 0f,0,0),
             new DoLechModular(0f, 0f, 0f, 0f,0,0),
             new DoLechModular(0f, 0f, 0f, 0f,0,0),

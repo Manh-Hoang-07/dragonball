@@ -8,10 +8,10 @@ import (
 // Sentinel errors — handler map sang gRPC codes. Giữ nguyên thông điệp
 // tiếng Việt của bản TS ở handler; service không biết gì về gRPC.
 var (
-	ErrUserNotFound        = errors.New("User không tồn tại")
+	ErrNotFound        = errors.New("User không tồn tại")
 	ErrInvalidAmount       = errors.New("Số tiền phải lớn hơn 0")
-	ErrInsufficientVangWeb = errors.New("Không đủ vàng nạp")
-	ErrInsufficientNgocWeb = errors.New("Không đủ ngọc nạp")
+	ErrInsufficientWebGold = errors.New("Không đủ vàng nạp")
+	ErrInsufficientWebGems = errors.New("Không đủ ngọc nạp")
 	ErrInvalidBalanceType  = errors.New("Loại balance không hợp lệ")
 	ErrInvalidRequest      = errors.New("Username hoặc itemId không tìm thấy")
 	ErrInsufficientBalance = errors.New("Số dư không đủ để mua đồ")
@@ -36,13 +36,13 @@ type Service interface {
 	GetProfile(ctx context.Context, authID int32) (*User, error)
 	SaveGame(ctx context.Context, u *User) error
 	GetBalance(ctx context.Context, authID int32) (*GameStats, error)
-	UseVangNapTuWeb(ctx context.Context, authID int32, amount int64) (*GameStats, error)
-	UseNgocNapTuWeb(ctx context.Context, authID int32, amount int64) (*GameStats, error)
+	UseWebGold(ctx context.Context, authID int32, amount int64) (*GameStats, error)
+	UseWebGems(ctx context.Context, authID int32, amount int64) (*GameStats, error)
 	UpdateBalance(ctx context.Context, authID int32, typ string, amount int64) (*GameStats, error)
-	AddVangNapTuWeb(ctx context.Context, authID int32, amount int64) (*GameStats, error)
-	AddNgocNapTuWeb(ctx context.Context, authID int32, amount int64) (*GameStats, error)
-	GetTop10BySucManh(ctx context.Context) ([]TopEntry, error)
-	GetTop10ByVang(ctx context.Context) ([]TopEntry, error)
+	AddWebGold(ctx context.Context, authID int32, amount int64) (*GameStats, error)
+	AddWebGems(ctx context.Context, authID int32, amount int64) (*GameStats, error)
+	GetTop10ByPower(ctx context.Context) ([]TopEntry, error)
+	GetTop10ByGold(ctx context.Context) ([]TopEntry, error)
 	AddItemWeb(ctx context.Context, authID int32, itemID int32) (string, error)
 	GetItemsWeb(ctx context.Context, authID int32) ([]*WebItem, error)
 	UseItemWeb(ctx context.Context, authID int32, itemIDs []int32) error

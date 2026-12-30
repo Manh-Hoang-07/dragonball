@@ -89,6 +89,15 @@ public class ManHinhLangAru implements Screen {
                 mapNhaGohan = thongtin.mapTr;
                 GameSocket.guiSetMap("Nhà Gôhan", "Làng Aru", thongtin.nhanVat);
             }
+            if ("vachnuiaru".equals(thongtin.mapTruoc)) {
+                // Quay tu Vach nui Aru (Map 39) ve: dat o mep trai tren mat dat.
+                thongtin.nhanVat.datToaDo(10, 175);
+                if (thongtin.hud.getDuLieuNguoiChoi().coDeTu()) {
+                    thongtin.hud.getDuLieuNguoiChoi().deTu.datToaDo(10 + (thongtin.nhanVat.getFlipX() ? 50f : -50f), 175);
+                }
+                mapDoiHoaCuc = null;
+                GameSocket.guiSetMap("Map 39", "Làng Aru", thongtin.nhanVat);
+            }
             if ("doihoacuc".equals(thongtin.mapTruoc)) {
                 thongtin.nhanVat.datToaDo(2390, 175);
                 if (thongtin.hud.getDuLieuNguoiChoi().coDeTu()) {
@@ -103,11 +112,13 @@ public class ManHinhLangAru implements Screen {
             // Tạo map và load địa hình
             if (thongtin.mapSau == null) {
                 map = new MapLangAru();
-                map.khoiTao(() -> {
+                map.khoiTao(new Runnable() {
+                    @Override
+                    public void run() {
                     // callback này chạy trên GL thread khi API xong
                     // lúc này splash vẫn đang hiện → che hoàn toàn
-                    this.danhSachNpc = map.LayDanhSachNpc();
-                    this.npcTaiAnhMap = map.getNpcTaiAnhMap();
+                    ManHinhLangAru.this.danhSachNpc = map.LayDanhSachNpc();
+                    ManHinhLangAru.this.npcTaiAnhMap = map.getNpcTaiAnhMap();
                     // KHÔNG setup npc.setNhanVat ở đây vì nhanVat chưa chắc ready
                     // chỉ lưu data thôi
                     for (Npc npc : danhSachNpc) {
@@ -116,6 +127,7 @@ public class ManHinhLangAru implements Screen {
                         npc.setNpcTaiAnh(taiAnhNpc);
                         npc.setNpcOffset(offsetNpc);
                         npc.setNhanVat(nhanVat);
+                    }
                     }
                 });
             } else {
@@ -193,11 +205,13 @@ public class ManHinhLangAru implements Screen {
             hud.setDuLieuNguoiChoi(duLieu);
             // Tạo map và load địa hình
             map = new MapLangAru();
-            map.khoiTao(() -> {
+            map.khoiTao(new Runnable() {
+                @Override
+                public void run() {
                 // callback này chạy trên GL thread khi API xong
                 // lúc này splash vẫn đang hiện → che hoàn toàn
-                this.danhSachNpc = map.LayDanhSachNpc();
-                this.npcTaiAnhMap = map.getNpcTaiAnhMap();
+                ManHinhLangAru.this.danhSachNpc = map.LayDanhSachNpc();
+                ManHinhLangAru.this.npcTaiAnhMap = map.getNpcTaiAnhMap();
                 // KHÔNG setup npc.setNhanVat ở đây vì nhanVat chưa chắc ready
                 // chỉ lưu data thôi
                 for (Npc npc : danhSachNpc) {
@@ -206,6 +220,7 @@ public class ManHinhLangAru implements Screen {
                     npc.setNpcTaiAnh(taiAnhNpc);
                     npc.setNpcOffset(offsetNpc);
                     npc.setNhanVat(nhanVat);
+                }
                 }
             });
             this.rongMap = map.getChieuRongMap();
@@ -364,7 +379,9 @@ public class ManHinhLangAru implements Screen {
         MapToi.veRongThan(batch, MAP_NAME);
 
         MultiplayerRenderer.render(batch, thoiGianTichLuy, hud);
+        com.dang.dragonboy.quai.MonsterRenderer.render(batch, hud.font, thoiGianTichLuy);
         nhanVat.ve(batch, thoiGianTichLuy);
+        com.dang.dragonboy.quai.HieuUngDanh.ve(batch);
         boolean duocVeDiemCanDen = true;
         if (danhSachNpc != null) {
             for (Npc npc : danhSachNpc) {
@@ -469,13 +486,30 @@ public class ManHinhLangAru implements Screen {
                 game.setScreen(new ManHinhSplash(game, new ManHinhNhaGohan(game,nhanVat.getTen(),nhanVat.getHanhtinh(),nhanVat.getNhanvat(),info)));
             }
         }
+        // Cửa "Vách núi aru" ở mép trái (x=10): trước đây chỉ vẽ nhãn, chưa có
+        // handler nên bấm ENTER không vào được. Sang Map 39 (chuỗi tile đầu).
+        if (nhanVat.getX() > -70 && nhanVat.getX() < 240 && nhanVat.getY() >= 0 && nhanVat.getY() <= 400) {
+            boolean bamEnterVach = Gdx.input.isKeyJustPressed(Input.Keys.ENTER);
+            boolean tapDungKhungVach = false;
+            if (Gdx.input.justTouched()) {
+                Vector2 diemTapVach = camManager.viewport.unproject(new Vector2(Gdx.input.getX(), Gdx.input.getY()));
+                tapDungKhungVach = diemTapVach.x >= 10 && diemTapVach.x <= 10 + 230 && diemTapVach.y >= 300 && diemTapVach.y <= 300 + 60;
+            }
+            if (bamEnterVach || tapDungKhungVach) {
+                ThongTinChuyenMap info = new ThongTinChuyenMap(hud.getDuLieuNguoiChoi(),nhanVat, "langaru",hud,camManager, map, null);
+                GameSocket.guiSetMap("Làng Aru", "Map 39", nhanVat);
+                game.setScreen(new ManHinhSplash(game, new ManHinhMapTile(game, 39, info)));
+            }
+        }
         batch.end();
     }
     public void setLaiToaDoNhanVat() {
         if (nhanVat.getX()>2300 && nhanVat.getY()<300) {
             nhanVat.setGioiHanToaDo(rongMap+200,caoMap,5,0);
         } else if (nhanVat.getX()<100 && nhanVat.getY()<300) {
-            nhanVat.setGioiHanToaDo(rongMap,caoMap,5-200,0);
+            // Mặt đất của MapLangAru chỉ bắt đầu ở x=-70 (HitboxDat(-70,-38,2540,213)).
+            // Trước đây cho tới -195 (5-200) nên chạy quá mép đất rơi thẳng xuống y=0.
+            nhanVat.setGioiHanToaDo(rongMap,caoMap,-70,0);
         } else {
             nhanVat.setGioiHanToaDo(rongMap,caoMap,5,0);
         }

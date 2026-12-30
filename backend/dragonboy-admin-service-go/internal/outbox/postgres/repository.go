@@ -1,6 +1,6 @@
 // Package postgres implement outbox.Repository bằng GORM + PostgreSQL.
 // Schema khớp dump pg_2026-09-17: bảng public.outbox_events (id uuid
-// default uuid_generate_v4(), sagaType/payload/status/retries/maxRetries/
+// default gen_random_uuid(), sagaType/payload/status/retries/maxRetries/
 // nextRetryAt/lastError/createdAt/updatedAt). Cột quoted camelCase giữ nguyên.
 package postgres
 
@@ -16,22 +16,29 @@ import (
 
 // EventModel là DB representation, chỉ sống trong package postgres.
 type EventModel struct {
-	ID          string     `gorm:"primaryKey;type:uuid;column:id;default:uuid_generate_v4()"`
-	SagaType    string     `gorm:"column:sagaType;not null"`
+	// gen_random_uuid() có sẵn từ PG 13+, không cần extension pgcrypto.
+	// (uuid_generate_v4() yêu cầu CREATE EXTENSION pgcrypto — thiếu sẽ
+	// lỗi "function uuid_generate_v4() does not exist" khi AutoMigrate.)
+	ID          string     `gorm:"primaryKey;type:uuid;column:id;default:gen_random_uuid()"`
+	SagaType    string     `gorm:"column:saga_type;not null"`
 	Payload     []byte     `gorm:"column:payload;type:jsonb;not null"`
-	Status      string     `gorm:"column:status;default:PENDING;not null"`
+	Status      string     `gorm:"column:status;default:'PENDING';not null"`
 	Retries     int        `gorm:"column:retries;default:0;not null"`
-	MaxRetries  int        `gorm:"column:maxRetries;default:3;not null"`
-	NextRetryAt *time.Time `gorm:"column:\"nextRetryAt\""`
-	LastError   *string    `gorm:"column:\"lastError\";type:text"`
-	CreatedAt   time.Time  `gorm:"column:createdAt;autoCreateTime"`
-	UpdatedAt   time.Time  `gorm:"column:updatedAt;autoUpdateTime"`
+	MaxRetries  int        `gorm:"column:max_retries;default:3;not null"`
+	NextRetryAt *time.Time `gorm:"column:next_retry_at;index:idx_outbox_status_retry,priority:2"`
+	LastError   *string    `gorm:"column:last_error;type:text"`
+	CreatedAt   time.Time  `gorm:"column:created_at;autoCreateTime;not null"`
+	UpdatedAt   time.Time  `gorm:"column:updated_at;autoUpdateTime;not null"`
 }
 
 func (EventModel) TableName() string { return "outbox_events" }
 
 type Repository struct {
 	db *gorm.DB
+}
+
+func Migrate(db *gorm.DB) error {
+	return db.AutoMigrate(&EventModel{})
 }
 
 func NewRepository(db *gorm.DB) *Repository {
@@ -63,8 +70,8 @@ func (r *Repository) FindByID(ctx context.Context, id string) (*outbox.Event, er
 func (r *Repository) PollPending(ctx context.Context, now time.Time, limit int) ([]*outbox.Event, error) {
 	var ms []EventModel
 	err := r.db.WithContext(ctx).
-		Where(`status = ? AND "nextRetryAt" <= ?`, outbox.StatusPending, now).
-		Order(`"createdAt" ASC`).Limit(limit).Find(&ms).Error
+		Where(`status = ? AND "next_retry_at" <= ?`, outbox.StatusPending, now).
+		Order(`"created_at" ASC`).Limit(limit).Find(&ms).Error
 	if err != nil {
 		return nil, err
 	}
@@ -92,10 +99,10 @@ func (r *Repository) UpdateFields(ctx context.Context, id string, status outbox.
 		updates["retries"] = *retries
 	}
 	if nextRetryAt != nil {
-		updates["nextRetryAt"] = *nextRetryAt
+		updates["next_retry_at"] = *nextRetryAt
 	}
 	if lastError != nil {
-		updates["lastError"] = *lastError
+		updates["last_error"] = *lastError
 	}
 	return r.db.WithContext(ctx).Model(&EventModel{}).Where("id = ?", id).
 		Updates(updates).Error

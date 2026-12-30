@@ -386,7 +386,9 @@ public class ManHinhNhaBroly implements Screen {
         float luaaH = luaa.getHeight() * 0.5f;
         batch.draw(luaa,1203,203,luaaW,luaaH);
         batch.draw(duiga,1178,205,33,24);
+        com.dang.dragonboy.quai.MonsterRenderer.render(batch, hudRenderer.font, thoiGianTichLuy);
         nhanVat.ve(batch, thoiGianTichLuy);
+        com.dang.dragonboy.quai.HieuUngDanh.ve(batch);
         batch.end();
         if (targetX > 410 && targetX < 850) {
             shapeRenderer.setProjectionMatrix(camManager.camera.combined);

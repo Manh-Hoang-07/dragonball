@@ -31,7 +31,7 @@ type telegramBody struct {
 
 // WithdrawNotice gửi thông báo duyệt rút tiền (TS: winstonLogger.log
 // { nhiemVu: 'thongBaoRutTien', userId, amount, adminId }).
-func (t *Telegram) WithdrawNotice(userID int32, amount float64, adminID int32) {
+func (t *Telegram) WithdrawNotice(userID int32, amount int64, adminID int32) {
 	if t == nil || t.BotToken == "" || t.ChatID == "" {
 		return
 	}

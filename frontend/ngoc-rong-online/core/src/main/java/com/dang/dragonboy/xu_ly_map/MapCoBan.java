@@ -14,6 +14,10 @@ import java.util.Map;
 public abstract class MapCoBan {
     protected int mapId; // subclass gán trong constructor
 
+    public int getMapId() {
+        return mapId;
+    }
+
     protected List<HitboxDat> danhSachDat = new ArrayList<>();
     protected List<Npc> danhSachNpc = new ArrayList<>();
     protected Map<String, NpcTaiAnh> npcTaiAnhMap = new HashMap<>();
@@ -35,10 +39,13 @@ public abstract class MapCoBan {
             return;
         }
 
-        ApiService.layNpcCuaMap(mapId, danhSach -> {
-            cache.luu(mapId, danhSach);
-            apDungDuLieuServer(danhSach);
-            onHoanThanh.run();
+        ApiService.layNpcCuaMap(mapId, new com.dang.dragonboy.he_thong.Callback<List<NpcServerData>>() {
+            @Override
+            public void onResult(List<NpcServerData> danhSach) {
+                cache.luu(mapId, danhSach);
+                apDungDuLieuServer(danhSach);
+                onHoanThanh.run();
+            }
         });
     }
 
@@ -61,7 +68,11 @@ public abstract class MapCoBan {
     }
 
     public void capNhatNpc() {
-        danhSachNpc.removeIf(npc -> npc.isDaHuy());
+        for (int i = danhSachNpc.size() - 1; i >= 0; i--) {
+            if (danhSachNpc.get(i).isDaHuy()) {
+                danhSachNpc.remove(i);
+            }
+        }
     }
 
     public NpcTaiAnh getNpcTaiAnh(String ten) {

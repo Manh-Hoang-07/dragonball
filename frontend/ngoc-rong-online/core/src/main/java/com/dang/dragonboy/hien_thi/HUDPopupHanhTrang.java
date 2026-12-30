@@ -1201,7 +1201,8 @@ public class HUDPopupHanhTrang {
         }
 
         // admin_thanhle
-        if (veHUD.daClickVaoNpc && veHUD.npcHienTai.npcHUDrender.ui_npc instanceof admin_thanhle ui) {
+        if (veHUD.daClickVaoNpc && veHUD.npcHienTai.npcHUDrender.ui_npc instanceof admin_thanhle) {
+            final admin_thanhle ui = (admin_thanhle) veHUD.npcHienTai.npcHUDrender.ui_npc;
             if (ui.trangThai == TrangThaiChucNang_admin_thanhle.CUA_HANG && veHUD.itemm != null) {
                 if (veHUD.dangChonHanhTrangTrai) {
                     String[] labels = {"Mua", "Đóng"};
@@ -1215,7 +1216,8 @@ public class HUDPopupHanhTrang {
         }
 
         // npc thay_hieu
-        if (veHUD.daClickVaoNpc && veHUD.npcHienTai.npcHUDrender.ui_npc instanceof thay_hieu ui) {
+        if (veHUD.daClickVaoNpc && veHUD.npcHienTai.npcHUDrender.ui_npc instanceof thay_hieu) {
+            final thay_hieu ui = (thay_hieu) veHUD.npcHienTai.npcHUDrender.ui_npc;
             if (ui.trangThai == TrangThaiChucNang_thay_hieu.CHUC_NANG_PHA_LE && ui.trangThaiPhaLe == TrangThaiChucNang_PHA_LE_thay_hieu.PHA_LE_HOA_TRANG_BI && veHUD.itemm != null) {
                 if (veHUD.dangChonHanhTrangTrai) {
                     String[] labels = {"Lấy ra"};

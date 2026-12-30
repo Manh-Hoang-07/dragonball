@@ -13,44 +13,34 @@ import (
 )
 
 // DB models — chỉ sống trong package postgres. Domain model (pay.*) sạch,
-// không biết gì về GORM. Tên bảng giữ nguyên bản TS (@Entity) để không phá schema.
-//
-// NGUỒN DDL: backup PostgreSQL 2026-09-17 không chứa pay/idempotency_keys/
-// cash-flow-management (chỉ có 5 bảng: accounts_sell, outbox_events, posts,
-// saga_state, withdraw_money) nên schema lấy theo @Entity TypeScript và đối
-// chiếu DDL MySQL cùng ngày (mysql_2026-09-17_0400.sql.gz):
-//   pay:              id int PK AUTO_INCREMENT, tien varchar(255) DEFAULT '0',
-//                     userId int UNIQUE, status varchar(255) DEFAULT 'open',
-//                     updatedAt datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE
-//   idempotency_keys: key varchar(255) PK, response json DEFAULT NULL,
-//                     created_at datetime(6) DEFAULT CURRENT_TIMESTAMP(6),
-//                     expires_at datetime DEFAULT NULL
-//   cash-flow-management: id int PK, userId int, type varchar(255),
-//                     amount int, create_at datetime(6) (xem finance/postgres)
+// không biết gì về GORM. Chuẩn: DB-STANDARDS.md (bảng wallets, balance bigint,
+// status OPEN/LOCKED). Migration: backend/migrations/2026-12-30_db_unify.sql.
 
 type PayModel struct {
 	ID        int32     `gorm:"primaryKey;autoIncrement;column:id"`
-	Tien      string    `gorm:"column:tien;type:varchar(255);default:'0'"`
-	UserID    int32     `gorm:"column:userId;uniqueIndex"`
-	Status    string    `gorm:"column:status;type:varchar(255);default:'open'"`
-	UpdatedAt time.Time `gorm:"column:updatedAt;autoUpdateTime"`
+	Balance   int64     `gorm:"column:balance;type:bigint;default:0;not null"`
+	UserID    int32     `gorm:"column:user_id;uniqueIndex"`
+	Status    string    `gorm:"column:status;default:'OPEN';not null;check:chk_wallets_status,status IN ('OPEN','LOCKED')"`
+	CreatedAt time.Time `gorm:"column:created_at;autoCreateTime;not null"`
+	UpdatedAt time.Time `gorm:"column:updated_at;autoUpdateTime;not null"`
 }
 
-func (PayModel) TableName() string { return "pay" }
+func (PayModel) TableName() string { return "wallets" }
 
 // IdempotencyKeyModel: response là cột json (Postgres: jsonb/json).
 // GORM lưu []byte qua driver; PG driver nhận []byte cho cột json.
 type IdempotencyKeyModel struct {
 	Key       string     `gorm:"primaryKey;column:key;type:varchar(255)"`
-	Response  []byte     `gorm:"column:response;type:json;serializer:json"`
+	Response  []byte     `gorm:"column:response;type:jsonb;serializer:json"`
 	CreatedAt time.Time  `gorm:"column:created_at;autoCreateTime"`
+	UpdatedAt time.Time  `gorm:"column:updated_at;autoUpdateTime"`
 	ExpiresAt *time.Time `gorm:"column:expires_at"`
 }
 
 func (IdempotencyKeyModel) TableName() string { return "idempotency_keys" }
 
 func toPayDomain(m PayModel) *pay.Pay {
-	return &pay.Pay{ID: m.ID, UserID: m.UserID, Tien: m.Tien, Status: m.Status, UpdatedAt: m.UpdatedAt}
+	return &pay.Pay{ID: m.ID, UserID: m.UserID, Balance: m.Balance, Status: m.Status, UpdatedAt: m.UpdatedAt}
 }
 
 func toIdemDomain(m IdempotencyKeyModel) *pay.IdempotencyKey {
@@ -65,7 +55,7 @@ func NewRepository(db *gorm.DB) *Repository { return &Repository{db: db} }
 
 func (r *Repository) FindByUserID(ctx context.Context, userID int32) (*pay.Pay, error) {
 	var m PayModel
-	err := r.db.WithContext(ctx).Where("userId = ?", userID).First(&m).Error
+	err := r.db.WithContext(ctx).Where("user_id = ?", userID).First(&m).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, nil
 	}
@@ -76,7 +66,7 @@ func (r *Repository) FindByUserID(ctx context.Context, userID int32) (*pay.Pay, 
 }
 
 func (r *Repository) Create(ctx context.Context, p *pay.Pay) error {
-	m := PayModel{Tien: p.Tien, UserID: p.UserID, Status: p.Status, UpdatedAt: p.UpdatedAt}
+	m := PayModel{Balance: p.Balance, UserID: p.UserID, Status: p.Status, UpdatedAt: p.UpdatedAt}
 	if err := r.db.WithContext(ctx).Create(&m).Error; err != nil {
 		return err
 	}
@@ -86,7 +76,7 @@ func (r *Repository) Create(ctx context.Context, p *pay.Pay) error {
 }
 
 func (r *Repository) Save(ctx context.Context, p *pay.Pay) error {
-	m := PayModel{ID: p.ID, Tien: p.Tien, UserID: p.UserID, Status: p.Status, UpdatedAt: p.UpdatedAt}
+	m := PayModel{ID: p.ID, Balance: p.Balance, UserID: p.UserID, Status: p.Status, UpdatedAt: p.UpdatedAt}
 	if err := r.db.WithContext(ctx).Save(&m).Error; err != nil {
 		return err
 	}
@@ -132,7 +122,7 @@ func (r *Repository) LockIdempotencyKey(ctx context.Context, tx *gorm.DB, key st
 
 func (r *Repository) LockPayByUserID(ctx context.Context, tx *gorm.DB, userID int32) (*pay.Pay, error) {
 	var m PayModel
-	err := tx.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).Where("userId = ?", userID).First(&m).Error
+	err := tx.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).Where("user_id = ?", userID).First(&m).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, nil
 	}
@@ -143,13 +133,18 @@ func (r *Repository) LockPayByUserID(ctx context.Context, tx *gorm.DB, userID in
 }
 
 func (r *Repository) SavePayInTx(ctx context.Context, tx *gorm.DB, p *pay.Pay) error {
-	m := PayModel{ID: p.ID, Tien: p.Tien, UserID: p.UserID, Status: p.Status, UpdatedAt: p.UpdatedAt}
+	m := PayModel{ID: p.ID, Balance: p.Balance, UserID: p.UserID, Status: p.Status, UpdatedAt: p.UpdatedAt}
 	return tx.WithContext(ctx).Save(&m).Error
 }
 
 func (r *Repository) SaveIdempotencyKeyInTx(ctx context.Context, tx *gorm.DB, k *pay.IdempotencyKey) error {
 	m := IdempotencyKeyModel{Key: k.Key, Response: k.Response, CreatedAt: k.CreatedAt, ExpiresAt: k.ExpiresAt}
 	return tx.WithContext(ctx).Save(&m).Error
+}
+
+// Migrate táº¡o báº£ng (chá»‰ cháº¡y khi PG_AUTOMIGRATE=true).
+func Migrate(db *gorm.DB) error {
+	return db.AutoMigrate(&PayModel{}, &IdempotencyKeyModel{})
 }
 
 // isUniqueViolation nhận biết lỗi unique_violation (SQLSTATE 23505) của

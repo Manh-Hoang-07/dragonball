@@ -15,6 +15,6 @@ func (f *Finance) ToProto() *pb.Finance {
 		UserId:   f.UserID,
 		Type:     f.Type,
 		Amount:   f.Amount,
-		CreateAt: f.CreateAt.Format(time.RFC3339Nano),
+		CreateAt: f.CreatedAt.Format(time.RFC3339Nano),
 	}
 }

@@ -5,25 +5,22 @@ import pb "github.com/DANG-PH/game-data-service-go/internal/protocol/pb"
 // Map domain model sang proto message. Handler chỉ gọi ToProto(),
 // không tự map field — tránh lệch tên giữa các RPC.
 
-// toProto helpers dùng chung cho list: bỏ qua nil để tránh panic khi
-// service trả slice có phần tử nil (hiện không xảy ra, nhưng an toàn).
-
 func (m MapBase) ToProto() *pb.MapBase {
-	return &pb.MapBase{Id: m.ID, Ten: m.Ten}
+	return &pb.MapBase{Id: m.ID, Ten: m.Name}
 }
 
 func (n NpcBase) ToProto() *pb.NpcBase {
-	return &pb.NpcBase{Id: n.ID, Ten: n.Ten, Loai: n.Loai}
+	return &pb.NpcBase{Id: n.ID, Ten: n.Name, Loai: n.Type}
 }
 
 func (s NpcSpawn) ToProto() *pb.NpcSpawn {
 	return &pb.NpcSpawn{
 		Id:        s.ID,
 		NpcBaseId: s.NpcBaseID,
-		TenNpc:    s.TenNPC,
-		LoaiNpc:   s.LoaiNPC,
+		TenNpc:    s.NpcName,
+		LoaiNpc:   s.NpcType,
 		MapId:     s.MapID,
-		TenMap:    s.TenMap,
+		TenMap:    s.MapName,
 		X:         s.X,
 		Y:         s.Y,
 		IsActive:  s.IsActive,
@@ -31,19 +28,19 @@ func (s NpcSpawn) ToProto() *pb.NpcSpawn {
 }
 
 func (it ItemBase) ToProto() *pb.ItemBase {
-	return &pb.ItemBase{Id: it.ID, Ten: it.Ten, Ma: it.Ma}
+	return &pb.ItemBase{Id: it.ID, Ten: it.Name, Ma: it.Code}
 }
 
 func (it NpcShopItem) ToProto() *pb.NpcShopItem {
 	m := &pb.NpcShopItem{
 		Id:         it.ID,
 		NpcBaseId:  it.NpcBaseID,
-		TenNpc:     it.TenNPC,
+		TenNpc:     it.NpcName,
 		ItemBaseId: it.ItemBaseID,
-		TenItem:    it.TenItem,
-		MaItem:     it.MaItem,
-		Gia:        it.Gia,
-		LoaiTien:   it.LoaiTien,
+		TenItem:    it.ItemName,
+		MaItem:     it.ItemCode,
+		Gia:        it.Price,
+		LoaiTien:   it.CurrencyType,
 		Tab:        it.Tab,
 		IsActive:   it.IsActive,
 	}

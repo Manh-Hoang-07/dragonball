@@ -157,6 +157,7 @@ func (h *Handler) Routes() *http.ServeMux {
 
 	// ---- game (status) ----
 	m.HandleFunc("GET /game/status", corsWrap(h.gameStatus))
+	m.HandleFunc("POST /game/play", corsWrap(h.gamePlay))
 
 	// ---- chat: WebSocket defer — REST trả 501 ----
 	m.HandleFunc("GET /chat/", corsWrap(h.chatNotImplemented))

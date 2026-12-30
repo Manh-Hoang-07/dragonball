@@ -1,27 +1,25 @@
 // Package queue chua handler cho cac @EventPattern cua EmailController (TS).
 //
-// Contract (tu src/email/email.controller.ts, main.ts, email.module.ts):
-//   - Transport.RMQ, urls=[RABBIT_URL], queue=RABBIT_QUEUE, queueOptions durable.
-//   - NestJS RMQ dispatch theo routing key = ten pattern; khong co exchange
-//     rieng (default exchange, routingKey = queue name). O day consume
-//     thang queue va dispatch theo d.Type (xam the routing key).
-//   - Khong co idempotency check, khong co DLX / x-death trong TS.
-//     => Ack/nack Go: handler tra loi error -> nack(requeue=false) de message
-//     duoc dua vao DLQ <queue>.dlq (xem consumer.go). Day la them moi so
-//     voi TS, xem comment trong consumer.go.
+// Transport da chuyen tu RabbitMQ sang Redis Streams (XADD/XREADGROUP):
+//   - Producer XADD vao stream (mac dinh "email_queue") voi field
+//     "pattern" = ten event, "body" = JSON payload.
+//   - Consumer doc bang XREADGROUP, dispatch theo field pattern.
+//   - Handler tra loi error -> consumer XACK + XADD vao stream DLQ
+//     "<stream>.dlq" (tuong duong nack(requeue=false) + DLQ cu).
+//   - Khong co idempotency check trong TS; giu nguyen.
 //
 // Retry nam trong handler, giong TS (handler tra ve luon sau khi retry
 // het, khong throw — tru save_item):
 //   - send_email: maxAttempts=2, sleep 5s giua 2 lan; het retry -> log, ket
 //     thuc (TS khong throw). Go giu: tra nil.
 //   - send_emails: emit 'send_email' cho tung email (khong cho, khong
-//     retry); Go publish voi Persistent=true, that bai -> log.
+//     retry); Go XADD vao cung stream, that bai -> log.
 //   - save_item: MAX_RETRIES=3, sleep 1000*attempt ms; het retry -> throw.
-//     Go: tra loi error -> nack(requeue=false) -> DLQ.
+//     Go: tra loi error -> DLQ.
 //   - swap: for tung offer, itemUuids rong -> continue; khong retry;
-//     loi -> throw (du 1 offer loi thi dung). Go: tra loi error -> nack.
+//     loi -> throw (du 1 offer loi thi dung). Go: tra loi error -> DLQ.
 //
-// JSON: NestJS RMQ gui payload JSON, object dung key camelCase nhu TS
+// JSON: producer gui payload JSON, object dung key camelCase nhu TS
 // khai bao (to/subject/html, emails, data, offers[].itemUuids/swap_userId).
 // Proto Item dung keepCase: true nen field giong nhau (maItem, userId...).
 package queue
@@ -33,7 +31,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/rabbitmq/amqp091-go"
+	"github.com/redis/go-redis/v9"
 
 	"github.com/DANG-PH/queue-service-go/internal/email"
 	pb "github.com/DANG-PH/queue-service-go/internal/protocol/pb"
@@ -74,9 +72,9 @@ type swapPayload struct {
 	Offers []swapOffer `json:"offers"`
 }
 
-// Publisher la interface cua amqp091 Channel de test fake duoc.
+// Publisher la interface cua Redis client de test fake duoc.
 type Publisher interface {
-	PublishWithContext(ctx context.Context, exchange, routingKey string, mandatory bool, immediate bool, msg amqp091.Publishing) error
+	XAdd(ctx context.Context, args *redis.XAddArgs) *redis.StringCmd
 }
 
 // emailSender/itemCaller la interface de test bang fake, khong can SMTP/gRPC that.
@@ -102,25 +100,25 @@ func NewHandler(emailSvc emailSender, itemSvc itemCaller, queue string, log *slo
 	return &Handler{emailSvc: emailSvc, itemSvc: itemSvc, queue: queue, log: log}
 }
 
-// SetPublisher gan channel hien tai de handleSendEmails publish 'send_email'.
-// Consumer goi lai sau moi lan (re)connect; nil khi channel dong.
+// SetPublisher gan Redis client de handleSendEmails XADD 'send_email'.
+// Consumer goi lai sau moi lan (re)connect; nil khi client dong.
 func (h *Handler) SetPublisher(p Publisher) { h.publish = p }
 
-// Handle xu ly mot delivery theo d.Type. Tra loi error -> consumer nack
-// (requeue=false) -> DLQ. Nil -> ack.
-func (h *Handler) Handle(ctx context.Context, d amqp091.Delivery) error {
-	switch d.Type {
+// Handle xu ly mot message theo pattern. Tra loi error -> consumer dua
+// vao DLQ. Nil -> ACK.
+func (h *Handler) Handle(ctx context.Context, pattern string, body []byte) error {
+	switch pattern {
 	case PatternSendEmail:
-		return h.handleSendEmail(ctx, d.Body)
+		return h.handleSendEmail(ctx, body)
 	case PatternSendEmails:
-		return h.handleSendEmails(ctx, d.Body)
+		return h.handleSendEmails(ctx, body)
 	case PatternSaveItem:
-		return h.handleSaveItem(ctx, d.Body)
+		return h.handleSaveItem(ctx, body)
 	case PatternSwap:
-		return h.handleSwap(ctx, d.Body)
+		return h.handleSwap(ctx, body)
 	default:
 		// TS: pattern khong biet -> NestJS bo qua (khong co handler).
-		h.log.Warn("unknown RMQ pattern, dropping", "type", d.Type)
+		h.log.Warn("unknown pattern, dropping", "pattern", pattern)
 		return nil
 	}
 }
@@ -176,15 +174,11 @@ func (h *Handler) handleSendEmails(ctx context.Context, body []byte) error {
 		if err != nil {
 			return fmt.Errorf("encode send_email payload: %w", err)
 		}
-		// Emit giong TS: Publish vao cung queue, routing key = pattern.
-		// TS khong set persistent; o day set Persistent=true de khong mat
-		// message neu RabbitMQ restart — queue durable.
-		if err := h.publish.PublishWithContext(ctx, "", h.queue, false, false, amqp091.Publishing{
-			Type:         PatternSendEmail,
-			ContentType:  "application/json",
-			Body:         raw,
-			DeliveryMode: 2, // persistent (AMQP: 2)
-		}); err != nil {
+		// Emit giong TS: XADD vao cung stream, field pattern = ten event.
+		if err := h.publish.XAdd(ctx, &redis.XAddArgs{
+			Stream: h.queue,
+			Values: map[string]any{"pattern": PatternSendEmail, "body": string(raw)},
+		}).Err(); err != nil {
 			h.log.Error("emit send_email failed", "to", addr, "err", err)
 		}
 	}
