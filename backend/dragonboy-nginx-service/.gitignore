@@ -1,0 +1,22 @@
+# Secrets
+.env
+# htpasswd phải được ignore, nếu không `git clean -fd` trong deploy sẽ xoá file
+# rồi Docker tự tạo thư mục rỗng thay thế -> nginx lỗi "pread() ... Is a directory"
+htpasswd
+
+# Backup data (không bao giờ commit data DB)
+backup/data/
+backup/*.log
+
+# rclone config (chứa OAuth token)
+rclone.conf
+.rclone.conf
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,38 @@
+# Monorepo root — one repo for backend/ and frontend/.
+# Per-service .gitignore files already cover their own build output;
+# these rules only add what they miss.
+
+# Tooling / local state
+.perch/
+node_modules/
+dist/
+build/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+
+# Secrets and local env (keep .env.example)
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.key
+*.pem
+*.keystore
+*.jks
+*.p12
+htpasswd
+credentials.json
+
+# Go binaries
+/bin/
+*.exe
+*.test
+
+# Logs
+*.log
+logs/
+pm2/
