@@ -1,0 +1,127 @@
+syntax = "proto3";
+
+package pay;
+
+option go_package = "github.com/DANG-PH/admin-service-go/internal/protocol/pb;pb";
+
+import "admin.proto";
+
+// ---- Message Definitions ----
+
+// ThÃƒÆ’Ã‚Â´ng tin vÃƒÆ’Ã‚Â­ Pay
+message Pay {
+  int32 id = 1;
+  int32 userId = 2;
+  string tien = 3;     // sÃƒÂ¡Ã‚Â»Ã¢â‚¬Ëœ tiÃƒÂ¡Ã‚Â»Ã‚Ân
+  string status = 4;   // "open" hoÃƒÂ¡Ã‚ÂºÃ‚Â·c "locked"
+  string updatedAt = 5;
+}
+
+// Request Ãƒâ€žÃ¢â‚¬ËœÃƒÂ¡Ã‚Â»Ã†â€™ lÃƒÂ¡Ã‚ÂºÃ‚Â¥y vÃƒÆ’Ã‚Â­ theo userId
+message GetPayByUserIdRequest {
+  int32 userId = 1;
+}
+
+// Request cÃƒÂ¡Ã‚Â»Ã¢â€žÂ¢ng/trÃƒÂ¡Ã‚Â»Ã‚Â« tiÃƒÂ¡Ã‚Â»Ã‚Ân
+message UpdateMoneyRequest {
+  int32 userId = 1;
+  int64 amount = 2;    // sÃƒÂ¡Ã‚Â»Ã¢â‚¬Ëœ tiÃƒÂ¡Ã‚Â»Ã‚Ân thay Ãƒâ€žÃ¢â‚¬ËœÃƒÂ¡Ã‚Â»Ã¢â‚¬Â¢i, cÃƒÆ’Ã‚Â³ thÃƒÂ¡Ã‚Â»Ã†â€™ ÃƒÆ’Ã‚Â¢m hoÃƒÂ¡Ã‚ÂºÃ‚Â·c dÃƒâ€ Ã‚Â°Ãƒâ€ Ã‚Â¡ng
+  string idempotencyKey = 3;
+}
+
+// Request thay Ãƒâ€žÃ¢â‚¬ËœÃƒÂ¡Ã‚Â»Ã¢â‚¬Â¢i trÃƒÂ¡Ã‚ÂºÃ‚Â¡ng thÃƒÆ’Ã‚Â¡i tÃƒÆ’Ã‚Â i khoÃƒÂ¡Ã‚ÂºÃ‚Â£n (lock/unlock)
+message UpdateStatusRequest {
+  int32 userId = 1;
+  string status = 2;   // "open" hoÃƒÂ¡Ã‚ÂºÃ‚Â·c "locked"
+}
+
+// Request khÃƒÂ¡Ã‚Â»Ã…Â¸i tÃƒÂ¡Ã‚ÂºÃ‚Â¡o vÃƒÆ’Ã‚Â­ mÃƒÂ¡Ã‚Â»Ã¢â‚¬Âºi khi tÃƒÂ¡Ã‚ÂºÃ‚Â¡o user
+message CreatePayRequest {
+  int32 userId = 1;
+}
+
+message CreatePayOrderRequest {
+  int32 userId = 1;
+  int64 amount = 2; 
+  string username = 3;
+}
+
+// Response chung
+message PayResponse {
+  Pay pay = 1;
+  string message = 2;
+}
+
+message QrResponse {
+  string qr = 1;
+  string username = 2;
+}
+
+// ---- Service Definition ----
+
+service PayService {
+  // CÃƒÆ’Ã‚Â¡c RPC nÃƒÂ¡Ã‚Â»Ã¢â€žÂ¢i bÃƒÂ¡Ã‚Â»Ã¢â€žÂ¢
+  rpc GetPayByUserId (GetPayByUserIdRequest) returns (PayResponse);
+  rpc UpdateMoney (UpdateMoneyRequest) returns (PayResponse);
+  rpc UpdateStatus (UpdateStatusRequest) returns (PayResponse);
+  rpc CreatePay (CreatePayRequest) returns (PayResponse);
+  rpc CreatePayOrder (CreatePayOrderRequest) returns (QrResponse);
+}
+
+// ===== SERVICE DEFINITION =====
+service FinanceService {
+  // Khi nÃƒÂ¡Ã‚ÂºÃ‚Â¡p/rÃƒÆ’Ã‚Âºt thÃƒÆ’Ã‚Â nh cÃƒÆ’Ã‚Â´ng, ghi lÃƒÂ¡Ã‚ÂºÃ‚Â¡i dÃƒÆ’Ã‚Â²ng tiÃƒÂ¡Ã‚Â»Ã‚Ân
+  rpc CreateFinanceRecord (CreateFinanceRequest) returns (FinanceResponse);
+
+  // LÃƒÂ¡Ã‚ÂºÃ‚Â¥y danh sÃƒÆ’Ã‚Â¡ch giao dÃƒÂ¡Ã‚Â»Ã¢â‚¬Â¹ch cÃƒÂ¡Ã‚Â»Ã‚Â§a 1 user
+  rpc GetFinanceByUser (GetFinanceByUserRequest) returns (ListFinanceResponse);
+
+  // LÃƒÂ¡Ã‚ÂºÃ‚Â¥y tÃƒÂ¡Ã‚ÂºÃ‚Â¥t cÃƒÂ¡Ã‚ÂºÃ‚Â£ giao dÃƒÂ¡Ã‚Â»Ã¢â‚¬Â¹ch (cho admin)
+  rpc GetAllFinance (admin.Empty) returns (ListFinanceResponse);
+
+  // ThÃƒÂ¡Ã‚Â»Ã¢â‚¬Ëœng kÃƒÆ’Ã‚Âª tÃƒÂ¡Ã‚Â»Ã¢â‚¬Â¢ng nÃƒÂ¡Ã‚ÂºÃ‚Â¡p vÃƒÆ’Ã‚Â  tÃƒÂ¡Ã‚Â»Ã¢â‚¬Â¢ng rÃƒÆ’Ã‚Âºt
+  rpc GetFinanceSummary (admin.Empty) returns (FinanceSummaryResponse);
+}
+
+// ===== MESSAGES =====
+
+// Empty dÃ¹ng chung tá»« admin.proto (pb.Empty) â€” trÃ¡nh redeclare khi cáº£ hai
+// file Ä‘Æ°á»£c generate vÃ o cÃ¹ng package internal/protocol/pb.
+
+message Finance {
+  int32 id = 1;
+  int32 userId = 2;
+  string type = 3;   // NAP hoÃƒÂ¡Ã‚ÂºÃ‚Â·c RUT
+  double amount = 4;
+  string create_at = 5;
+}
+
+// --- REQUESTS ---
+
+message CreateFinanceRequest {
+  int32 userId = 1;
+  string type = 2;   // NAP hoÃƒÂ¡Ã‚ÂºÃ‚Â·c RUT
+  double amount = 3;
+}
+
+message GetFinanceByUserRequest {
+  int32 userId = 1;
+}
+
+// --- RESPONSES ---
+
+message FinanceResponse {
+  Finance finance = 1;
+}
+
+message ListFinanceResponse {
+  repeated Finance finances = 1;
+}
+
+message FinanceSummaryResponse {
+  double total_nap = 1;
+  double total_rut = 2;
+  double balance = 3; // tÃƒÂ¡Ã‚Â»Ã¢â‚¬Â¢ng nÃƒÂ¡Ã‚ÂºÃ‚Â¡p - tÃƒÂ¡Ã‚Â»Ã¢â‚¬Â¢ng rÃƒÆ’Ã‚Âºt
+}
+
+
