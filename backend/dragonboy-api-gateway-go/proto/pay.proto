@@ -1,0 +1,121 @@
+syntax = "proto3";
+
+package pay;
+option go_package = "github.com/DANG-PH/api-gateway-go/internal/protocol/pb/pay;pay";
+
+// ---- Message Definitions ----
+
+// ThÃ´ng tin vÃ­ Pay
+message Pay {
+  int32 id = 1;
+  int32 userId = 2;
+  string tien = 3;     // sá»‘ tiá»n
+  string status = 4;   // "open" hoáº·c "locked"
+  string updatedAt = 5;
+}
+
+// Request Ä‘á»ƒ láº¥y vÃ­ theo userId
+message GetPayByUserIdRequest {
+  int32 userId = 1;
+}
+
+// Request cá»™ng/trá»« tiá»n
+message UpdateMoneyRequest {
+  int32 userId = 1;
+  int64 amount = 2;    // sá»‘ tiá»n thay Ä‘á»•i, cÃ³ thá»ƒ Ã¢m hoáº·c dÆ°Æ¡ng
+  string idempotencyKey = 3;
+}
+
+// Request thay Ä‘á»•i tráº¡ng thÃ¡i tÃ i khoáº£n (lock/unlock)
+message UpdateStatusRequest {
+  int32 userId = 1;
+  string status = 2;   // "open" hoáº·c "locked"
+}
+
+// Request khá»Ÿi táº¡o vÃ­ má»›i khi táº¡o user
+message CreatePayRequest {
+  int32 userId = 1;
+}
+
+message CreatePayOrderRequest {
+  int32 userId = 1;
+  int64 amount = 2; 
+  string username = 3;
+}
+
+// Response chung
+message PayResponse {
+  Pay pay = 1;
+  string message = 2;
+}
+
+message QrResponse {
+  string qr = 1;
+  string username = 2;
+}
+
+// ---- Service Definition ----
+
+service PayService {
+  // CÃ¡c RPC ná»™i bá»™
+  rpc GetPayByUserId (GetPayByUserIdRequest) returns (PayResponse);
+  rpc UpdateMoney (UpdateMoneyRequest) returns (PayResponse);
+  rpc UpdateStatus (UpdateStatusRequest) returns (PayResponse);
+  rpc CreatePay (CreatePayRequest) returns (PayResponse);
+  rpc CreatePayOrder (CreatePayOrderRequest) returns (QrResponse);
+}
+
+// ===== SERVICE DEFINITION =====
+service FinanceService {
+  // Khi náº¡p/rÃºt thÃ nh cÃ´ng, ghi láº¡i dÃ²ng tiá»n
+  rpc CreateFinanceRecord (CreateFinanceRequest) returns (FinanceResponse);
+
+  // Láº¥y danh sÃ¡ch giao dá»‹ch cá»§a 1 user
+  rpc GetFinanceByUser (GetFinanceByUserRequest) returns (ListFinanceResponse);
+
+  // Láº¥y táº¥t cáº£ giao dá»‹ch (cho admin)
+  rpc GetAllFinance (Empty) returns (ListFinanceResponse);
+
+  // Thá»‘ng kÃª tá»•ng náº¡p vÃ  tá»•ng rÃºt
+  rpc GetFinanceSummary (Empty) returns (FinanceSummaryResponse);
+}
+
+// ===== MESSAGES =====
+
+message Empty {}
+
+message Finance {
+  int32 id = 1;
+  int32 userId = 2;
+  string type = 3;   // NAP hoáº·c RUT
+  double amount = 4;
+  string create_at = 5;
+}
+
+// --- REQUESTS ---
+
+message CreateFinanceRequest {
+  int32 userId = 1;
+  string type = 2;   // NAP hoáº·c RUT
+  double amount = 3;
+}
+
+message GetFinanceByUserRequest {
+  int32 userId = 1;
+}
+
+// --- RESPONSES ---
+
+message FinanceResponse {
+  Finance finance = 1;
+}
+
+message ListFinanceResponse {
+  repeated Finance finances = 1;
+}
+
+message FinanceSummaryResponse {
+  double total_nap = 1;
+  double total_rut = 2;
+  double balance = 3; // tá»•ng náº¡p - tá»•ng rÃºt
+}

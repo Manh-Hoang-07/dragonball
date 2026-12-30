@@ -1,0 +1,370 @@
+syntax = "proto3";
+
+package socialnetwork;
+option go_package = "github.com/DANG-PH/api-gateway-go/internal/protocol/pb/socialnetwork;socialnetwork";
+
+// ===== SERVICE DEFINITION =====
+service SocialNetworkService {
+  // Gá»­i lá»i má»i káº¿t báº¡n ( NgÆ°á»i gá»­i )
+  rpc AddFriend(AddFriendRequest) returns (AddFriendResponse) {};
+
+  // Xem táº¥t cáº£ lá»i má»i káº¿t báº¡n mÃ  báº£n thÃ¢n Ä‘Ã£ gá»­i ( NgÆ°á»i gá»­i )
+  rpc GetSentFriend(GetSentFriendRequest) returns (GetSentFriendResponse) {};
+
+  // Xem táº¥t cáº£ lá»i má»i káº¿t báº¡n cá»§a báº£n thÃ¢n Ä‘á»ƒ accept ( NgÆ°á»i nháº­n )
+  rpc GetIncomingFriend(GetIncomingFriendRequest) returns (GetIncomingFriendResponse) {};
+
+  // Cháº¥p nháº­n yÃªu cáº§u káº¿t báº¡n ( NgÆ°á»i nháº­n )
+  rpc AcceptFriend(AcceptFriendRequest) returns (AcceptFriendResponse) {};
+
+  // Há»§y yÃªu cáº§u káº¿t báº¡n ( chá»‰ Ã¡p dá»¥ng khi pending ) ( xÃ³a record ) ( NgÆ°á»i nháº­n )
+  rpc RejectFriend(RejectFriendRequest) returns (RejectFriendResponse) {};
+
+  // Láº¥y danh sÃ¡ch báº¡n bÃ¨ cá»§a báº£n thÃ¢n
+  rpc GetAllFriend(GetAllFriendRequest) returns (GetAllFriendResponse) {};
+
+  // XÃ³a 1 báº¡n bÃ¨ nháº¥t Ä‘á»‹nh ( xÃ³a record )
+  rpc Unfriend(UnfriendRequest) returns (UnfriendResponse) {};
+
+  // Cháº·n báº¡n bÃ¨ báº¥t kÃ¬ ( Blocking User )
+  rpc BlockUser(BlockUserRequest) returns (BlockUserResponse) {};
+
+  // Xem báº¡n vÃ  1 user báº¥t kÃ¬ cÃ³ pháº£i báº¡n bÃ¨ hay khÃ´ng
+  rpc CanChat(CanChatRequest) returns (CanChatResponse) {};
+
+  // LÆ°u tin nháº¯n chat giá»¯a 2 ngÆ°á»i
+  rpc SaveMessage(SaveMessageRequest) returns (SaveMessageResponse) {};
+
+  // Láº¥y lá»‹ch sá»­ nháº¯n tin cá»§a 2 ngÆ°á»i
+  rpc GetMessage(GetMessageRequest) returns (GetMessageResponse) {};
+
+  // Táº¡o group 
+  rpc CreateGroup(CreateGroupRequest) returns (CreateGroupResponse) {};
+
+  // Add User vÃ o group
+  rpc AddUserToGroup(AddUserToGroupRequest) returns (AddUserToGroupResponse) {};
+
+  // Check xem group cÃ³ tá»“n táº¡i vÃ  userId cÃ³ tá»“n táº¡i trong group hay khÃ´ng
+  rpc CheckGroupUser(CheckGroupUserRequest) returns (CheckGroupUserResponse) {};
+
+  // Xem all group mÃ  báº£n thÃ¢n Ä‘Ã£ vÃ o
+  rpc GetAllGroup(GetAllGroupRequest) returns (GetAllGroupResponse) {};
+
+  // Táº¡o comment trong bÃ i viáº¿t
+  rpc CreateComment(CreateCommentRequest) returns (CreateCommentResponse) {};
+
+  // Láº¥y thÃ´ng tin comment dá»±a trÃªn commentId
+  rpc GetComment(GetCommentRequest) returns (GetCommentResponse) {};
+
+  // Láº¥y danh sÃ¡ch comment cá»§a bÃ i viáº¿t ( Build cÃ¢y Json tráº£ vá» FE, CÃ³ like hay chÆ°a theo User )
+  rpc GetAllComment(GetAllCommentRequest) returns (GetAllCommentResponse) {};
+
+  // Chá»‰nh sá»­a comment
+  rpc UpdateComment(UpdateCommentRequest) returns (UpdateCommentResponse) {}; 
+
+  // XÃ³a comment ( Soft Delete )
+  rpc DeleteComment(DeleteCommentRequest) returns (DeleteCommentResponse) {};
+
+  // Like comment
+  rpc LikeComment(LikeCommentRequest) returns (LikeCommentResponse) {};
+
+  // Unlike comment
+  rpc UnlikeComment(UnlikeCommentRequest) returns (UnlikeCommentResponse) {};
+
+  // ThÃ´ng bÃ¡o ná»™i bá»™ trong game vÃ  web
+  rpc CreateNotification (CreateNotificationRequest) returns (CreateNotificationResponse) {};
+  rpc GetNotificationByUser (GetNotificationByUserRequest) returns (GetNotificationByUserResponse) {};
+}
+
+// ===== MESSAGES =====
+enum FriendStatus {
+  PENDING = 0;
+  ACCEPTED = 1;
+  BLOCKED = 2;
+}
+
+message RelationFriendInfo {
+  int32 relationId = 1;
+  int32 friendId = 2;
+  string friendRealname = 3;
+  string avatarUrl = 4;
+  FriendStatus status = 5;
+  string create_at = 6;
+}
+
+message FriendInfo {
+  int32 friendId = 1;
+  string friendRealname = 2;
+  string avatarUrl = 3;
+  FriendStatus status = 4;
+}
+
+message AddFriendRequest {
+  int32 userId = 1;
+  int32 friendId = 2;
+}
+
+message AddFriendResponse {
+  int32 relationId = 1;
+  int32 userId = 2;
+  int32 friendId = 3;
+  FriendStatus status = 4;
+  string create_at = 5;
+}
+
+message GetSentFriendRequest {
+  int32 userId = 1;
+}
+
+message GetSentFriendResponse {
+  repeated RelationFriendInfo relationFriendInfo = 1;
+}
+
+message GetIncomingFriendRequest {
+  int32 userId = 1;
+}
+
+message GetIncomingFriendResponse {
+  repeated RelationFriendInfo relationFriendInfo = 1;
+}
+
+message AcceptFriendRequest {
+  int32 relationId = 1;
+  int32 userId = 2;
+}
+
+message AcceptFriendResponse {
+  RelationFriendInfo relationFriendInfo = 1;
+}
+
+message RejectFriendRequest {
+  int32 relationId = 1;
+  int32 userId = 2;
+}
+
+message RejectFriendResponse {
+  bool success = 1;
+}
+
+message GetAllFriendRequest {
+  int32 userId = 1;
+}
+
+message GetAllFriendResponse {
+  repeated FriendInfo friendInfo = 1;
+}
+
+message UnfriendRequest {
+  int32 userId = 1;
+  int32 friendId = 2;
+}
+
+message UnfriendResponse {
+  bool success = 1;
+}
+
+message BlockUserRequest {
+  int32 userId = 1;
+  int32 friendId = 2;
+}
+
+message BlockUserResponse {
+  bool success = 1;
+}
+
+message CanChatRequest {
+  int32 userId = 1;
+  int32 friendId = 2;
+}
+
+message CanChatResponse {
+  bool canChat = 1;
+}
+
+message Message {
+  string roomId = 1;
+  int32 userId = 2;
+  string content = 3;
+  string create_at = 4;
+}
+
+message MessageTraVe {
+  string roomId = 1;
+  int32 userId = 2;
+  string avatarUrl = 3;
+  string realname = 4;
+  string content = 5;
+  string create_at = 6;
+}
+
+message SaveMessageRequest {
+  Message message = 1;
+}
+
+message SaveMessageResponse {
+  bool success = 1;
+}
+
+message GetMessageRequest {
+  int32 userId = 1;
+  string roomId = 2;
+}
+
+message GetMessageResponse {
+  repeated MessageTraVe message = 1;
+}
+
+message CreateGroupRequest {
+  string name = 1;
+  string avatarUrl = 2;
+  string description = 3;
+  int32 ownerId = 4;
+  int32 maxMember = 5;
+  repeated int32 userId = 6;
+}
+
+message CreateGroupResponse {
+  bool success = 1;
+}
+
+enum role {
+  ADMIN = 0;
+  MEMBER = 1;
+}
+
+message AddUserToGroupRequest {
+  int32 userId = 1;
+  int32 groupId = 2;
+  int32 role = 3;
+}
+
+message AddUserToGroupResponse {
+  bool success = 1;
+}
+
+message CheckGroupUserRequest {
+  int32 userId = 1;
+  int32 groupId = 2;
+}
+
+message CheckGroupUserResponse {
+  bool success = 1;
+}
+
+message GetAllGroupRequest {
+  int32 userId = 1;
+}
+
+message GroupInfo {
+  int32 groupId = 1;
+  string name = 2;
+  string avatarUrl = 3;
+  string description = 4;
+  int32 ownerId = 5;
+}
+
+message GetAllGroupResponse {
+  repeated GroupInfo groupInfo = 1;
+}
+
+message GetAllCommentRequest {
+  int32 postId = 1;
+  int32 userId = 2; 
+}
+
+message UpdateCommentRequest {
+  int32 commentId = 1;
+  int32 userId = 2;
+  string content = 3;
+}
+
+message UpdateCommentResponse {
+  bool success = 1;
+}
+
+message DeleteCommentRequest {
+  int32 commentId = 1;
+  int32 userId = 2;
+}
+
+message DeleteCommentResponse {
+  bool success = 1;
+}
+
+message LikeCommentRequest {
+  int32 commentId = 1;
+  int32 userId = 2;
+}
+
+message LikeCommentResponse {
+  bool success = 1;
+}
+
+message UnlikeCommentRequest {
+  int32 commentId = 1;
+  int32 userId = 2;
+}
+
+message UnlikeCommentResponse {
+  bool success = 1;
+}
+
+message GetAllCommentResponse {
+  repeated CommentNode comments = 1;
+}
+
+message CommentNode {
+  int32 id = 1;
+  int32 postId = 2;
+  int32 parentId = 3;
+  int32 userId = 4;
+  string content = 5;
+  string createdAt = 6;
+  int32 likeCount = 7;
+  bool isLikedByCurrentUser = 8;
+  bool isDelete = 9;
+  string realname = 10;
+  string avatarUrl = 11;
+  repeated CommentNode children = 12;
+}
+
+message CreateCommentRequest {
+  int32 postId = 1;     
+  int32 parentId = 2;   
+  int32 userId = 3;     
+  string content = 4;   
+}
+
+message CreateCommentResponse {
+  CommentNode comment = 1; 
+}
+
+message GetCommentRequest {
+  int32 commentId = 1;
+}
+
+message GetCommentResponse {
+  CommentNode comment = 1; 
+}
+
+message Notification {
+  int32 userId = 1;
+  string title = 2;
+  string content = 3;
+}
+
+message CreateNotificationRequest {
+  Notification notification = 1;
+}
+
+message CreateNotificationResponse {
+  bool success = 1;
+}
+
+message GetNotificationByUserRequest {
+  int32 userId = 1;
+}
+
+message GetNotificationByUserResponse {
+  repeated Notification notification = 1;
+}
