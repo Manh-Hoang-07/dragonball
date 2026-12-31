@@ -11,9 +11,9 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.badlogic.gdx.Gdx;
-import dragonball.he_thong.AppConfig;
-import dragonball.network.GoogleLoginCallback;
-import dragonball.network.GoogleOAuthProvider;
+import dragonball.app.AppConfig;
+import dragonball.api.auth.GoogleLoginCallback;
+import dragonball.api.auth.GoogleOAuthProvider;
 
 /**
  * Đăng nhập Google trên iOS theo luồng Authorization Code + PKCE.

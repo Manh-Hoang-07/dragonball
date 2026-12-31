@@ -17,12 +17,12 @@ if not errorlevel 1 goto :backend_ok
 
 echo Backend chua len. Khoi dong 11 service Go (co the mat 1-2 phut lan dau)...
 start "Dragonball Backend" /min powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%run-all-go.ps1"
-for /L %%i in (1,1,20) do (
+for /L %%i in (1,1,60) do (
     timeout /t 3 /nobreak >nul
     powershell -NoProfile -Command "try{ (Invoke-WebRequest -Uri 'http://localhost:3000/health' -UseBasicParsing -TimeoutSec 3).StatusCode -eq 200; exit 0 }catch{ exit 1 }" >nul 2>&1
     if not errorlevel 1 goto :backend_ok
 )
-echo Khong len backend sau 60 giay. Kiem tra cua so "Dragonball Backend" hoac thu muc logs.
+echo Khong len backend sau 180 giay. Kiem tra cua so "Dragonball Backend" hoac thu muc logs.
 pause
 exit /b 1
 

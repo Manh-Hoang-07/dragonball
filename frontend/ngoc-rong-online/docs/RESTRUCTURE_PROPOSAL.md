@@ -1,6 +1,7 @@
 # Đề xuất thiết kế lại cấu trúc — ngoc-rong-online (frontend)
 
-Ngày cập nhật: 2026-12-31. Phạm vi: **toàn bộ** `frontend/ngoc-rong-online/`
+(Ngày cập nhật: 2026-12-31. Trạng thái: đã hoàn tất rà soát baseline; chưa thực hiện package move.)
+Phạm vi: **toàn bộ** `frontend/ngoc-rong-online/`
 (kể cả `assets/`, 4 launcher, file gốc), không chỉ `core/`.
 Quy tắc bạn chốt: **các phần không hợp lý thì theo backend** (domain, tên, realtime),
 **tên thư mục và tên file toàn tiếng Anh**. Chưa di chuyển file nào.

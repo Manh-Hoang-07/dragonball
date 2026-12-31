@@ -1,0 +1,46 @@
+package dragonball.ui.gameplay.hud;
+import dragonball.ui.gameplay.hud.MiniGameTimerHUD;
+import dragonball.ui.gameplay.hud.GameplayHUD;
+
+import com.badlogic.gdx.math.MathUtils;
+import dragonball.session.PlayerData;
+
+public class MiniGameTimerHUD {
+    private GameplayHUD veHUD;
+    private PlayerData duLieuNguoiChoi;
+
+    public MiniGameTimerHUD(GameplayHUD veHUD, PlayerData duLieuNguoiChoi) {
+        this.veHUD = veHUD;
+        this.duLieuNguoiChoi = duLieuNguoiChoi;
+    }
+    public void capNhatThoiGian(float delta) {
+        veHUD.timeMiniGame -= delta;
+        veHUD.timeMiniGameChanLe -= delta;
+        if (veHUD.timeMiniGame<=0) {
+            int conSoMayMan = MathUtils.random(1, 99);
+            if (veHUD.soNguoiChoiChon == conSoMayMan) {
+                duLieuNguoiChoi.tangNgoc(veHUD.soNgocCuoc*90);
+                veHUD.soNgocDuocNhanGanNhat = veHUD.soNgocCuoc*90;
+                veHUD.setTinNhanPet("Chúc mừng người chơi "+duLieuNguoiChoi.getTen()+" đã may mắn nhận được "+veHUD.formatVangNgoc(veHUD.soNgocCuoc*90)+" ngọc xanh từ tính năng Mini Game",2f);
+            }
+            veHUD.soNguoiChoiChon = 0;
+            veHUD.soNgocCuoc = 0;
+            veHUD.ketQuaGiaiTruoc = conSoMayMan;
+            veHUD.timeMiniGame = 60f;
+        }
+        if (veHUD.timeMiniGameChanLe<=0) {
+            int conSoMayMan = MathUtils.random(1, 99);
+            if ((veHUD.NguoiChoiChonChanLe.equals("chan") && conSoMayMan%2==0) || (veHUD.NguoiChoiChonChanLe.equals("le") && conSoMayMan%2!=0)) {
+                duLieuNguoiChoi.tangVang((long)(veHUD.soVangCuocChanLe*1.9f));
+                veHUD.soVangDuocNhanGanNhatChanLe = (long)(veHUD.soVangCuocChanLe*1.9f);
+                veHUD.dangHienTinNhanPet = true;
+                veHUD.timeHienTinNhanPet = 2f;
+                veHUD.setTinNhanPet("Chúc mừng người chơi "+duLieuNguoiChoi.getTen()+" đã may mắn nhận được "+veHUD.formatVangNgoc((int)(veHUD.soVangCuocChanLe*1.9f))+" vàng từ tính năng Mini Game",2f);
+            }
+            veHUD.NguoiChoiChonChanLe = "";
+            veHUD.soVangCuocChanLe = 0;
+            veHUD.ketQuaGiaiTruocChanLe = conSoMayMan;
+            veHUD.timeMiniGameChanLe = 30f;
+        }
+    }
+}

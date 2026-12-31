@@ -3,7 +3,7 @@ package com.dang.dragonboy.gwt;
 import com.badlogic.gdx.ApplicationListener;
 import com.badlogic.gdx.backends.gwt.GwtApplication;
 import com.badlogic.gdx.backends.gwt.GwtApplicationConfiguration;
-import dragonball.he_thong.Main;
+import dragonball.app.Main;
 
 /** Launches the GWT application. */
 public class GwtLauncher extends GwtApplication {
