@@ -13,19 +13,20 @@ public class MapSaMacXayda extends MapCoBan {
 
     @Override
     public void taiDuLieuMap() {
-        // Hitbox theo duong nang cua anh dat (draw tai 0,-38, w/2).
-        danhSachDat.add(new HitboxDat(0, -38, 675, 213)); // yTop=175
-        danhSachDat.add(new HitboxDat(675, -38, 350, 261)); // yTop=223
-        danhSachDat.add(new HitboxDat(1025, -38, 247, 213)); // yTop=175
+        // Toa do moc trong anh GenMapGoc duoc thu nho 1/2 khi ve.
+        danhSachDat.add(new HitboxDat(0, -38, 312, 165)); // yTop=127
+        danhSachDat.add(new HitboxDat(312, -38, 384, 213)); // yTop=175
+        danhSachDat.add(new HitboxDat(696, -38, 336, 261)); // yTop=223
+        danhSachDat.add(new HitboxDat(1032, -38, 240, 213)); // yTop=175
         //npc
         //themNpc("admin", LoaiNPC.NGUOI, 100, 200);
     }
     @Override
     public float getChieuRongMap() {
-        return 2544f;
+        return 1272f;
     }
     @Override
     public float getChieuCaoMap() {
-        return 1000f;
+        return 1008f;
     }
 }

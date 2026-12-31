@@ -2,6 +2,7 @@ package dragonball.game.monster;
 import dragonball.game.monster.MonsterSpriteDef;
 import dragonball.game.monster.Monster;
 import dragonball.realtime.client.GoRealtimeTransport;
+import dragonball.game.map.MapTileJ2me;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
@@ -232,12 +233,25 @@ public class Monster {
     }
 
     public void ve(SpriteBatch batch, BitmapFont font, float thoiGian) {
+        ve(batch, font, thoiGian, null);
+    }
+
+    public void ve(SpriteBatch batch, BitmapFont font, float thoiGian, MapTileJ2me groundProfile) {
         // Đếm ngược flash/giật trên render thread, trước khi vẽ sprite.
         if (hitT > 0f) {
             hitT -= Gdx.graphics.getDeltaTime();
             if (hitT < 0f) hitT = 0f;
         }
         capNhatViTri();
+        if (groundProfile != null) {
+            int column = (int) (renderX / MapTileJ2me.KICH_THUOC_O);
+            float surfaceY = groundProfile.yMatDatTaiCot(column);
+            if (surfaceY >= 0f) {
+                String key = spriteKey();
+                MonsterSpriteDef groundSprite = key == null ? null : MonsterSpriteDef.of(key);
+                renderY = surfaceY + (groundSprite != null && groundSprite.fly ? 36f : 0f);
+            }
+        }
 
         // Chết: hiện anim death 1 lần rồi mờ dần, rồi mới đếm ngược hồi sinh.
         if (!alive) {

@@ -1,9 +1,7 @@
 package dragonball.game.map;
-import dragonball.game.map.Map39;
-import dragonball.game.map.MapCoBan;
-import dragonball.game.map.MapTileJ2me;
 
 public class Map39 extends MapCoBan {
+    // The grid defines the walkable profile; the terrain artwork is precomposed from Earth sprites.
     private final MapTileJ2me tileMap = new MapTileJ2me(39, "strip1.png");
 
     public Map39() {
@@ -13,17 +11,39 @@ public class Map39 extends MapCoBan {
     @Override
     public void taiDuLieuMap() {
         tileMap.tai();
-        tileMap.themHitboxDat(this);
+        danhSachDat.add(new HitboxDat(
+            MapLangAru.GROUND_LEFT, MapLangAru.GROUND_BOTTOM,
+            MapLangAru.GROUND_WIDTH, MapLangAru.GROUND_HEIGHT));
+        int soCot = Math.round(tileMap.chieuRong() / MapTileJ2me.KICH_THUOC_O);
+        int column = 0;
+        while (column < soCot) {
+            float surfaceY = tileMap.yMatDatTaiCot(column);
+            if (surfaceY <= MapLangAru.GROUND_SURFACE_Y) {
+                column++;
+                continue;
+            }
+
+            int start = column;
+            while (column < soCot
+                    && tileMap.yMatDatTaiCot(column) == surfaceY) {
+                column++;
+            }
+            danhSachDat.add(new HitboxDat(
+                start * MapTileJ2me.KICH_THUOC_O,
+                MapLangAru.GROUND_SURFACE_Y,
+                (column - start) * MapTileJ2me.KICH_THUOC_O,
+                surfaceY - MapLangAru.GROUND_SURFACE_Y));
+        }
     }
 
     @Override
     public float getChieuRongMap() {
-        return tileMap.chieuRong();
+        return MapLangAru.MAP_WIDTH;
     }
 
     @Override
     public float getChieuCaoMap() {
-        return tileMap.chieuCao();
+        return MapLangAru.MAP_HEIGHT;
     }
 
     public MapTileJ2me getTileMap() {

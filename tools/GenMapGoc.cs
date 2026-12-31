@@ -8,7 +8,7 @@ using System.Text;
 
 // Sinh terrain "goc" cho 10 map moi: dung tile dat co san trong assets,
 // gheo thanh mot anh lon (tren duoi), theo dung cong thuc cua
-// ManHinhLangAru / ManHinhDoiHoaCuc: ve bang w/2 x h/2, goc tai (-96, -38).
+// ManHinhLangAru / ManHinhDoiHoaCuc: ve bang w/2 x h/2, goc tai (0, -38).
 // Chi sinh anh nen (terrain). Hitbox khai bao tay trong Map*.java phai khop
 // voi duong nang cua anh: chi doan nong dat lien tuc tu duoi anh len tren
 // (chi so cua chon mau theo cot). Cac cot khong phan bien = dat phang.
@@ -20,7 +20,7 @@ public static class GenMapGoc
     // phai bang tung cot.
     sealed class Chon
     {
-        public float X;   // vi tri cot phan bien (px anh)
+        public float X;           // vi tri cot phan bien (px anh, can thang hang tile 48px)
         public int Rise;  // do cao so voi cot phang (px anh), 0 = phang
     }
 
@@ -42,7 +42,7 @@ public static class GenMapGoc
         public string Mat, Dat, Long;
     }
 
-    static string A = @"D:\Source\Dragonball\frontend\ngoc-rong-online\assets";
+    static string A = Path.Combine(Environment.CurrentDirectory, "frontend", "ngoc-rong-online", "assets");
 
     static readonly Dictionary<string, BoTile> Planet = BuildPlanet();
 
@@ -173,67 +173,67 @@ public static class GenMapGoc
         // Rise = px trong anh (0 = phang). H luon = 2016 nhu maparu.
         // Top 96 = chon cao 2 hang (48px tren man hinh), 192 = 4 hang, v.v.
         // Chon 96 la ban chat cua duong nang (mot hang do) - thay vi 48.
-        // Cac cot phan bien duoc dat o x phan tram chieu rong de khop
-        // bang trong Map*.java (x = chon.X, y = top trong anh).
+        // X phan bien can nam tren luoi 48px de khop cot tile va hitbox
+        // sau khi thu nho anh 1/2 (x the gioi = chon.X / 2).
         SinhMotMap("doi_hoacuc_moi", 2544, 2016, new List<Chon>
         {
-            new Chon{ X = 500, Rise = 96 },
+            new Chon{ X = 528, Rise = 96 },
             new Chon{ X = 1200, Rise = 192 },
-            new Chon{ X = 1800, Rise = 96 },
+            new Chon{ X = 1824, Rise = 96 },
         }, "traidat");
         SinhMotMap("rung_xanh", 2544, 2016, new List<Chon>
         {
-            new Chon{ X = 640, Rise = 96 },
-            new Chon{ X = 1600, Rise = 192 },
-            new Chon{ X = 2100, Rise = 96 },
+            new Chon{ X = 672, Rise = 96 },
+            new Chon{ X = 1632, Rise = 192 },
+            new Chon{ X = 2112, Rise = 96 },
         }, "traidat");
         SinhMotMap("dong_cua", 2544, 2016, new List<Chon>
         {
-            new Chon{ X = 400, Rise = 96 },
-            new Chon{ X = 1100, Rise = 192 },
-            new Chon{ X = 1900, Rise = 96 },
+            new Chon{ X = 432, Rise = 96 },
+            new Chon{ X = 1104, Rise = 192 },
+            new Chon{ X = 1920, Rise = 96 },
         }, "xayda");
         SinhMotMap("cao_nguyen_xayda", 2544, 2016, new List<Chon>
         {
-            new Chon{ X = 700, Rise = 96 },
-            new Chon{ X = 1500, Rise = 288 },
-            new Chon{ X = 2100, Rise = 96 },
+            new Chon{ X = 720, Rise = 96 },
+            new Chon{ X = 1536, Rise = 288 },
+            new Chon{ X = 2112, Rise = 96 },
         }, "xayda");
         SinhMotMap("bang_namek", 2544, 2016, new List<Chon>
         {
             new Chon{ X = 480, Rise = 96 },
-            new Chon{ X = 1300, Rise = 192 },
-            new Chon{ X = 2000, Rise = 96 },
+            new Chon{ X = 1344, Rise = 192 },
+            new Chon{ X = 2016, Rise = 96 },
         }, "namek");
         SinhMotMap("son_dong_namek", 2544, 2016, new List<Chon>
         {
-            new Chon{ X = 600, Rise = 96 },
-            new Chon{ X = 1400, Rise = 288 },
-            new Chon{ X = 2050, Rise = 96 },
+            new Chon{ X = 624, Rise = 96 },
+            new Chon{ X = 1440, Rise = 288 },
+            new Chon{ X = 2064, Rise = 96 },
         }, "namek");
         SinhMotMap("doi_mo_traidat", 2544, 2016, new List<Chon>
         {
-            new Chon{ X = 520, Rise = 96 },
-            new Chon{ X = 1250, Rise = 192 },
-            new Chon{ X = 1950, Rise = 96 },
+            new Chon{ X = 528, Rise = 96 },
+            new Chon{ X = 1296, Rise = 192 },
+            new Chon{ X = 1968, Rise = 96 },
         }, "traidat");
         SinhMotMap("ruong_lua", 2544, 2016, new List<Chon>
         {
-            new Chon{ X = 450, Rise = 96 },
-            new Chon{ X = 1150, Rise = 192 },
-            new Chon{ X = 1850, Rise = 96 },
+            new Chon{ X = 480, Rise = 96 },
+            new Chon{ X = 1152, Rise = 192 },
+            new Chon{ X = 1872, Rise = 96 },
         }, "traidat");
         SinhMotMap("sa_mac_xayda", 2544, 2016, new List<Chon>
         {
-            new Chon{ X = 580, Rise = 96 },
-            new Chon{ X = 1350, Rise = 192 },
-            new Chon{ X = 2050, Rise = 96 },
+            new Chon{ X = 624, Rise = 96 },
+            new Chon{ X = 1392, Rise = 192 },
+            new Chon{ X = 2064, Rise = 96 },
         }, "xayda");
         SinhMotMap("do_dong_bang", 2544, 2016, new List<Chon>
         {
-            new Chon{ X = 500, Rise = 96 },
-            new Chon{ X = 1250, Rise = 288 },
-            new Chon{ X = 2000, Rise = 96 },
+            new Chon{ X = 528, Rise = 96 },
+            new Chon{ X = 1296, Rise = 288 },
+            new Chon{ X = 2016, Rise = 96 },
         }, "namek");
         Console.WriteLine("Done.");
     }

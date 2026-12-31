@@ -13,7 +13,8 @@ package monster
 // Spawn Y đặt đúng top mặt đất thật (đo từ HitboxDat):
 //   - Làng Aru: top 175 (HitboxDat(-70,-38,2540,213)).
 //   - Đồi Hoa Cúc: bậc 175 (x<864), 127 (864..1728), 223 (>1728).
-//   - MapTileChung: top 24 (HitboxDat y=0 height=24).
+//   - MapTileChung: top varies by map and spawn column; coordinates below use
+//     the corresponding surface from the J2ME tile data.
 // Quái bay (eye/bat/ff_bat) spawn Y = top + 36 để lơ lửng trên đất.
 //
 // Khi có bảng monster_bases / monster_spawns trong Postgres, Manager sẽ
@@ -81,31 +82,30 @@ var Spawns = []Spawn{
 	{BaseID: 5, MapID: "Đồi Hoa Cúc", X: 2100, Y: 223},
 	{BaseID: 6, MapID: "Đồi Hoa Cúc", X: 2400, Y: 223},
 	{BaseID: 14, MapID: "Đồi Hoa Cúc", X: 1200, Y: 163},
-	// Map 39/40/41 (MapTileChung) — mặt đất top 24, bay 24+36=60.
-	{BaseID: 1, MapID: "Map 39", X: 300, Y: 24},
-	{BaseID: 2, MapID: "Map 39", X: 550, Y: 24},
-	{BaseID: 13, MapID: "Map 39", X: 450, Y: 60},
-	{BaseID: 3, MapID: "Map 40", X: 400, Y: 24},
-	{BaseID: 4, MapID: "Map 40", X: 650, Y: 24},
-	{BaseID: 15, MapID: "Map 40", X: 550, Y: 60},
-	{BaseID: 5, MapID: "Map 41", X: 400, Y: 24},
-	{BaseID: 6, MapID: "Map 41", X: 700, Y: 24},
-	{BaseID: 17, MapID: "Map 41", X: 600, Y: 24},
-	// Map 147/153/182/200 — tuyến nâng cao.
-	{BaseID: 7, MapID: "Map 147", X: 500, Y: 24},
-	{BaseID: 8, MapID: "Map 147", X: 900, Y: 24},
-	{BaseID: 15, MapID: "Map 147", X: 700, Y: 60},
-	{BaseID: 8, MapID: "Map 153", X: 500, Y: 24},
-	{BaseID: 16, MapID: "Map 153", X: 900, Y: 24},
-	{BaseID: 7, MapID: "Map 153", X: 1300, Y: 24},
-	{BaseID: 9, MapID: "Map 182", X: 700, Y: 24},
-	{BaseID: 16, MapID: "Map 182", X: 1200, Y: 24},
-	{BaseID: 8, MapID: "Map 182", X: 1000, Y: 24},
+	// Map 39 keeps Lang Aru's ground geometry and uses its raised terrain profile.
+	{BaseID: 1, MapID: "Map 39", X: 300, Y: 223},
+	{BaseID: 2, MapID: "Map 39", X: 550, Y: 295},
+	{BaseID: 13, MapID: "Map 39", X: 450, Y: 223},
+	{BaseID: 3, MapID: "Map 40", X: 400, Y: 144},
+	{BaseID: 4, MapID: "Map 40", X: 650, Y: 72},
+	{BaseID: 15, MapID: "Map 40", X: 550, Y: 108},
+	{BaseID: 5, MapID: "Map 41", X: 400, Y: 120},
+	{BaseID: 6, MapID: "Map 41", X: 700, Y: 96},
+	{BaseID: 17, MapID: "Map 41", X: 600, Y: 120},
+	{BaseID: 7, MapID: "Map 147", X: 500, Y: 144},
+	{BaseID: 8, MapID: "Map 147", X: 900, Y: 192},
+	{BaseID: 15, MapID: "Map 147", X: 700, Y: 204},
+	{BaseID: 8, MapID: "Map 153", X: 500, Y: 192},
+	{BaseID: 16, MapID: "Map 153", X: 900, Y: 288},
+	{BaseID: 7, MapID: "Map 153", X: 1300, Y: 408},
+	{BaseID: 9, MapID: "Map 182", X: 700, Y: 168},
+	{BaseID: 16, MapID: "Map 182", X: 1200, Y: 144},
+	{BaseID: 8, MapID: "Map 182", X: 1000, Y: 168},
 	// Boss — map 200.
-	{BaseID: 10, MapID: "Map 200", X: 800, Y: 24},
-	{BaseID: 16, MapID: "Map 200", X: 1000, Y: 24},
-	{BaseID: 11, MapID: "Map 200", X: 1400, Y: 24},
-	{BaseID: 12, MapID: "Map 200", X: 1800, Y: 24},
+	{BaseID: 10, MapID: "Map 200", X: 800, Y: 144},
+	{BaseID: 16, MapID: "Map 200", X: 1000, Y: 120},
+	{BaseID: 11, MapID: "Map 200", X: 1400, Y: 144},
+	{BaseID: 12, MapID: "Map 200", X: 1800, Y: 168},
 }
 
 func baseByID(id int) (Base, bool) {

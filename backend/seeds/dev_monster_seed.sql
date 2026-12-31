@@ -6,7 +6,8 @@
 -- Sprite: key sheet trong assets/quai/<key>/ (idle/run/attack/hit/death.png),
 -- lấy từ D:\Source\AnPhong-App\assets\mobs, định nghĩa trong QuaiSpriteDef.
 -- Spawn Y đặt đúng top mặt đất: Làng Aru 175, Đồi Hoa Cúc 175/127/223 theo
--- bậc đất, MapTileChung 24; quái bay (eye/bat/ff_bat) cao hơn top 36px.
+-- bậc đất; map tile dùng cao độ bề mặt tại từng cột spawn. Quái bay cao hơn
+-- mặt đất 36px.
 BEGIN;
 
 INSERT INTO monster_bases (id, name, sprite, level, hp, exp, is_boss, respawn_s, speed, attack, aggro, attack_rng, created_at, updated_at) VALUES
@@ -48,20 +49,36 @@ FROM (VALUES
   (3, 3, 1000, 127), (4, 3, 1300, 127),
   (5, 3, 2100, 223), (6, 3, 2400, 223),
   (14, 3, 1200, 163),
-  -- Map 39/40/41 (top 24, bay 60)
-  (1, 39, 300, 24), (2, 39, 550, 24), (13, 39, 450, 60),
-  (3, 40, 400, 24), (4, 40, 650, 24), (15, 40, 550, 60),
-  (5, 41, 400, 24), (6, 41, 700, 24), (17, 41, 600, 24),
-  -- Map 147/153/182 (top 24)
-  (7, 147, 500, 24), (8, 147, 900, 24), (15, 147, 700, 60),
-  (8, 153, 500, 24), (16, 153, 900, 24), (7, 153, 1300, 24),
-  (9, 182, 700, 24), (16, 182, 1200, 24), (8, 182, 1000, 24),
+  -- Map 39 shares Lang Aru's ground geometry and uses its raised terrain profile.
+  (1, 39, 300, 223), (2, 39, 550, 295), (13, 39, 450, 223),
+  (3, 40, 400, 144), (4, 40, 650, 72), (15, 40, 550, 108),
+  (5, 41, 400, 120), (6, 41, 700, 96), (17, 41, 600, 120),
+  (7, 147, 500, 144), (8, 147, 900, 192), (15, 147, 700, 204),
+  (8, 153, 500, 192), (16, 153, 900, 288), (7, 153, 1300, 408),
+  (9, 182, 700, 168), (16, 182, 1200, 144), (8, 182, 1000, 168),
   -- Map 200 (boss)
-  (10, 200, 800, 24), (16, 200, 1000, 24), (11, 200, 1400, 24), (12, 200, 1800, 24)
+  (10, 200, 800, 144), (16, 200, 1000, 120),
+  (11, 200, 1400, 144), (12, 200, 1800, 168)
 ) AS v(monster_base_id, map_id, x, y)
 WHERE NOT EXISTS (
   SELECT 1 FROM monster_spawns s
   WHERE s.monster_base_id = v.monster_base_id AND s.map_id = v.map_id AND s.x = v.x
 );
+
+UPDATE monster_spawns s
+SET y = v.y, updated_at = now()
+FROM (VALUES
+  (1, 39, 300, 223), (2, 39, 550, 295), (13, 39, 450, 223),
+  (3, 40, 400, 144), (4, 40, 650, 72), (15, 40, 550, 108),
+  (5, 41, 400, 120), (6, 41, 700, 96), (17, 41, 600, 120),
+  (7, 147, 500, 144), (8, 147, 900, 192), (15, 147, 700, 204),
+  (8, 153, 500, 192), (16, 153, 900, 288), (7, 153, 1300, 408),
+  (9, 182, 700, 168), (16, 182, 1200, 144), (8, 182, 1000, 168),
+  (10, 200, 800, 144), (16, 200, 1000, 120),
+  (11, 200, 1400, 144), (12, 200, 1800, 168)
+) AS v(monster_base_id, map_id, x, y)
+WHERE s.monster_base_id = v.monster_base_id
+  AND s.map_id = v.map_id
+  AND s.x = v.x;
 
 COMMIT;

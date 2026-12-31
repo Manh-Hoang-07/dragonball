@@ -34,6 +34,7 @@ import dragonball.realtime.client.LegacyRealtimeTransport;
 import dragonball.game.map.MapCoBan;
 import dragonball.game.map.MapTileChung;
 import dragonball.game.map.MapTileJ2me;
+import dragonball.game.map.Map39;
 import dragonball.game.npc.Npc;
 import dragonball.game.npc.NpcOffset;
 import dragonball.game.npc.NpcTaiAnh;
@@ -52,7 +53,7 @@ import java.util.Map;
  * Loi thoai (PC): mui ten trai/phai/nhay, click-to-move, joystick (neu bat).
  * Chuyen map: bam ENTER o mep trai de quay lai map truoc (neu co mapTruoc);
  *             bam ENTER o mep phai de sang map tiep theo trong danh sach.
- *             Tap vao khung "Qua map" o mep tren cung lam dieu tuong du.
+ *             Tap vao vung cong tren mat dat o mep map lam dieu tuong tu.
  */
 public class MapTileScreen implements Screen {
     private final Main game;
@@ -71,6 +72,7 @@ public class MapTileScreen implements Screen {
 
     // Nen xa (sky + nui) theo chu de map, dung texture co san cua game.
     private Texture nenSky, nenNuixa, nenNui, nenNuicay, nenNuithap;
+    private Texture nenVachNuiAru, nenVachNuiAruSau;
 
     // Trang tri dat truoc terrain: cay coi, cay co, nha cua... theo chu de.
     // Moi trang tri: anh + toa do x (px the gioi) + ty le. Y duoc tinh tu
@@ -109,9 +111,7 @@ public class MapTileScreen implements Screen {
             this.hud = thongtin.hud;
             this.camManager = thongtin.camManager;
             this.mapTruoc = thongtin.mapTr;
-            // Di vao map tile tu map khac: dat tai mep trai, tren mat dat
-            // (HitboxDat y=0..24 cua hang border) de khong roi xuong y=0.
-            // Vach nui Aru (tu Lang Aru): vao o x=10, y=24 (tren mat dat).
+            // Dat tai mep map; Y se duoc neo vao mat dat cua cot sau khi map duoc nap.
             // Vao tu map TRUOC (mapTruoc.getMapId() == mapId - 1 trong
             // chuoi 39->40->...->200): dat tai mep PHAI de nhan vat khong
             // cham mep trai (x<60) va checkQuaMap khong chuyen ngay lai.
@@ -201,7 +201,30 @@ public class MapTileScreen implements Screen {
         this.rongMap = map.getChieuRongMap();
         this.caoMap = map.getChieuCaoMap();
         this.hud.mapHienTai = map;
+        datNhanVatTrenMatDat(thongtin != null);
         napNenXa();
+    }
+
+    private void datNhanVatTrenMatDat(boolean batBuoc) {
+        if (nhanVat == null) return;
+        MapTileJ2me tileMap = layTileMap();
+        if (tileMap == null) return;
+        int cot = (int) ((nhanVat.getX() + nhanVat.getRong() / 2f)
+            / MapTileJ2me.KICH_THUOC_O);
+        float yMatDat = tileMap.yMatDatTaiCot(cot);
+        if (yMatDat < 0f) return;
+
+        if (batBuoc || nhanVat.getY() <= yMatDat + 5f) {
+            nhanVat.datToaDo(nhanVat.getX(), yMatDat);
+            nhanVat.vy = 0f;
+            nhanVat.dangDungDat = true;
+        }
+    }
+
+    private MapTileJ2me layTileMap() {
+        if (map instanceof MapTileChung) return ((MapTileChung) map).getTileMap();
+        if (map instanceof Map39) return ((Map39) map).getTileMap();
+        return null;
     }
 
     private void napNpcTuMapDaCo() {
@@ -254,6 +277,10 @@ public class MapTileScreen implements Screen {
             nenNuithap = new Texture("hud/giaodienngoai/" + folder + "/nuithap_" + folder + ".png");
         } catch (Exception ignored) {
         }
+        if (mapId == 39) {
+            nenVachNuiAru = new Texture("map/traidat/vach_nui_aru/mapvachnuiaru.png");
+            nenVachNuiAruSau = new Texture("map/traidat/vach_nui_aru/mapvachnuiarusau.png");
+        }
     }
 
     /**
@@ -274,6 +301,10 @@ public class MapTileScreen implements Screen {
      */
     private void veNenXa() {
         if (nenSky == null) return;
+        if (mapId == 39) {
+            veNenXaTheoLangAru();
+            return;
+        }
         float camX = camManager.camera.position.x;
         float camY = camManager.camera.position.y;
         float viewLeft = camX - CameraManager.VIRTUAL_WIDTH / 2f;
@@ -287,6 +318,8 @@ public class MapTileScreen implements Screen {
             shapeRenderer.setColor(0.91f, 0.86f, 0.65f, 1f);
         } else if (mapId == 200) {
             shapeRenderer.setColor(0.08f, 0.74f, 0.63f, 1f);
+        } else if (mapId == 39) {
+            shapeRenderer.setColor(192f / 255f, 176f / 255f, 112f / 255f, 1f);
         } else {
             shapeRenderer.setColor(0.53f, 0.81f, 0.98f, 1f);
         }
@@ -309,14 +342,68 @@ public class MapTileScreen implements Screen {
         // Nuicay (340x190): dinh o viewBottom+390, che nui 100px.
         veNenLayer(nenNuicay, viewBottom + 200f, 340, 190, 0.30f, viewLeft, camX);
         // Nuithap (340x190): dinh o viewBottom+320, che nuicay 120px.
-        veNenLayer(nenNuithap, viewBottom + 130f, 340, 190, 0.50f, viewLeft, camX);
+        if (mapId != 39) {
+            veNenLayer(nenNuithap, viewBottom + 130f, 340, 190, 0.50f, viewLeft, camX);
+        }
         // Day xanh duoi nuithap den duoi viewport (tuong duong rect cua
         // LangAruScreen, nhung neo theo viewport thay vi toa do the gioi).
         batch.end();
         shapeRenderer.setProjectionMatrix(camManager.camera.combined);
-        shapeRenderer.setColor(23f / 255f, 94f / 255f, 28f / 255f, 1f);
+        if (mapId == 39) {
+            shapeRenderer.setColor(192f / 255f, 176f / 255f, 112f / 255f, 1f);
+        } else {
+            shapeRenderer.setColor(23f / 255f, 94f / 255f, 28f / 255f, 1f);
+        }
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         shapeRenderer.rect(viewLeft, viewBottom, CameraManager.VIRTUAL_WIDTH, 130f);
+        shapeRenderer.end();
+        batch.begin();
+    }
+
+    private void veNenXaTheoLangAru() {
+        float camOffsetX = camManager.getOffsetX();
+        float camOffsetY = camManager.getOffsetY();
+        batch.end();
+        shapeRenderer.setProjectionMatrix(camManager.camera.combined);
+        shapeRenderer.setColor(25f / 255f, 176f / 255f, 248f / 255f, 1f);
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        shapeRenderer.rect(0, 300 + camOffsetY, 2542, 800);
+        shapeRenderer.end();
+        batch.begin();
+
+        for (int i = 0; i < 10; i++) {
+            float skyY = 310 + camOffsetY * 0.95f;
+            batch.draw(nenSky, i * 255 + camOffsetX * 0.95f, skyY, 255, 150);
+            batch.draw(nenNuixa, i * 255 + camOffsetX * 0.95f, skyY, 255, 150);
+        }
+        for (int i = 0; i < 9; i++) {
+            float nuiY = 280 + camOffsetY * 0.85f;
+            batch.draw(nenNui, i * 510 + camOffsetX * 0.9f, nuiY, 510, 170);
+        }
+        for (int i = 0; i < 10; i++) {
+            float nuicayY = 200 + camOffsetY * 0.75f;
+            batch.draw(nenNuicay, i * 340 + camOffsetX * 0.8f, nuicayY, 340, 190);
+        }
+
+        batch.end();
+        float nuiY = 200 + camOffsetY * 0.75f;
+        shapeRenderer.setProjectionMatrix(camManager.camera.combined);
+        shapeRenderer.setColor(22f / 255f, 118f / 255f, 21f / 255f, 1f);
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        shapeRenderer.rect(0, nuiY - 100, 2542, 100);
+        shapeRenderer.end();
+        batch.begin();
+        for (int i = 0; i < 10; i++) {
+            float nuithapY = 130 + camOffsetY * 0.5f;
+            batch.draw(nenNuithap, i * 340 + camOffsetX * 0.65f, nuithapY, 340, 190);
+        }
+        batch.end();
+
+        float nuiTY = 130 + camOffsetY * 0.5f;
+        shapeRenderer.setProjectionMatrix(camManager.camera.combined);
+        shapeRenderer.setColor(23f / 255f, 94f / 255f, 28f / 255f, 1f);
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        shapeRenderer.rect(0, nuiTY - 500, 2542, 500);
         shapeRenderer.end();
         batch.begin();
     }
@@ -348,7 +435,10 @@ public class MapTileScreen implements Screen {
         String[][] thamCo;
         // Cay/nha lon: (file, buoc x, ty le) — rai deu, khong lap mot choi.
         String[][] vatLon;
-        if ("xayda".equals(folder)) {
+        if (mapId == 39) {
+            thamCo = new String[0][];
+            vatLon = new String[0][];
+        } else if ("xayda".equals(folder)) {
             thamCo = new String[][]{
                 {"map/xayda/chung/cayco/cayco1_xayda.png", "0.5", "60"},
             };
@@ -417,8 +507,8 @@ public class MapTileScreen implements Screen {
      * thi bo qua de khong trong cay giua ho.
      */
     private void veTrangTri() {
-        if (map instanceof MapTileChung) {
-            MapTileJ2me tileMap = ((MapTileChung) map).getTileMap();
+        MapTileJ2me tileMap = layTileMap();
+        if (tileMap != null) {
             for (TrangTri tt : danhSachTrangTri) {
                 int cot = (int) (tt.x / MapTileJ2me.KICH_THUOC_O);
                 if (tileMap.coNuocTaiCot(cot)) continue;
@@ -441,9 +531,9 @@ public class MapTileScreen implements Screen {
         danhSachTrangTri.clear();
     }
 
-    private static MapTileChung taoMapTuId(int mapId) {
+    private static MapCoBan taoMapTuId(int mapId) {
         switch (mapId) {
-            case 39:  return new MapTileChung(39, "strip1.png");
+            case 39:  return new Map39();
             case 40:  return new MapTileChung(40, "strip5.png");
             case 41:  return new MapTileChung(41, "strip9.png");
             case 147: return new MapTileChung(147, "strip3.png");
@@ -497,10 +587,19 @@ public class MapTileScreen implements Screen {
         batch.setProjectionMatrix(camManager.camera.combined);
         batch.begin();
         veNenXa();
-        veTrangTri();
-        if (map instanceof MapTileChung) {
-            ((MapTileChung) map).getTileMap().ve(batch);
+        if (nenVachNuiAru != null) {
+            batch.draw(nenVachNuiAru, -96f, -38f,
+                nenVachNuiAru.getWidth() / 2f, nenVachNuiAru.getHeight() / 2f);
         }
+        veTrangTri();
+        MapTileJ2me tileMap = layTileMap();
+        // Map 39's terrain is already composed into its background artwork.
+        if (tileMap != null && mapId != 39) tileMap.ve(batch);
+        batch.end();
+
+        if (mapId != 39) veKhungQuaMap();
+
+        batch.begin();
         if (danhSachNpc != null) {
             for (int i = 0; i < danhSachNpc.size(); i++) {
                 danhSachNpc.get(i).checkClick(nhanVat.x_check_npc, nhanVat.y_check_npc);
@@ -509,14 +608,17 @@ public class MapTileScreen implements Screen {
             map.capNhatNpc();
         }
         MultiplayerRenderer.render(batch, thoiGianTichLuy, hud);
-        dragonball.game.monster.MonsterRenderer.render(batch, hud.font, thoiGianTichLuy);
+        dragonball.game.monster.MonsterRenderer.render(batch, hud.font, thoiGianTichLuy,
+            mapId == 39 ? tileMap : null);
         nhanVat.ve(batch, thoiGianTichLuy);
         dragonball.game.monster.HieuUngDanh.ve(batch);
         nhanVat.veDiemCanDen(batch);
+        if (nenVachNuiAruSau != null) {
+            batch.draw(nenVachNuiAruSau, -96f, -38f,
+                nenVachNuiAruSau.getWidth() / 2f, nenVachNuiAruSau.getHeight() / 2f);
+        }
         batch.end();
-
-        // Khung "Qua map" o tren mép: tap de chuyen (mobile/PC dung chuot).
-        veKhungQuaMap();
+        if (mapId == 39) veKhungQuaMap();
 
         camManager.uiViewport.apply();
         batch.setProjectionMatrix(camManager.uiCamera.combined);
@@ -529,21 +631,26 @@ public class MapTileScreen implements Screen {
     }
 
     private void veKhungQuaMap() {
-        // Cổng chuyển map vẽ ở MẶT ĐẤT (y=24, hàng border) để người chơi nhìn
-        // thấy khi đứng dưới đất. Trước đây vẽ ở caoMap - 60 (đầu trên của map,
-        // map 39 cao 528) nên đứng dưới đất không thấy cổng và tưởng kẹt map.
-        if (mapTruoc != null) {
-            shapeRenderer.setProjectionMatrix(camManager.camera.combined);
-            shapeRenderer.setColor(0f, 0f, 0f, 0.5f);
-            shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-            shapeRenderer.rect(10, 24, 230, 40);
-            shapeRenderer.end();
-        }
+        MapTileJ2me tileMap = layTileMap();
+        if (tileMap == null) return;
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         shapeRenderer.setProjectionMatrix(camManager.camera.combined);
         shapeRenderer.setColor(0f, 0f, 0f, 0.5f);
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        shapeRenderer.rect(rongMap - 240, 24, 230, 40);
+        if (mapTruoc != null) {
+            shapeRenderer.rect(10, yMatDatChoCong(tileMap, 10, 230), 230, 40);
+        }
+        shapeRenderer.rect(rongMap - 240,
+            yMatDatChoCong(tileMap, rongMap - 240, 230), 230, 40);
         shapeRenderer.end();
+        Gdx.gl.glDisable(GL20.GL_BLEND);
+    }
+
+    private float yMatDatChoCong(MapTileJ2me tileMap, float x, float width) {
+        int cot = (int) ((x + width / 2f) / MapTileJ2me.KICH_THUOC_O);
+        float yMatDat = tileMap.yMatDatTaiCot(cot);
+        return yMatDat >= 0f ? Math.max(0f, yMatDat - 40f) : 24f;
     }
 
     private void checkQuaMap(float delta) {
@@ -571,8 +678,13 @@ public class MapTileScreen implements Screen {
         if (Gdx.input.justTouched()) {
             diem = camManager.viewport.unproject(new com.badlogic.gdx.math.Vector2(Gdx.input.getX(), Gdx.input.getY()));
         }
-        boolean tapCongTrai = diem != null && diem.x >= 10 && diem.x <= 240 && diem.y >= 24 && diem.y <= 64;
-        boolean tapCongPhai = diem != null && diem.x >= rongMap - 240 && diem.x <= rongMap - 10 && diem.y >= 24 && diem.y <= 64;
+        MapTileJ2me tileMap = layTileMap();
+        float yCongTrai = tileMap == null ? 24f : yMatDatChoCong(tileMap, 10, 230);
+        float yCongPhai = tileMap == null ? 24f : yMatDatChoCong(tileMap, rongMap - 240, 230);
+        boolean tapCongTrai = diem != null && diem.x >= 10 && diem.x <= 240
+            && diem.y >= yCongTrai && diem.y <= yCongTrai + 40;
+        boolean tapCongPhai = diem != null && diem.x >= rongMap - 240 && diem.x <= rongMap - 10
+            && diem.y >= yCongPhai && diem.y <= yCongPhai + 40;
         if (mapTruoc != null && (nhanVat.getX() < 60 || (nhanVat.getX() < 240 && (bamEnter || tapCongTrai)))) {
             // mapTruoc co the la MapLangAru (id 2) khi vao tu Vach nui Aru:
             // MapTileScreen khong render duoc map thuong, phai mo lai
@@ -637,6 +749,8 @@ public class MapTileScreen implements Screen {
         if (nenNui != null) nenNui.dispose();
         if (nenNuicay != null) nenNuicay.dispose();
         if (nenNuithap != null) nenNuithap.dispose();
+        if (nenVachNuiAru != null) nenVachNuiAru.dispose();
+        if (nenVachNuiAruSau != null) nenVachNuiAruSau.dispose();
         giaiPhongTrangTri();
     }
 }

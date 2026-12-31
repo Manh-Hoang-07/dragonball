@@ -78,9 +78,9 @@ public class DongCuaScreen implements Screen {
         layout = new GlyphLayout();
         if (thongtin != null) {
             if ("dongcua".equals(thongtin.mapTruoc) || "langaru".equals(thongtin.mapTruoc)) {
-                thongtin.nhanVat.datToaDo(5, 175);
+                thongtin.nhanVat.datToaDo(5, 127);
                 if (thongtin.hud.getPlayerData().coDisciple()) {
-                    thongtin.hud.getPlayerData().deTu.datToaDo(5 + (thongtin.nhanVat.getFlipX() ? 50f : -50f), 175);
+                    thongtin.hud.getPlayerData().deTu.datToaDo(5 + (thongtin.nhanVat.getFlipX() ? 50f : -50f), 127);
                 }
                 mapLangAru = thongtin.mapTr;
                 RealtimeClient.guiSetMap("Làng Aru", "Động Cửa", thongtin.nhanVat);

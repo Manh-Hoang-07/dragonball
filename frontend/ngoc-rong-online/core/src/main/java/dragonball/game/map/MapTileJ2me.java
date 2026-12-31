@@ -199,7 +199,7 @@ public class MapTileJ2me {
                 // File .dat lưu hàng 0 ở TRÊN cùng, hệ toạ độ vẽ gốc dưới-trái
                 // nên lật dọc. TextureRegion đã flipY sẵn (LibGDX nạp PNG
                 // ngược), không lật thêm lần nữa.
-                float y = (soHang - 1 - r) * (float) KICH_THUOC_O;
+                float y = (soHang - 1 - r) * (float) KICH_THUOC_O + yOffset();
                 batch.draw(cacVungLayer[band], c * (float) KICH_THUOC_O, y);
             }
         }
@@ -247,7 +247,7 @@ public class MapTileJ2me {
                 }
                 int rTop = r;
                 while (r < soHang && laDat(r, c) && !laBuc[r][c]) r++;
-                float y = (soHang - r) * (float) KICH_THUOC_O;
+                float y = (soHang - r) * (float) KICH_THUOC_O + yOffset();
                 float h = (r - rTop) * (float) KICH_THUOC_O;
                 map.LayDanhSachDat().add(new HitboxDat(
                     c * (float) KICH_THUOC_O, y,
@@ -291,7 +291,7 @@ public class MapTileJ2me {
                 int len = d[3 + i * 3] & 0xFF;
                 if (row < 0 || row >= soHang || c0 < 0 || c0 + len > soCot) continue;
                 for (int c = c0; c < c0 + len; c++) laBuc[row][c] = true;
-                float y = (soHang - 1 - row) * (float) KICH_THUOC_O;
+                float y = (soHang - 1 - row) * (float) KICH_THUOC_O + yOffset();
                 HitboxDat buc = new HitboxDat(
                     c0 * (float) KICH_THUOC_O, y,
                     len * (float) KICH_THUOC_O, (float) KICH_THUOC_O);
@@ -352,10 +352,10 @@ public class MapTileJ2me {
         if (duLieuO == null || cot < 0 || cot >= soCot) return -1f;
         for (int r = 0; r < soHang; r++) {
             if (laDat(r, cot)) {
-                return (soHang - r) * (float) KICH_THUOC_O;
+                return (soHang - r) * (float) KICH_THUOC_O + yOffset();
             }
         }
-        return -1f;
+        return mapId == 39 ? MapLangAru.GROUND_SURFACE_Y : -1f;
     }
 
     /** Cot co tile nuoc trang tri thi khong dat cay/nha len (tranh trong giua ho). */
@@ -365,6 +365,11 @@ public class MapTileJ2me {
             if ((duLieuNuoc[r * soCot + cot] & 0xFF) != 0) return true;
         }
         return false;
+    }
+
+    private float yOffset() {
+        // Map 39's profile rows align to the shared Aru ground height.
+        return mapId == 39 ? 7f : 0f;
     }
 
     public void dispose() {

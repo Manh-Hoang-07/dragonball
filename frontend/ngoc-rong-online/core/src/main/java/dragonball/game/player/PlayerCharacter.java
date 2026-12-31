@@ -37,6 +37,7 @@ import dragonball.game.skill.SkillCatalog;
 import dragonball.game.skill.SkillDef;
 import dragonball.realtime.client.LegacyRealtimeTransport;
 import dragonball.game.map.HitboxDat;
+import dragonball.game.map.Map39;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
 public class PlayerCharacter {
@@ -1178,9 +1179,10 @@ public class PlayerCharacter {
             // Flip bằng scale âm nếu cần
             float flipScale = flipX ? -1f : 1f;
             float anchorX = flipX ? x + rong : x;
-            // Vẽ cao hơn y thực 13px: NPC đặt ở y=188, đất top=175,
-            // physics ghim y player ở 175 nên đáy chân bằng NPC.
-            float yVe = y + LECH_VE_NPC;
+            // NPC offset chỉ áp dụng cho các map giữ mốc NPC y=188; Map 39
+            // dùng mặt đất theo profile nên chân phải neo trực tiếp vào y.
+            float lechVeY = veHUD.mapHienTai instanceof Map39 ? 0f : LECH_VE_NPC;
+            float yVe = y + lechVeY;
             float offsetChanX = flipX ? -lechChanX :  lechChanX;
             if (trangThai == PlayerCharacterState.BAY_NGANG && !dangMangVanBay && timeChoHienBay >= 0.4f) {
                 // Quầng khí bay: vẽ PHÍA SAU thân (trước các khối chân/thân/dầu
@@ -1261,8 +1263,8 @@ public class PlayerCharacter {
             }
             if (trangThai == PlayerCharacterState.BAY_NGANG) {
                 if (dangMangVanBay) {
-                    // Vận bay: căn theo yVe (đã +LECH_VE_NPC) thay vì y thuần
-                    // để quầng không thấp hơn thân 13px; vẫn dùng offset của
+                    // Vận bay: căn theo yVe thay vì y thuần để quầng không
+                    // thấp hơn thân; vẫn dùng offset của
                     // VanBayCauHinh vì từng vận bay có thiết kế riêng.
                     Texture cloud = vanBayCauHinh.frames[frameVanBay];
                     float cloudW = cloud.getWidth() * vanBayCauHinh.tile;

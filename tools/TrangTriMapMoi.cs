@@ -7,35 +7,32 @@ using System.Linq;
 using System.Text;
 
 // Gắn cỏ cây/hoa lá lên 10 ảnh terrain đã sinh, giống maparu.png:
-// - Trang trí "trước": cỏ (cayco*) + cây nhỏ + hoa lá (caydau*) vẽ NGAY TRÊN
-//   mặt đất, neo đáy vào top đất (top = BASE_TOP - rise của cột gần nhất).
-//   Cây lớn (caycoi*, nhacua) vẽ TRÊN ảnh chính nhưng đáy neo ở top đất -
-//   nhân vật đứng sau chúng như ở maparu.
-// - Trang trí "sau" (mapXsau.png): bản sao + thêm vài cây cỏ ở sau nhân vật.
+// - Trang trí được vẽ vào cả ảnh chính và ảnh sau: ảnh chính giữ cảnh nền,
+//   ảnh sau tạo lớp cây cỏ phía trước nhân vật.
 // - Các ô đất được chọn ngẫu nhiên có kiểm soát (seed cố định) để không tràn
 //   như ManHinhMapTile (mặc định chỉ 6 cây/nhà cho toàn map).
-// Tỉ lệ: ảnh 2544x2016 vẽ w/2 nên mọi thứ vẽ ở kích thước gốc * 1.0, đáy ở
-// y = top trong ảnh (thế giới y = 175 + rise/2).
+// Tọa độ/độ cao dùng pixel ảnh nguồn; screen thu ảnh xuống một nửa.
+// Chạy GenMapGoc trước để dựng lại hai lớp terrain sạch trước khi trang trí.
 public static class TrangTriMapMoi
 {
     const int W = 2544, H = 2016, BASE_TOP = 1686;
-    static string A = @"D:\Source\Dragonball\frontend\ngoc-rong-online\assets";
+    static string A = Path.Combine(Environment.CurrentDirectory, "frontend", "ngoc-rong-online", "assets");
 
     sealed class Chon { public float X; public int Rise; }
     sealed class Item { public string File; public float Scale; public float X; public int? Rise; }
 
     static Dictionary<string, List<Chon>> Chons = new Dictionary<string, List<Chon>>()
     {
-        { "doi_hoacuc_moi", new List<Chon>{ C(500,96), C(1200,192), C(1800,96) } },
-        { "rung_xanh", new List<Chon>{ C(640,96), C(1600,192), C(2100,96) } },
-        { "dong_cua", new List<Chon>{ C(400,96), C(1100,192), C(1900,96) } },
-        { "cao_nguyen_xayda", new List<Chon>{ C(700,96), C(1500,288), C(2100,96) } },
-        { "bang_namek", new List<Chon>{ C(480,96), C(1300,192), C(2000,96) } },
-        { "son_dong_namek", new List<Chon>{ C(600,96), C(1400,288), C(2050,96) } },
-        { "doi_mo_traidat", new List<Chon>{ C(520,96), C(1250,192), C(1950,96) } },
-        { "ruong_lua", new List<Chon>{ C(450,96), C(1150,192), C(1850,96) } },
-        { "sa_mac_xayda", new List<Chon>{ C(580,96), C(1350,192), C(2050,96) } },
-        { "do_dong_bang", new List<Chon>{ C(500,96), C(1250,288), C(2000,96) } },
+        { "doi_hoacuc_moi", new List<Chon>{ C(528,96), C(1200,192), C(1824,96) } },
+        { "rung_xanh", new List<Chon>{ C(672,96), C(1632,192), C(2112,96) } },
+        { "dong_cua", new List<Chon>{ C(432,96), C(1104,192), C(1920,96) } },
+        { "cao_nguyen_xayda", new List<Chon>{ C(720,96), C(1536,288), C(2112,96) } },
+        { "bang_namek", new List<Chon>{ C(480,96), C(1344,192), C(2016,96) } },
+        { "son_dong_namek", new List<Chon>{ C(624,96), C(1440,288), C(2064,96) } },
+        { "doi_mo_traidat", new List<Chon>{ C(528,96), C(1296,192), C(1968,96) } },
+        { "ruong_lua", new List<Chon>{ C(480,96), C(1152,192), C(1872,96) } },
+        { "sa_mac_xayda", new List<Chon>{ C(624,96), C(1392,192), C(2064,96) } },
+        { "do_dong_bang", new List<Chon>{ C(528,96), C(1296,288), C(2016,96) } },
     };
     static Chon C(float x, int rise) { return new Chon { X = x, Rise = rise }; }
 
@@ -53,7 +50,8 @@ public static class TrangTriMapMoi
         Bitmap b = Nap(file);
         try
         {
-            float w = b.Width * scale, h = b.Height * scale;
+            // The runtime draws the full map bitmap at half size.
+            float w = b.Width * scale * 2f, h = b.Height * scale * 2f;
             // Đáy sprite bám vào top đất (top = y của mặt đất trong ảnh).
             g.DrawImage(b, new RectangleF(x - w / 2f, top - h + 6f, w, h),
                 new Rectangle(0, 0, b.Width, b.Height), GraphicsUnit.Pixel);
@@ -108,24 +106,24 @@ public static class TrangTriMapMoi
         string sau = Path.Combine(dir, "map" + folder + "sau.png");
         var chon = Chons[folder];
         var items = TrangTriCua(planet, folder);
-        var rnd = new Random(42);
-        // Chi gan trang tri len anh truoc. Anh sau CHI la vach cua cot
-        // phan bien (nhu maparusau.png); gan cay co tren sau se tao
-        // mot lop nua bi che, lam man hinh nang hon.
-        foreach (var path in new[] { truoc })
+        if (!File.Exists(truoc) || !File.Exists(sau))
+            throw new FileNotFoundException("Missing map layer for " + planet + "/" + folder);
+
+        foreach (var path in new[] { truoc, sau })
         {
             string tmp = path + ".tmp.png";
-            // Doc qua FileStream rieng, ve vao bitmap moi (Format32bppArgb),
-            // save ra file tam, roi moi doi ten chen file goc.
             using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
             using (var src = new Bitmap(fs))
             {
+                if (src.Width != W || src.Height != H)
+                    throw new InvalidDataException("Unexpected map layer size: " + path);
                 var bmp = new Bitmap(src.Width, src.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
                 using (var g0 = Graphics.FromImage(bmp)) { g0.DrawImage(src, 0, 0); }
                 using (var g = Graphics.FromImage(bmp))
                 {
                     g.InterpolationMode = InterpolationMode.HighQualityBicubic;
                     g.PixelOffsetMode = PixelOffsetMode.Half;
+                    var rnd = new Random(42);
                     // 1) Co nen: lap deu tren toan map (buoc 64px, bo qua 1/4 o).
                     var co = items.Where(i => i.X == 0 || i.X == 1).ToArray();
                     int idx = 0;
@@ -135,10 +133,13 @@ public static class TrangTriMapMoi
                         Ve(g, co[idx % co.Length].File, x, co[idx % co.Length].Scale, TopTai(x, chon));
                         idx++;
                     }
-                    // 2) Cay/nha lon: rai tai vi tri co dinh, day neo top dat.
-                    foreach (var it in items.Where(i => i.X > 1))
+                    // Cay/nha lon nam sau nhan vat; chi ve tren anh chinh.
+                    if (path == truoc)
                     {
-                        Ve(g, it.File, it.X, it.Scale, TopTai(it.X, chon));
+                        foreach (var it in items.Where(i => i.X > 1))
+                        {
+                            Ve(g, it.File, it.X, it.Scale, TopTai(it.X, chon));
+                        }
                     }
                 }
                 bmp.Save(tmp);
