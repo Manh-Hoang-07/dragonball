@@ -6,8 +6,8 @@ import org.robovm.apple.uikit.UIApplication;
 
 import com.badlogic.gdx.backends.iosrobovm.IOSApplication;
 import com.badlogic.gdx.backends.iosrobovm.IOSApplicationConfiguration;
-import com.dang.dragonboy.he_thong.Main;
-import com.dang.dragonboy.he_thong.PlatformBridge;
+import dragonball.he_thong.Main;
+import dragonball.he_thong.PlatformBridge;
 
 /**
  * Entry point cho bản iOS.

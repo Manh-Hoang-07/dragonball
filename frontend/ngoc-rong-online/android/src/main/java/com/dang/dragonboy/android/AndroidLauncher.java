@@ -4,8 +4,8 @@ import android.os.Bundle;
 
 import com.badlogic.gdx.backends.android.AndroidApplication;
 import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration;
-import com.dang.dragonboy.he_thong.Main;
-import com.dang.dragonboy.he_thong.PlatformBridge;
+import dragonball.he_thong.Main;
+import dragonball.he_thong.PlatformBridge;
 
 public class AndroidLauncher extends AndroidApplication {
     @Override

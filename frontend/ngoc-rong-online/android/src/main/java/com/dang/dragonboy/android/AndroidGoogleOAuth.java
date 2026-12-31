@@ -12,9 +12,9 @@ import androidx.credentials.GetCredentialResponse;
 import androidx.credentials.exceptions.GetCredentialException;
 
 import com.badlogic.gdx.Gdx;
-import com.dang.dragonboy.he_thong.AppConfig;
-import com.dang.dragonboy.network.GoogleLoginCallback;
-import com.dang.dragonboy.network.GoogleOAuthProvider;
+import dragonball.he_thong.AppConfig;
+import dragonball.network.GoogleLoginCallback;
+import dragonball.network.GoogleOAuthProvider;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException;

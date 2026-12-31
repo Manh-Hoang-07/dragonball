@@ -2,9 +2,9 @@ package com.dang.dragonboy.lwjgl3;
 
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
-import com.dang.dragonboy.he_thong.Main;
-import com.dang.dragonboy.he_thong.PlatformBridge;
-import com.dang.dragonboy.network.GoogleOAuth2Desktop;
+import dragonball.he_thong.Main;
+import dragonball.he_thong.PlatformBridge;
+import dragonball.network.GoogleOAuth2Desktop;
 
 public class Lwjgl3Launcher {
     public static void main(String[] args) {
