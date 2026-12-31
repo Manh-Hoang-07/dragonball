@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strconv"
 	"time"
 
 	"github.com/DANG-PH/auth-service-go/internal/auth"
@@ -303,7 +304,7 @@ func (r *Repository) CreateOutbox(ctx context.Context, db *gorm.DB, e *auth.Outb
 // gọi sau khi tạo outbox mới PENDING).
 func (r *Repository) MarkOutboxDoneByAuthID(ctx context.Context, db *gorm.DB, authID int64) error {
 	return db.WithContext(ctx).Model(&OutboxModel{}).
-		Where("payload->>'authId' = ?", authID).
+		Where("payload->>'authId' = ?", strconv.FormatInt(authID, 10)).
 		Updates(map[string]any{"status": auth.OutboxDone, "updated_at": time.Now()}).Error
 }
 

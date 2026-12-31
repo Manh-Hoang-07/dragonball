@@ -387,9 +387,9 @@ func (r *Repository) MarkCreatePayDoneByID(ctx context.Context, id string) error
 }
 
 func (r *Repository) MarkCreatePayDoneByUserID(ctx context.Context, authID int32) error {
-	// +'userId' so sánh với chuỗi số thập phân (jsonb).
+	// CreatePayOutbox stores userId as a JSON number.
 	return r.db.WithContext(ctx).Model(&CreatePayOutboxModel{}).
-		Where("status = ? AND +'userId' = ?", "PENDING", fmt.Sprintf("%d", authID)).
+		Where("status = ? AND (payload->>'userId')::bigint = ?", "PENDING", authID).
 		Update("status", "DONE").Error
 }
 

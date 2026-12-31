@@ -267,6 +267,7 @@ func (s *service) Register(req RegisterInput) (*RegisterResult, error) {
 		Payload: RegisterPayload{
 			Username: req.Username, Password: req.Password,
 			Email: req.Email, Realname: req.Realname, GameName: req.GameName,
+			AuthID: user.ID,
 		},
 		Status:      OutboxPending,
 		Retries:     0,
