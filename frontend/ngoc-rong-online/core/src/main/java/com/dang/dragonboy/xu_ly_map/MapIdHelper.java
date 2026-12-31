@@ -13,6 +13,16 @@ public class MapIdHelper {
             case "Map 153":     return 153;
             case "Map 182":     return 182;
             case "Map 200":     return 200;
+            case "Đồi Hoa Cúc Mới": return 1001;
+            case "Rừng Xanh": return 1002;
+            case "Động Cửa": return 1003;
+            case "Cao Nguyên Xayda": return 1004;
+            case "Băng Namek": return 1005;
+            case "Sơn Đồng Namek": return 1006;
+            case "Đồi Mỏ Trái Đất": return 1007;
+            case "Ruộng Lúa": return 1008;
+            case "Sa Mạc Xayda": return 1009;
+            case "Độ Đóng Băng": return 1010;
             default: return 0;
         }
     }

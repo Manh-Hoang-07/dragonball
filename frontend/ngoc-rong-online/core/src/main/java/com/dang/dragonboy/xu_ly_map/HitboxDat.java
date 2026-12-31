@@ -2,6 +2,8 @@ package com.dang.dragonboy.xu_ly_map;
 
 public class HitboxDat {
     public float x, y, width, height;
+    /** Bục một chiều: chỉ va chạm khi rơi xuống từ trên, nhảy xuyên từ dưới lên. */
+    public boolean motChieu = false;
 
     public HitboxDat(float x, float y, float width, float height) {
         this.x = x;
@@ -21,6 +23,7 @@ public class HitboxDat {
 
     // Va chạm từ DƯỚI (đập đầu vào nền phía trên)
     public boolean vaChamTuDuoi(float nx, float ny, float nrong, float ncao, float vy) {
+        if (motChieu) return false;
         return vy > 0 &&
             nx + nrong > x &&
             nx < x + width &&
@@ -29,11 +32,13 @@ public class HitboxDat {
     }
 
     public boolean vaChamBenPhai(float nx, float ny, float nrong, float ncao) {
+        if (motChieu) return false;
         return nx <= x + width && nx + nrong > x + width - 1.5 &&
             ny + ncao > y && ny < y + height;
     }
 
     public boolean vaChamBenTrai(float nx, float ny, float nrong, float ncao) {
+        if (motChieu) return false;
         return nx + nrong >= x && nx < x + 1.5 &&
             ny + ncao > y && ny < y + height;
     }

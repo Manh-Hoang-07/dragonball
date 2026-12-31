@@ -147,6 +147,76 @@ public class ManHinhMenu implements Screen {
                                     return new ManHinhDoiHoaCuc(game, null);
                                 }
                             }));
+                        } else if (user.mapHienTai.equals("Đồi Hoa Cúc Mới")) {
+                            game.setScreen(new ManHinhSplash(game, new Factory<Screen>() {
+                                @Override
+                                public Screen create() {
+                                    return new com.dang.dragonboy.giao_dien_trong.ManHinhDoiHoaCucMoi(game, null);
+                                }
+                            }));
+                        } else if (user.mapHienTai.equals("Rừng Xanh")) {
+                            game.setScreen(new ManHinhSplash(game, new Factory<Screen>() {
+                                @Override
+                                public Screen create() {
+                                    return new com.dang.dragonboy.giao_dien_trong.ManHinhRungXanh(game, null);
+                                }
+                            }));
+                        } else if (user.mapHienTai.equals("Động Cửa")) {
+                            game.setScreen(new ManHinhSplash(game, new Factory<Screen>() {
+                                @Override
+                                public Screen create() {
+                                    return new com.dang.dragonboy.giao_dien_trong.ManHinhDongCua(game, null);
+                                }
+                            }));
+                        } else if (user.mapHienTai.equals("Cao Nguyên Xayda")) {
+                            game.setScreen(new ManHinhSplash(game, new Factory<Screen>() {
+                                @Override
+                                public Screen create() {
+                                    return new com.dang.dragonboy.giao_dien_trong.ManHinhCaoNguyenXayda(game, null);
+                                }
+                            }));
+                        } else if (user.mapHienTai.equals("Băng Namek")) {
+                            game.setScreen(new ManHinhSplash(game, new Factory<Screen>() {
+                                @Override
+                                public Screen create() {
+                                    return new com.dang.dragonboy.giao_dien_trong.ManHinhBangNamek(game, null);
+                                }
+                            }));
+                        } else if (user.mapHienTai.equals("Sơn Đồng Namek")) {
+                            game.setScreen(new ManHinhSplash(game, new Factory<Screen>() {
+                                @Override
+                                public Screen create() {
+                                    return new com.dang.dragonboy.giao_dien_trong.ManHinhSonDongNamek(game, null);
+                                }
+                            }));
+                        } else if (user.mapHienTai.equals("Đồi Mỏ Trái Đất")) {
+                            game.setScreen(new ManHinhSplash(game, new Factory<Screen>() {
+                                @Override
+                                public Screen create() {
+                                    return new com.dang.dragonboy.giao_dien_trong.ManHinhDoiMoTraidat(game, null);
+                                }
+                            }));
+                        } else if (user.mapHienTai.equals("Ruộng Lúa")) {
+                            game.setScreen(new ManHinhSplash(game, new Factory<Screen>() {
+                                @Override
+                                public Screen create() {
+                                    return new com.dang.dragonboy.giao_dien_trong.ManHinhRuongLua(game, null);
+                                }
+                            }));
+                        } else if (user.mapHienTai.equals("Sa Mạc Xayda")) {
+                            game.setScreen(new ManHinhSplash(game, new Factory<Screen>() {
+                                @Override
+                                public Screen create() {
+                                    return new com.dang.dragonboy.giao_dien_trong.ManHinhSaMacXayda(game, null);
+                                }
+                            }));
+                        } else if (user.mapHienTai.equals("Độ Đóng Băng")) {
+                            game.setScreen(new ManHinhSplash(game, new Factory<Screen>() {
+                                @Override
+                                public Screen create() {
+                                    return new com.dang.dragonboy.giao_dien_trong.ManHinhDoDongBang(game, null);
+                                }
+                            }));
                         } else if (user.mapHienTai != null && user.mapHienTai.startsWith("Map ")) {
                             // Map tile J2ME (39, 40, 41, 147, 153, 182, 200) — trước đây
                             // rơi vào đây thì KHÔNG setScreen gì, màn hình đứng yên.
