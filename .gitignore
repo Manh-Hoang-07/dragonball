@@ -36,3 +36,11 @@ credentials.json
 *.log
 logs/
 pm2/
+
+# Local runtime state (ngoc-rong-online desktop app: music cache, pid, save data)
+_maptest/
+frontend/ngoc-rong-online/app/
+frontend/ngoc-rong-online/assets/DragonBoy/
+frontend/ngoc-rong-online/assets/app/
+*.pid
+tools/classes/
