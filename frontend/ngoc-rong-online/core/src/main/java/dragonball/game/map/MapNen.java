@@ -49,25 +49,44 @@ public abstract class MapNen {
     private boolean daTaiWaypoint;
 
     /**
-     * Chieu cao the gioi (px) cua map hien tai: dung de doi toa do
-     * DB (goc tren-trai, y chay xuong) sang he client (goc duoi-trai,
-     * y chay len). TaiDuLieuMap() da nap xong truoc khi cac callback
-     * nay chay nen getChieuCaoMap() da dung.
+     * Chieu cao dung de doi toa do DB (goc tren-trai, y chay xuong)
+     * sang he client (goc duoi-trai, y chay len).
+     *
+     * QUAN TRONG: day la chieu cao cua HE TOA DO DB, khong phai
+     * getChieuCaoMap() cua client. Map 1: DB chay 0..456 (soHang 19),
+     * trong khi file tile_map_data/1 co 24 hang (576 px) - 5 hang
+     * tren cung la "khong gian" cua renderer, DB khong dung. Vi vay
+     * yClient = 456 - yDb, khong phai 576 - yDb. Neu dung 576, marker
+     * waypoint va NPC bi dich len 120 px so voi nen tile.
+     *
+     * He so 456 = 19 * 24. Chua ro cong thuc tong quat cho cac map
+     * khac (co map DB max_y > 576, vi du 1056, 1200, 1584) nen dung
+     * nguong an toan: chi map co tile offline + max_y DB <= 456 thi
+     * moi doi; khong du lieu de cham do thi giu nguyen toa do.
      */
-    private float chieuCaoTheGioi() {
-        return getChieuCaoMap();
+    private float chieuCaoHeDoi() {
+        if (this instanceof MapTileChung) {
+            MapTileChung tileMap = (MapTileChung) this;
+            if (tileMap.laMapOffline() && tileMap.getOffline() != null) {
+                return CHIEU_CAO_HE_DOI_MAP_1;
+            }
+        }
+        return -1f;
     }
 
-    /** y tren (DB) -> y duoi (client): yClient = caoTheGioi - yDb. */
-    protected static float doiYTuDbSangClient(float yDb, float chieuCaoTheGioi) {
-        return chieuCaoTheGioi - yDb;
+    /** 19 hang * 24 px. Chi dung cho map 1 (xac minh bang tileTop). */
+    public static final float CHIEU_CAO_HE_DOI_MAP_1 = 456f;
+
+    /** y tren (DB) -> y duoi (client): yClient = caoHeDoi - yDb. */
+    protected static float doiYTuDbSangClient(float yDb, float chieuCaoHeDoi) {
+        return chieuCaoHeDoi - yDb;
     }
 
     /** Doi mot rect (minY,maxY tren DB) sang rect client (minYClient,maxYClient). */
-    protected static int[] doiRectTuDbSangClient(int minYDb, int maxYDb, float chieuCaoTheGioi) {
+    protected static int[] doiRectTuDbSangClient(int minYDb, int maxYDb, float chieuCaoHeDoi) {
         return new int[]{
-            Math.round(chieuCaoTheGioi - maxYDb),
-            Math.round(chieuCaoTheGioi - minYDb)
+            Math.round(chieuCaoHeDoi - maxYDb),
+            Math.round(chieuCaoHeDoi - minYDb)
         };
     }
 
@@ -163,10 +182,14 @@ public abstract class MapNen {
             }
             if (daCo) continue;
             // npc.y tu map_npc_spawns la toa do tren-trai (DB); client
-            // dung duoi-trai nen phai doi: yClient = caoTheGioi - yDb.
-            // Neu khong doi, NPC ve o vi tri giong mirror qua ngang map.
-            danhSachNpc.add(new Npc(npc.ten_npc, loai, npc.x,
-                    doiYTuDbSangClient(npc.y, chieuCaoTheGioi()),
+            // dung duoi-trai nen phai doi: yClient = caoHeDoi - yDb.
+            // Map 1: caoHeDoi = 456 (he DB), KHONG phai getChieuCaoMap()
+            // = 576 (file tile co 5 hang "khong gian" tren cung). Neu
+            // dung 576, NPC ve sai 120 px. Cac map chua co caoHeDoi
+            // thi giu nguyen npc.y.
+            float caoHeDoi = chieuCaoHeDoi();
+            float yClient = caoHeDoi > 0f ? doiYTuDbSangClient(npc.y, caoHeDoi) : npc.y;
+            danhSachNpc.add(new Npc(npc.ten_npc, loai, npc.x, yClient,
                     npc.head, npc.body, npc.leg, npc.avatar));
         }
     }
@@ -184,16 +207,24 @@ public abstract class MapNen {
                 // goc duoi-trai. Doi ngay tai day: sau nay
                 // getDanhSachWaypoint/waypointDienRa/veKhungQuaMap deu
                 // thay rect da chuyen doi, khong can tinh lai o tung noi.
-                float cao = chieuCaoTheGioi();
+                // Chi map 1 (caoHeDoi == 456) moi doi he toa do; cac
+                // map khac chua ro cong thuc nen giu nguyen toa do DB
+                // (goY la spawn TUYET DOI, datNhanVatTrenMatDat se neo
+                // lai mat dat cho map den neu goY khong khop).
+                float caoHeDoi = chieuCaoHeDoi();
                 List<MapWaypoint> doi = new ArrayList<>();
                 if (danhSach != null) {
                     for (MapWaypoint wp : danhSach) {
                         if (wp == null) continue;
-                        int[] rect = doiRectTuDbSangClient(wp.minY, wp.maxY, cao);
-                        doi.add(new MapWaypoint(
-                            wp.mapId, wp.name, wp.minX, rect[0], wp.maxX, rect[1],
-                            wp.isEnter, wp.isOffline, wp.goMap,
-                            wp.goX, Math.round(doiYTuDbSangClient(wp.goY, cao))));
+                        if (caoHeDoi > 0f) {
+                            int[] rect = doiRectTuDbSangClient(wp.minY, wp.maxY, caoHeDoi);
+                            doi.add(new MapWaypoint(
+                                wp.mapId, wp.name, wp.minX, rect[0], wp.maxX, rect[1],
+                                wp.isEnter, wp.isOffline, wp.goMap,
+                                wp.goX, wp.goY));
+                        } else {
+                            doi.add(wp);
+                        }
                     }
                 }
                 danhSachWaypoint = doi;

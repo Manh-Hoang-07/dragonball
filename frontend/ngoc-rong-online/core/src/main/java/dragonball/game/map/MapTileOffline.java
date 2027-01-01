@@ -198,6 +198,24 @@ public class MapTileOffline {
         return -1f;
     }
 
+    /**
+     * TileTop CUOI CUNG cua cot (hang cao nhat trong file): dung de
+     * neo trang tri item_bg. yMatDatTaiCot tra tileTop dau tien tu
+     * tren xuong (platform treo cao hon), nen neu dung no thi cay co
+     * ve cham tren nen platform tre - sai. TileTop cuoi cung la mat
+     * dat "don gian" cua cot.
+     */
+    public float yMatDatCuoiCuaCot(int cot) {
+        if (grid == null || cot < 0 || cot >= soCot) return -1f;
+        for (int r = soHang - 1; r >= 0; r--) {
+            int tile = grid[r * soCot + cot];
+            if (tile > 0 && tile < 256 && tileTopSet[tile]) {
+                return (soHang - r) * (float) KICH_THUOC_O;
+            }
+        }
+        return -1f;
+    }
+
     public float chieuRong() {
         return soCot * (float) KICH_THUOC_O;
     }

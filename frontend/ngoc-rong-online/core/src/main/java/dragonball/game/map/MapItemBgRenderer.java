@@ -74,8 +74,12 @@ public final class MapItemBgRenderer {
         for (MapEffectData.BgEntry e : entries) {
             Texture anh = layAnh(e.f0);
             if (anh == null) continue;
-            // Neo day vao mat dat dau tien cua cot f1 (f2 khong phai toa do).
-            float yMatDat = offline.yMatDatTaiCot(e.f1);
+            // f2 KHONG phai toa do: 6/6 entry map 1 co f2 khong khop
+            // bat ky hang tileTop nao (f2+5, h-1-f2, h-5-f2 deu sai).
+            // Neo day vao tileTop CUOI CUNG cua cot f1 (hang cao nhat
+            // trong file) - mat dat don gian nhat ma asset co the dung.
+            // Map 1: cot 19/9/4/41/46 deu co tileTop o hang 21/23.
+            float yMatDat = offline.yMatDatCuoiCuaCot(e.f1);
             if (yMatDat < 0f) continue;
             float x = e.f1 * (float) MapTileChung.KICH_THUOC_O + MapTileChung.KICH_THUOC_O / 2f
                 - anh.getWidth() / 2f;
