@@ -106,7 +106,8 @@ func offlineNpcType(name string) string {
 	case "Rương đồ":
 		return "RUONGDO"
 	case "Đậu thần":
-		return "CAYDAU"
+		// Đậu thần là người (không phải cây đậu) — giữ NGUOI như mặc định.
+		return "NGUOI"
 	}
 	return "NGUOI"
 }

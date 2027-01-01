@@ -44,3 +44,4 @@ frontend/ngoc-rong-online/assets/DragonBoy/
 frontend/ngoc-rong-online/assets/app/
 *.pid
 tools/classes/
+*.class
