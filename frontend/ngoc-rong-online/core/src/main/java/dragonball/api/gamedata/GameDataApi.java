@@ -167,7 +167,10 @@ public final class GameDataApi {
                             obj.has("level") ? obj.get("level").getAsInt() : 1,
                             obj.has("hp") ? obj.get("hp").getAsInt() : 0,
                             obj.has("x") ? obj.get("x").getAsInt() : 0,
-                            obj.has("y") ? obj.get("y").getAsInt() : 0));
+                            obj.has("y") ? obj.get("y").getAsInt() : 0,
+                            obj.has("type") ? obj.get("type").getAsInt() : 1,
+                            obj.has("range_move") ? obj.get("range_move").getAsInt() : 33,
+                            obj.has("speed") ? obj.get("speed").getAsInt() : 1));
                     }
                 }
             } catch (Exception ignored) {

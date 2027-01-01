@@ -46,6 +46,7 @@ type MapNpcOffline struct {
 
 // MapMobSpawn: 1 row cua map_mob_spawns (Dot E), spawn qua tu cot
 // mobs cua map_template ([mobTemplate, level, hp, x, y]).
+// Type/RangeMove/Speed la JOIN tu mob_templates (mad.sql mob_template).
 type MapMobSpawn struct {
 	ID          int64
 	MapID       int32
@@ -54,6 +55,9 @@ type MapMobSpawn struct {
 	HP          int32
 	X           int32
 	Y           int32
+	Type        int32
+	RangeMove   int32
+	Speed       int32
 }
 
 // MapWaypoint: 1 row cua map_waypoints (Dot 5), goMap/goX/goY la dinh

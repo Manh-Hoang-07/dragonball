@@ -324,12 +324,16 @@ func (r *Repository) MobsOfMap(ctx context.Context, mapID int32) ([]gamedata.Map
 		HP          int32
 		X           int32
 		Y           int32
+		Type        int32
+		RangeMove   int32
+		Speed       int32
 	}
 	err := r.db.WithContext(ctx).
 		Table("map_mob_spawns").
-		Select(`id, map_id, mob_template, level, hp, x, y`).
-		Where("map_id = ?", mapID).
-		Order("id ASC").
+		Select(`map_mob_spawns.id, map_mob_spawns.map_id, map_mob_spawns.mob_template, map_mob_spawns.level, map_mob_spawns.hp, map_mob_spawns.x, map_mob_spawns.y, COALESCE(mob_templates.type, 1) AS type, COALESCE(mob_templates.range_move, 33) AS range_move, COALESCE(mob_templates.speed, 1) AS speed`).
+		Joins("LEFT JOIN mob_templates ON mob_templates.id = map_mob_spawns.mob_template").
+		Where("map_mob_spawns.map_id = ?", mapID).
+		Order("map_mob_spawns.id ASC").
 		Scan(&rows).Error
 	if err != nil {
 		return nil, err
@@ -339,6 +343,7 @@ func (r *Repository) MobsOfMap(ctx context.Context, mapID int32) ([]gamedata.Map
 		out = append(out, gamedata.MapMobSpawn{
 			ID: row.ID, MapID: row.MapID, MobTemplate: row.MobTemplate,
 			Level: row.Level, HP: row.HP, X: row.X, Y: row.Y,
+			Type: row.Type, RangeMove: row.RangeMove, Speed: row.Speed,
 		})
 	}
 	return out, nil

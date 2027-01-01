@@ -36,6 +36,8 @@ public class Monster {
     public String sprite;
     /** Offline local-only: dao huong quanh spawnX (TYPE=1 di bo). */
     public boolean offlineDiChuyen = false;
+    private float offlineRange = 33f;
+    private float offlineSpeed = 1f;
     private float offlineHuong = 1f;
     private float offlineGoc = 0f;
     public int respawnLeft;
@@ -120,38 +122,37 @@ public class Monster {
         q.maxHp = spawn.hp;
         q.level = spawn.level;
         q.alive = true;
-        q.sprite = "quai/" + spriteTheoTemplate(spawn.mobTemplate);
+        q.sprite = "quai/" + spriteTheoTemplate(spawn.type, spawn.mobTemplate);
         q.name = tenTheoTemplate(spawn.mobTemplate);
         // Server chi gui snapshot (onSnapshot) khi realtime co qua cho
         // map nay. Offline khong co WS update nen Monster.x/y khong bao
         // gio thay doi -> capNhatViTri() lerp ve cung 1 diem va
-        // dangDiChuyen luon false -> qua dung yen. Tick client don gian:
-        // dao huong quanh spawnX +/- 40px (range_move cua mob_template),
-        // neu TYPE=1 (di bo) thi x dao dong, TYPE khac thi dung yen.
-        q.offlineDiChuyen = spawn.mobTemplate == 1;
+        // dangDiChuyen luon false -> qua dung yen. Dung TYPE/range_move/
+        // speed that tu mob_templates (JOIN mob_templates) de dao huong
+        // dung: TYPE 1 = di bo quanh spawnX +/- range_move; TYPE 4 =
+        // bay; TYPE 0 = dung yen (range_move=0).
+        q.offlineDiChuyen = spawn.type == 1 && spawn.rangeMove > 0;
+        q.offlineRange = (float) spawn.rangeMove;
+        q.offlineSpeed = spawn.speed > 0 ? (float) spawn.speed : 1f;
         return q;
     }
 
-    /** Pool sprite theo TYPE cua mob_template (0 dung yen, 4 bay, khac di bo). */
-    private static String spriteTheoTemplate(int mobTemplate) {
+    /** Pool sprite theo TYPE cua mob_template (0 dung yen, 4 bay, 1 di bo). */
+    private static String spriteTheoTemplate(int type, int mobTemplate) {
         String[] dungYen = {"mushroom", "goblin", "imp"};
         String[] diBo = {"mushroom", "goblin", "hydra", "beast", "werewolf", "dragon",
                 "rock_golem", "troll", "imp"};
         String[] bay = {"eye", "bat", "ff_bat"};
         String[] pool;
-        if (mobTemplate < 3) {
-            // Template 0-2 la qua co dinh cua mad.sql (Moc nhan, Khung long,
-            // Lon loi) — dung sprite dung yen/di bo theo chu ki.
-            pool = (mobTemplate == 0) ? dungYen : diBo;
-        } else if (mobTemplate % 3 == 0) {
-            pool = bay;
-        } else {
-            pool = diBo;
+        switch (type) {
+            case 0: pool = dungYen; break;
+            case 4: pool = bay; break;
+            default: pool = diBo; break;
         }
         return pool[Math.floorMod(mobTemplate, pool.length)];
     }
 
-    /** Ten hien thi theo mob_template (bang mob_template cua mad.sql). */
+    /** Ten hien thi theo mob_template (bang mob_template cua mad.sql, 82 template). */
     private static String tenTheoTemplate(int mobTemplate) {
         switch (mobTemplate) {
             case 0: return "Mộc nhân";
@@ -161,12 +162,82 @@ public class Monster {
             case 4: return "Khủng long mẹ";
             case 5: return "Lợn lòi mẹ";
             case 6: return "Quỷ đất mẹ";
-            case 7: return "Thần rằn bay";
+            case 7: return "Thằn lằn bay";
             case 8: return "Phi long";
             case 9: return "Quỷ bay";
-            case 10: return "Thần rằn mẹ";
+            case 10: return "Thằn lằn mẹ";
             case 11: return "Phi long mẹ";
             case 12: return "Quỷ bay mẹ";
+            case 13: return "Ốc mượn hồn";
+            case 14: return "Ốc sên";
+            case 15: return "Heo Xayda mẹ";
+            case 16: return "Heo rừng";
+            case 17: return "Heo da xanh";
+            case 18: return "Heo Xayda";
+            case 19: return "Heo rừng mẹ";
+            case 20: return "Heo xanh mẹ";
+            case 21: return "Alien";
+            case 22: return "Bulon";
+            case 23: return "Ukulele";
+            case 24: return "Quỷ mập";
+            case 25: return "Tambourine";
+            case 26: return "Drum";
+            case 27: return "Akkuman";
+            case 28: return "Thằn lằn bay 2";
+            case 29: return "Phi long 2";
+            case 30: return "Quỷ bay 2";
+            case 31: return "Không tặc";
+            case 32: return "Quỷ đầu to";
+            case 33: return "Quỷ địa ngục";
+            case 34: return "Lính độc nhãn";
+            case 35: return "Lính độc nhãn";
+            case 36: return "Sói xám";
+            case 37: return "Robot bay";
+            case 38: return "Robot thép";
+            case 39: return "Nappa";
+            case 40: return "Soldier";
+            case 41: return "Appule";
+            case 42: return "Raspberry";
+            case 43: return "Thằn lằn xanh";
+            case 44: return "Quỷ đầu nhọn";
+            case 45: return "Quỷ đầu vàng";
+            case 46: return "Quỷ da tím";
+            case 47: return "Quỷ già";
+            case 48: return "Cá sấu";
+            case 49: return "Dơi da xanh";
+            case 50: return "Quỷ chim";
+            case 51: return "Lính đầu trọc";
+            case 52: return "Lính tai dài";
+            case 53: return "Lính vũ trụ";
+            case 54: return "Khỉ lông đen";
+            case 55: return "Khỉ giáp sắt";
+            case 56: return "Khỉ lông đỏ";
+            case 57: return "Khỉ lông vàng";
+            case 58: return "Xên con cấp 1";
+            case 59: return "Xên con cấp 2";
+            case 60: return "Xên con cấp 3";
+            case 61: return "Xên con cấp  4";
+            case 62: return "Xên con cấp  5";
+            case 63: return "Xên con cấp  6";
+            case 64: return "Xên con cấp  7";
+            case 65: return "Xên con cấp  8";
+            case 66: return "Tai tím";
+            case 67: return "Abo";
+            case 68: return "Kado";
+            case 69: return "Da xanh";
+            case 70: return "Hirudegarn";
+            case 71: return "Vua Bạch Tuộc";
+            case 72: return "Rôbốt bảo vệ";
+            case 73: return "Kawazu";
+            case 74: return "Kinkarn";
+            case 75: return "Arbee";
+            case 76: return "Cỗ máy hủy diệt";
+            case 77: return "Gấu tướng cướp";
+            case 78: return "Khỉ lông xanh";
+            case 79: return "Taburine Đỏ";
+            case 80: return "Cabira";
+            case 81: return "Tobi";
+
             default: return "Quái Lv." + mobTemplate;
         }
     }
@@ -294,9 +365,9 @@ public class Monster {
         // toc do 18px/s. Server snapshot se bat duoc qua nay va tu
         // offlineDiChuyen=false vi fromJson khong set flag.
         if (offlineDiChuyen && alive) {
-            offlineGoc += 18f * Gdx.graphics.getDeltaTime() * offlineHuong;
-            if (offlineGoc > 40f) { offlineGoc = 40f; offlineHuong = -1f; }
-            if (offlineGoc < -40f) { offlineGoc = -40f; offlineHuong = 1f; }
+            offlineGoc += 18f * offlineSpeed * Gdx.graphics.getDeltaTime() * offlineHuong;
+            if (offlineGoc > offlineRange) { offlineGoc = offlineRange; offlineHuong = -1f; }
+            if (offlineGoc < -offlineRange) { offlineGoc = -offlineRange; offlineHuong = 1f; }
             x = spawnX + offlineGoc;
         }
         float prevX = renderX;

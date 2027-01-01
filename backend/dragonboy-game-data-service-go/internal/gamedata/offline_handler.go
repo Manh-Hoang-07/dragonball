@@ -137,12 +137,16 @@ func (h *offlineHandler) mobsByMap(w http.ResponseWriter, r *http.Request) {
 		HP          int32 `json:"hp"`
 		X           int32 `json:"x"`
 		Y           int32 `json:"y"`
+		Type        int32 `json:"type"`
+		RangeMove   int32 `json:"range_move"`
+		Speed       int32 `json:"speed"`
 	}
 	out := make([]respMob, 0, len(rows))
 	for _, row := range rows {
 		out = append(out, respMob{
 			ID: row.ID, MapID: row.MapID, MobTemplate: row.MobTemplate,
 			Level: row.Level, HP: row.HP, X: row.X, Y: row.Y,
+			Type: row.Type, RangeMove: row.RangeMove, Speed: row.Speed,
 		})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"mobs": out})
