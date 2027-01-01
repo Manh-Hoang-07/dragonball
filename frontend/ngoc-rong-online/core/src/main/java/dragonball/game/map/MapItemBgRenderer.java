@@ -11,28 +11,31 @@ import java.util.Map;
 /**
  * Render trang tri offline tu item_bg_map_data/<id> (Dot C).
  *
- * Nghia 3 field da xac dinh tu phan bo du lieu (mad.jar chi la server,
- * khong co code ve client): f0 = id asset trong item_bg_temp/x1/<f0>.png
- * (347 anh), f1 = cot tile (<= w cua grid), f2 = hang tile (<= h cua
- * grid). So sanh toan bo 4.161 record: f1/f2 luon nam trong w/h cua map,
- * f0 luon la id co asset x1. Ve anh neo day vao hang f2 (toa do the gioi
- * y = (h - f2) * 24), canh theo cot f1: x = f1 * 24 - wAnh / 2. MapTileOffline
- * tai <id>.dat ve truoc, renderer nay ve sau (tren terrain).
+ * Nghia 3 field: f0 = id asset trong item_bg_temp/x1/<f0>.png, f1 = cot
+ * tile (<= w cua grid). f2 KHONG phai hang tile: kiem tra 86 record tren
+ * map 0/1/3 cho thay f2 khong khop bat ky hang tileTop nao cua cot f1
+ * (map 0: moi cot chi co mat dat o hang 18/23 nhung f2=12..21), va
+ * phan bo f2 theo f0 khong lien tuc. Vi vay renderer KHONG dung f2 de
+ * dinh vi. Thay vao do: neo day cua asset vao mat dat dau tien cua cot
+ * f1 (tileTop, fallback tile != 0) — giong yMatDatTaiCot cua
+ * MapTileOffline — x canh giua cot: x = f1*24 + 12 - wAnh/2. Asset
+ * cham day pixel cuoi (kiem tra alpha) nen neo day la dung. MapTileOffline
+ * ve truoc, renderer nay ve sau (tren terrain).
  */
 public final class MapItemBgRenderer {
     // Cache global theo f0: null = da kiem tra, thieu asset.
     private static final Map<Integer, Texture> CACHE = new HashMap<>();
 
     private final int mapId;
-    private int soHang;
+    private final MapTileOffline offline;
     private MapEffectData.BgEntry[] entries;
 
-    public MapItemBgRenderer(int mapId) {
+    public MapItemBgRenderer(int mapId, MapTileOffline offline) {
         this.mapId = mapId;
+        this.offline = offline;
     }
 
     public void tai(int soHang) {
-        this.soHang = soHang;
         entries = new MapEffectData.BgEntry[0];
         try {
             FileHandle h = Gdx.files.internal("map/j2me/item_bg_" + mapId + ".dat");
@@ -67,13 +70,16 @@ public final class MapItemBgRenderer {
     }
 
     public void ve(SpriteBatch batch) {
-        if (entries == null || entries.length == 0 || soHang <= 0) return;
+        if (entries == null || entries.length == 0 || offline == null) return;
         for (MapEffectData.BgEntry e : entries) {
             Texture anh = layAnh(e.f0);
             if (anh == null) continue;
-            float y = (soHang - e.f2) * (float) MapTileChung.KICH_THUOC_O;
-            float x = e.f1 * (float) MapTileChung.KICH_THUOC_O - anh.getWidth() / 2f;
-            batch.draw(anh, x, y, anh.getWidth(), anh.getHeight());
+            // Neo day vao mat dat dau tien cua cot f1 (f2 khong phai toa do).
+            float yMatDat = offline.yMatDatTaiCot(e.f1);
+            if (yMatDat < 0f) continue;
+            float x = e.f1 * (float) MapTileChung.KICH_THUOC_O + MapTileChung.KICH_THUOC_O / 2f
+                - anh.getWidth() / 2f;
+            batch.draw(anh, x, yMatDat - anh.getHeight(), anh.getWidth(), anh.getHeight());
         }
     }
 

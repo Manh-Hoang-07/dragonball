@@ -38,7 +38,7 @@ public class MapTileChung extends MapCoBan {
         if (MapTileIds.tileIdFor(mapId) > 0) {
             this.offline = new MapTileOffline(mapId);
             this.strip = null;
-            this.itemBg = new MapItemBgRenderer(mapId);
+            this.itemBg = new MapItemBgRenderer(mapId, this.offline);
         } else {
             this.offline = null;
             this.strip = new MapTileJ2me(mapId, stripTheoMapId(mapId));
