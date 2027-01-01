@@ -10,4 +10,10 @@ public class NpcServerData {
     public float x;
     public float y;
     public boolean is_active;
+    // Du lieu offline (Dot 5): npc_template.head/body/leg/avatar, map tu
+    // map_npcs. -1 khi server cu khong gui (legacy npc_bases).
+    public int head = -1;
+    public int body = -1;
+    public int leg = -1;
+    public int avatar = -1;
 }

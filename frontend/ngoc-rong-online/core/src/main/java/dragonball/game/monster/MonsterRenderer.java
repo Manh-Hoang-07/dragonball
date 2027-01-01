@@ -1,5 +1,5 @@
 package dragonball.game.monster;
-import dragonball.game.map.MapTileJ2me;
+import dragonball.game.map.MapTileChung;
 import dragonball.game.monster.Monster;
 import dragonball.game.monster.MonsterManager;
 import dragonball.game.monster.MonsterRenderer;
@@ -13,7 +13,7 @@ public class MonsterRenderer {
     }
 
     public static void render(SpriteBatch batch, BitmapFont font, float thoiGian,
-                              MapTileJ2me groundProfile) {
+                              MapTileChung groundProfile) {
         for (Monster q : MonsterManager.monsters.values()) {
             q.ve(batch, font, thoiGian, groundProfile);
         }

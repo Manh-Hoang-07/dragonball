@@ -37,7 +37,7 @@ import dragonball.game.skill.SkillCatalog;
 import dragonball.game.skill.SkillDef;
 import dragonball.realtime.client.LegacyRealtimeTransport;
 import dragonball.game.map.HitboxDat;
-import dragonball.game.map.Map39;
+import dragonball.game.map.MapTileChung;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
 public class PlayerCharacter {
@@ -1181,7 +1181,7 @@ public class PlayerCharacter {
             float anchorX = flipX ? x + rong : x;
             // NPC offset chỉ áp dụng cho các map giữ mốc NPC y=188; Map 39
             // dùng mặt đất theo profile nên chân phải neo trực tiếp vào y.
-            float lechVeY = veHUD.mapHienTai instanceof Map39 ? 0f : LECH_VE_NPC;
+            float lechVeY = veHUD.mapHienTai instanceof MapTileChung && veHUD.mapHienTai.getMapId() == 39 ? 0f : LECH_VE_NPC;
             float yVe = y + lechVeY;
             float offsetChanX = flipX ? -lechChanX :  lechChanX;
             if (trangThai == PlayerCharacterState.BAY_NGANG && !dangMangVanBay && timeChoHienBay >= 0.4f) {

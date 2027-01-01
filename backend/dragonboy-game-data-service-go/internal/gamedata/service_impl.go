@@ -81,6 +81,44 @@ func (s *service) GetNpcTheoMap(ctx context.Context, mapID int32) ([]NpcSpawn, e
 	return s.repo.SpawnsOfMap(ctx, mapID)
 }
 
+// GetOfflineNpcsTheoMap: doc map_npc_spawns/map_npcs (Dot 5). Bang chua
+// ton tai hoac chua seed -> tra danh sach rong (khong fail map), de
+// client van dung NPC legacy tu npc_spawns.
+func (s *service) GetOfflineNpcsTheoMap(ctx context.Context, mapID int32) ([]MapNpcOffline, error) {
+	rows, err := s.repo.OfflineSpawnsOfMap(ctx, mapID)
+	if err != nil {
+		return nil, nil
+	}
+	out := make([]MapNpcOffline, 0, len(rows))
+	for _, r := range rows {
+		r.Type = offlineNpcType(r.Name)
+		out = append(out, r)
+	}
+	return out, nil
+}
+
+// offlineNpcType suy ra LoaiNPC tu ten npc_template: offline khong co
+// cot type. Chi map 2 ten co asset rieng trong client (nhanvat/npc/
+// ruong_do, nhanvat/npc/dau_traidat); con lai mac dinh NGUOI vi
+// client chi ve theo ten + loai, va loai sai se crash NpcTaiAnh.
+func offlineNpcType(name string) string {
+	switch name {
+	case "Rương đồ":
+		return "RUONGDO"
+	case "Đậu thần":
+		return "CAYDAU"
+	}
+	return "NGUOI"
+}
+
+func (s *service) GetWaypointsTheoMap(ctx context.Context, mapID int32) ([]MapWaypoint, error) {
+	rows, err := s.repo.WaypointsOfMap(ctx, mapID)
+	if err != nil {
+		return nil, nil
+	}
+	return rows, nil
+}
+
 // --- Npc base ---
 
 func (s *service) ListNpcBases(ctx context.Context) ([]NpcBase, error) {

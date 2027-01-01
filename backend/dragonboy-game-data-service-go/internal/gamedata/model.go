@@ -26,6 +26,41 @@ type NpcSpawn struct {
 	IsActive  bool
 }
 
+// MapNpcOffline: NPC template + spawn tu du lieu offline (Dot 5).
+// map_npcs chua head/body/leg/avatar theo npc_template cua mad.sql.
+// Loai (NGUOI/CAYDAU/RUONGDO/DUIGA) KHONG co trong nguon offline nen
+// service suy ra theo ten, mac dinh NGUOI.
+type MapNpcOffline struct {
+	ID     int32
+	NpcID  int32
+	Name   string
+	Type   string
+	Head   int32
+	Body   int32
+	Leg    int32
+	Avatar int32
+	MapID  int32
+	X      float32
+	Y      float32
+}
+
+// MapWaypoint: 1 row cua map_waypoints (Dot 5), goMap/goX/goY la dinh
+// dich khi player cham rect (minX,minY)-(maxX,maxY).
+type MapWaypoint struct {
+	ID        int64
+	MapID     int32
+	Name      string
+	MinX      int32
+	MinY      int32
+	MaxX      int32
+	MaxY      int32
+	IsEnter   bool
+	IsOffline bool
+	GoMap     int32
+	GoX       int32
+	GoY       int32
+}
+
 type ItemBase struct {
 	ID  int32
 	Name string

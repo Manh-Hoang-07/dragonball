@@ -48,8 +48,9 @@ func New(cfg *config.Config, log *slog.Logger) (*App, error) {
 	gs := grpcserver.NewServer(log, cfg.GRPCPort, cfg.InternalToken)
 	pb.RegisterGameDataServiceServer(gs.GRPC(), handler)
 
-	// 4. HTTP healthcheck server.
+	// 4. HTTP healthcheck server + Dot 5 offline endpoints.
 	hs := httpserver.NewHealthServer(log, cfg.HTTPPort)
+	gamedata.NewOfflineHandler(svc).Register(hs.Mux())
 
 	return &App{
 		cfg:        cfg,

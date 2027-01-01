@@ -53,6 +53,12 @@ type Service interface {
 	UpdateMap(ctx context.Context, id int32, Name string) (*MapBase, error)
 	DeleteMap(ctx context.Context, id int32) error
 	GetNpcTheoMap(ctx context.Context, mapID int32) ([]NpcSpawn, error)
+	// GetOfflineNpcsTheoMap trả về spawn offline (map_npc_spawns) với
+	// head/body/leg/avatar. Lỗi đọc bảng (chưa migration/seed) → trả
+	// danh sách rỗng thay vì fail: client vẫn dùng được legacy npc.
+	GetOfflineNpcsTheoMap(ctx context.Context, mapID int32) ([]MapNpcOffline, error)
+	// GetWaypointsTheoMap: bang chua ton tai/chua seed -> danh sach rong.
+	GetWaypointsTheoMap(ctx context.Context, mapID int32) ([]MapWaypoint, error)
 
 	// Npc base
 	ListNpcBases(ctx context.Context) ([]NpcBase, error)

@@ -60,6 +60,88 @@ public final class GameDataApi {
         }).start();
     }
 
+    /**
+     * Dot 5: lay NPC offline (map_npcs + map_npc_spawns) theo map.
+     * Response: {"npcs":[{id,npc_id,name,type,head,body,leg,avatar,map_id,x,y}]}
+     * map vao NpcServerData (ten_npc/loai_npc + head/body/leg/avatar,
+     * is_active=true). Loi hoac gateway chua proxy -> danh sach rong,
+     * MapCoBan van dung NPC legacy (getNpcsForMap) nhu cu.
+     */
+    public static void getOfflineNpcsForMap(int mapId, Callback<List<NpcServerData>> callback) {
+        new Thread(() -> {
+            List<NpcServerData> npcs = new ArrayList<>();
+            try {
+                HttpClient.Response response = HttpClient.get(
+                    ApiRoutes.GAMEDATA_MAP_NPCS_OFFLINE + "?map_id=" + mapId, null);
+                if (response.status == 200 && !response.body.isEmpty()) {
+                    JsonObject root = JsonParser.parseString(response.body).getAsJsonObject();
+                    JsonArray array = root.has("npcs") && root.get("npcs").isJsonArray()
+                        ? root.getAsJsonArray("npcs") : new JsonArray();
+                    for (JsonElement element : array) {
+                        JsonObject obj = element.getAsJsonObject();
+                        NpcServerData npc = new NpcServerData();
+                        npc.id = obj.has("id") ? obj.get("id").getAsInt() : 0;
+                        npc.npc_base_id = obj.has("npc_id") ? obj.get("npc_id").getAsInt() : 0;
+                        npc.ten_npc = obj.has("name") ? obj.get("name").getAsString() : "";
+                        npc.loai_npc = obj.has("type") ? obj.get("type").getAsString() : "NGUOI";
+                        npc.map_id = obj.has("map_id") ? obj.get("map_id").getAsInt() : mapId;
+                        npc.x = obj.has("x") ? obj.get("x").getAsFloat() : 0f;
+                        npc.y = obj.has("y") ? obj.get("y").getAsFloat() : 0f;
+                        npc.is_active = true;
+                        npc.head = obj.has("head") ? obj.get("head").getAsInt() : -1;
+                        npc.body = obj.has("body") ? obj.get("body").getAsInt() : -1;
+                        npc.leg = obj.has("leg") ? obj.get("leg").getAsInt() : -1;
+                        npc.avatar = obj.has("avatar") ? obj.get("avatar").getAsInt() : -1;
+                        npcs.add(npc);
+                    }
+                }
+            } catch (Exception ignored) {
+                // Gateway chua proxy hoac loi parse -> tra rong (fallback legacy).
+            }
+            Gdx.app.postRunnable(() -> callback.onResult(npcs));
+        }).start();
+    }
+
+    /**
+     * Dot 5: lay waypoint offline (map_waypoints) theo map.
+     * Response: {"waypoints":[{id,map_id,name,min_x,min_y,max_x,max_y,
+     * is_enter,is_offline,go_map,go_x,go_y}]}. Loi hoac gateway chua
+     * proxy -> danh sach rong (MapNen khong chuyen map theo waypoint).
+     */
+    public static void getWaypointsForMap(int mapId,
+                                         Callback<List<dragonball.game.map.MapWaypoint>> callback) {
+        new Thread(() -> {
+            List<dragonball.game.map.MapWaypoint> waypoints = new ArrayList<>();
+            try {
+                HttpClient.Response response = HttpClient.get(
+                    ApiRoutes.GAMEDATA_MAP_WAYPOINTS + "?map_id=" + mapId, null);
+                if (response.status == 200 && !response.body.isEmpty()) {
+                    JsonObject root = JsonParser.parseString(response.body).getAsJsonObject();
+                    JsonArray array = root.has("waypoints") && root.get("waypoints").isJsonArray()
+                        ? root.getAsJsonArray("waypoints") : new JsonArray();
+                    for (JsonElement element : array) {
+                        JsonObject obj = element.getAsJsonObject();
+                        waypoints.add(new dragonball.game.map.MapWaypoint(
+                            obj.has("map_id") ? obj.get("map_id").getAsInt() : mapId,
+                            obj.has("name") ? obj.get("name").getAsString() : "",
+                            obj.has("min_x") ? obj.get("min_x").getAsInt() : 0,
+                            obj.has("min_y") ? obj.get("min_y").getAsInt() : 0,
+                            obj.has("max_x") ? obj.get("max_x").getAsInt() : 0,
+                            obj.has("max_y") ? obj.get("max_y").getAsInt() : 0,
+                            obj.has("is_enter") && obj.get("is_enter").getAsBoolean(),
+                            obj.has("is_offline") && obj.get("is_offline").getAsBoolean(),
+                            obj.has("go_map") ? obj.get("go_map").getAsInt() : 0,
+                            obj.has("go_x") ? obj.get("go_x").getAsInt() : 0,
+                            obj.has("go_y") ? obj.get("go_y").getAsInt() : 0));
+                    }
+                }
+            } catch (Exception ignored) {
+                // Gateway chua proxy hoac loi parse -> tra rong.
+            }
+            Gdx.app.postRunnable(() -> callback.onResult(waypoints));
+        }).start();
+    }
+
     public static void getShopForNpc(int npcBaseId, Callback<List<ShopItemServerData>> callback) {
         new Thread(() -> {
             HttpClient.Response response = HttpClient.get(

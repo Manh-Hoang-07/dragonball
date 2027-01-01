@@ -1,9 +1,7 @@
 package dragonball.game.map;
-import dragonball.game.map.Map200;
 import dragonball.game.map.MapCoBan;
 import dragonball.game.map.HitboxDat;
 import dragonball.game.map.MapTileJ2me;
-import dragonball.game.map.Map182;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
@@ -56,6 +54,8 @@ public class MapTileJ2me {
     private Texture anhStripNuoc;
     private TextureRegion[] cacVung;
     private TextureRegion[] cacVungNuoc;
+    private MapEffectData.EffectEntry[] cacEffect;
+    private MapEffectData.BgEntry[] cacItemBg;
 
     public MapTileJ2me(int mapId, String tenStrip) {
         this.mapId = mapId;
@@ -101,26 +101,23 @@ public class MapTileJ2me {
 
 
     public void tai() {
-        InputStream in = null;
         try {
-            in = Gdx.files.internal("map/j2me/map" + mapId + ".dat").read();
-            int doDai = in.available();
-            byte[] duLieu = new byte[doDai];
-            in.read(duLieu);
-            soCot = duLieu[0] & 0xFF;
-            soHang = duLieu[1] & 0xFF;
+            // Validate qua TileGrid.docGrid (w/h > 0, len >= 2 + w*h, chi
+            // lay w*h byte dau) thay vi tin available()/copy mo. File do
+            // Convert-TileData.ps1 sinh tu tile_map_data offline.
+            byte[] raw = Gdx.files.internal("map/j2me/map" + mapId + ".dat").readBytes();
+            int[] grid = TileGrid.docGrid(raw);
+            soCot = TileGrid.soCot(raw);
+            soHang = TileGrid.soHang(raw);
             duLieuO = new byte[soCot * soHang];
-            System.arraycopy(duLieu, 2, duLieuO, 0, soCot * soHang);
-        } catch (IOException e) {
-            Gdx.app.error("MapTileJ2me", "Khong doc duoc map " + mapId, e);
-        } finally {
-            if (in != null) {
-                try {
-                    in.close();
-                } catch (IOException e) {
-                    // bo qua
-                }
+            for (int i = 0; i < grid.length; i++) {
+                duLieuO[i] = (byte) grid[i];
             }
+        } catch (Exception e) {
+            Gdx.app.error("MapTileJ2me", "Khong doc duoc map " + mapId, e);
+            soCot = 0;
+            soHang = 0;
+            duLieuO = null;
         }
 
         anhStrip = new Texture(Gdx.files.internal("map/j2me/" + tenStrip));
@@ -131,9 +128,49 @@ public class MapTileJ2me {
         cacVung = taoVung(tenStrip, anhStrip);
         cacVungNuoc = cacVung;
         napLayerNuoc();
+        napBgVaEffect();
         Gdx.app.debug("MapTileJ2me",
             "map " + mapId + " strip " + tenStrip + ": " + soCot + "x" + soHang
                 + " soTileThuc=" + cacVung.length + " stripH=" + anhStrip.getHeight());
+    }
+
+    /**
+     * Tai eff_<id>.dat / item_bg_<id>.dat (Dot 4, copy byte 1:1 tu
+     * item_bg_map_data / eff_map). File thieu hoac loi -> bo qua, map
+     * van ve binh thuong. item_bg hien chi luu (chua render: chua co
+     * asset background tuong ung); eff_map ve sau terrain.
+     */
+    private void napBgVaEffect() {
+        cacEffect = new MapEffectData.EffectEntry[0];
+        cacItemBg = new MapEffectData.BgEntry[0];
+        try {
+            com.badlogic.gdx.files.FileHandle eff =
+                Gdx.files.internal("map/j2me/eff_" + mapId + ".dat");
+            if (eff.exists()) {
+                cacEffect = MapEffectData.docEff(eff.readBytes());
+            }
+        } catch (Exception e) {
+            Gdx.app.error("MapTileJ2me", "Khong doc duoc eff_" + mapId + ".dat", e);
+            cacEffect = new MapEffectData.EffectEntry[0];
+        }
+        try {
+            com.badlogic.gdx.files.FileHandle bg =
+                Gdx.files.internal("map/j2me/item_bg_" + mapId + ".dat");
+            if (bg.exists()) {
+                cacItemBg = MapEffectData.docItemBg(bg.readBytes());
+            }
+        } catch (Exception e) {
+            Gdx.app.error("MapTileJ2me", "Khong doc duoc item_bg_" + mapId + ".dat", e);
+            cacItemBg = new MapEffectData.BgEntry[0];
+        }
+    }
+
+    public MapEffectData.EffectEntry[] cacEffect() {
+        return cacEffect == null ? new MapEffectData.EffectEntry[0] : cacEffect;
+    }
+
+    public MapEffectData.BgEntry[] cacItemBg() {
+        return cacItemBg == null ? new MapEffectData.BgEntry[0] : cacItemBg;
     }
 
     private TextureRegion[] taoVung(String tenFileStrip, Texture strip) {
@@ -149,6 +186,44 @@ public class MapTileJ2me {
         if (duLieuO == null || cacVung == null) return;
         veLayer(batch, duLieuNuoc, cacVungNuoc);
         veLayer(batch, duLieuO, cacVung);
+        veEffect(batch);
+    }
+
+    /**
+     * Vẽ hiệu ứng eff_map sau terrain (Dot 4). Chỉ các record 'eff' có
+     * đủ 4 số (kind.layer.x.y) mới vẽ được: marker 4x4 px tại (x, y).
+     * 'beff' và payload dài hơn (5-9 số) chưa có định nghĩa render, bỏ
+     * qua thay vì đoán. Không có asset hiệu ứng nên marker này chỉ để
+     * kiểm chứng vị trí khi smoke test.
+     */
+    private static TextureRegion pixelTrang;
+
+    private void veEffect(SpriteBatch batch) {
+        if (cacEffect == null || cacEffect.length == 0) return;
+        if (pixelTrang == null) {
+            com.badlogic.gdx.graphics.Pixmap pm =
+                new com.badlogic.gdx.graphics.Pixmap(1, 1,
+                    com.badlogic.gdx.graphics.Pixmap.Format.RGBA8888);
+            pm.setColor(1f, 1f, 1f, 1f);
+            pm.fill();
+            pixelTrang = new TextureRegion(new Texture(pm));
+            pm.dispose();
+        }
+        com.badlogic.gdx.graphics.Color mauCu = batch.getColor();
+        batch.setColor(1f, 1f, 1f, 0.35f);
+        for (MapEffectData.EffectEntry e : cacEffect) {
+            if (!"eff".equals(e.kind)) continue;
+            String[] parts = e.payload.split("\\.");
+            if (parts.length != 4) continue;
+            try {
+                float x = Integer.parseInt(parts[2]);
+                float y = Integer.parseInt(parts[3]);
+                batch.draw(pixelTrang, x, y, 4f, 4f);
+            } catch (Exception ignored) {
+                // payload không phải số -> bỏ qua
+            }
+        }
+        batch.setColor(mauCu);
     }
 
     /**
@@ -350,12 +425,26 @@ public class MapTileJ2me {
      */
     public float yMatDatTaiCot(int cot) {
         if (duLieuO == null || cot < 0 || cot >= soCot) return -1f;
+        // Ưu tiên tileTop (đầu tiên theo cột, từ trên xuống): đúng "mặt
+        // đất" của tile set (entry tileId == 2 trong tile_set_info).
+        // Không có tileId (map 153, 182, 200...) hoặc cột không có ô
+        // tileTop thì fallback ô != 0 như cũ, giữ hành vi Map39.
+        int tileId = MapTileIds.tileIdFor(mapId);
+        boolean[] tileTop = tileId > 0 ? TileTopData.lay(tileId) : null;
+        if (tileTop != null && tileTop.length > 0) {
+            for (int r = 0; r < soHang; r++) {
+                int tile = duLieuO[r * soCot + cot] & 0xFF;
+                if (tile >= 0 && tile < 256 && tileTop[tile]) {
+                    return (soHang - r) * (float) KICH_THUOC_O + yOffset();
+                }
+            }
+        }
         for (int r = 0; r < soHang; r++) {
             if (laDat(r, cot)) {
                 return (soHang - r) * (float) KICH_THUOC_O + yOffset();
             }
         }
-        return mapId == 39 ? MapLangAru.GROUND_SURFACE_Y : -1f;
+        return mapId == 39 ? MapTileChung.GROUND_SURFACE_Y : -1f;
     }
 
     /** Cot co tile nuoc trang tri thi khong dat cay/nha len (tranh trong giua ho). */

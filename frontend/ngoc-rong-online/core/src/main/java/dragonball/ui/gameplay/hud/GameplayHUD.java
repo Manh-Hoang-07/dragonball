@@ -32,7 +32,6 @@ import dragonball.game.player.AssetMulti;
 import dragonball.game.skill.SkillCatalog;
 import dragonball.ui.gameplay.inventory.StorageHUD;
 import dragonball.game.map.MapTileChung;
-import dragonball.game.map.Map39;
 import dragonball.ui.gameplay.popup.TradeItemPopup;
 import dragonball.realtime.client.RealtimeClient;
 import dragonball.realtime.client.LegacyRealtimeTransport;
@@ -78,9 +77,7 @@ import java.util.List;
 
 import dragonball.app.PlayerStateSnapshot;
 import dragonball.realtime.client.*;
-import dragonball.game.map.MapDoiHoaCuc;
-import dragonball.game.map.MapLangAru;
-import dragonball.game.map.MapNhaGohan;
+import dragonball.game.map.MapTileChung;
 import dragonball.game.npc.Npc;
 import dragonball.game.map.MapCoBan;
 import dragonball.game.npc.haidang.admin_haidang;
@@ -3072,13 +3069,7 @@ public class GameplayHUD {
     }
 
     public String layTenMap() {
-        if (mapHienTai instanceof MapNhaGohan) {
-            return "Nhà Gôhan";
-        } else if (mapHienTai instanceof MapLangAru) {
-            return "Làng Aru";
-        } else if (mapHienTai instanceof MapDoiHoaCuc) {
-            return "Đồi Hoa Cúc";
-        } else if (mapHienTai instanceof MapTileChung || mapHienTai instanceof Map39) {
+        if (mapHienTai instanceof MapTileChung) {
             return "Map " + mapHienTai.getMapId();
         }
         return null;

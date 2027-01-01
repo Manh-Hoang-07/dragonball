@@ -1,0 +1,222 @@
+package dragonball.game.map;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Renderer tile offline theo tileId (nguon: Nro-Offline src.zip
+ * data/girlkun/res/x2/<tileId>$<tileValue>, 48x48 px, ve 1:1 theo
+ * tile KICH_THUOC_O=24 de khong doi he toa do the gioi).
+ *
+ * Mo hinh (da kiem chung tu mad.jar + maps.json):
+ *  - map_template.tile_id = 1..31. File .dat (tile_map_data) chi chua
+ *    gia tri tile trong set (0 = trong suot, >0 = tileValue).
+ *  - tile_set_info: 31 set, moi set co entry tileId == 2 la tap
+ *    tileTop ("dat dung duoc") -> TileTopData / tile_top_<tileId>.dat.
+ *  - Client x2 tai tung PNG theo "tileId$tileValue"; renderer nay
+ *    tai tu assets/map/j2me/tile_<tileId>_<value>.png, cache theo
+ *    (tileId, value). Tile thieu asset (23$42, 24$23, 25$23, 27$17
+ *    va cac tile mep 48x2: 1$40, 2$36, 4$20, 8$44, 12$35) thi bo ve
+ *    nhung van dung cho hitbox/yMatDat theo tileTop.
+ *
+ * Don vi logic van la 24px/o nhu truoc (TileGrid, Monster, HUD,
+ * MapTileScreen deu tinh cot theo KICH_THUOC_O=24); chi hinh anh
+ * co do phan giai cao hon va duoc ve voi kich thuoc 24x24.
+ */
+public class MapTileOffline {
+    public static final int KICH_THUOC_O = 24;
+    public static final int TILE_IMAGE_SIZE = 48;
+
+    // Cache global: (tileId, tileValue) -> region, null = da kiem tra, thieu.
+    private static final Map<Long, TextureRegion> CACHE = new HashMap<>();
+
+    private final int mapId;
+    private final int tileId;
+
+    private int soCot;
+    private int soHang;
+    private int[] grid;            // w*h, gia tri tile 0..255, hang 0 = tren cung
+    private boolean[] tileTopSet;  // tileTop cua tileId (boolean[256])
+
+    public MapTileOffline(int mapId) {
+        this.mapId = mapId;
+        this.tileId = MapTileIds.tileIdFor(mapId);
+    }
+
+    public int getTileId() {
+        return tileId;
+    }
+
+    public void tai() {
+        grid = null;
+        tileTopSet = null;
+        try {
+            byte[] raw = Gdx.files.internal("map/j2me/map" + mapId + ".dat").readBytes();
+            grid = TileGrid.docGrid(raw);
+            soCot = TileGrid.soCot(raw);
+            soHang = TileGrid.soHang(raw);
+        } catch (Exception e) {
+            Gdx.app.error("MapTileOffline", "Khong doc duoc map " + mapId, e);
+            soCot = 0;
+            soHang = 0;
+        }
+        tileTopSet = tileId > 0 ? TileTopData.lay(tileId) : null;
+        if (tileTopSet == null) tileTopSet = new boolean[256];
+        Gdx.app.debug("MapTileOffline",
+            "map " + mapId + " tileId=" + tileId + ": " + soCot + "x" + soHang
+                + " tileTop=" + demTileTop());
+    }
+
+    private int demTileTop() {
+        int n = 0;
+        for (boolean b : tileTopSet) if (b) n++;
+        return n;
+    }
+
+    private TextureRegion layTile(int tile) {
+        if (tile <= 0 || tileId <= 0) return null;
+        long key = ((long) tileId << 8) | (tile & 0xFF);
+        if (CACHE.containsKey(key)) return CACHE.get(key);
+        FileHandle h = Gdx.files.internal("map/j2me/tile_" + tileId + "_" + tile + ".png");
+        if (!h.exists()) {
+            CACHE.put(key, null);
+            return null;
+        }
+        try {
+            Texture tex = new Texture(h);
+            if (tex.getWidth() != TILE_IMAGE_SIZE || tex.getHeight() != TILE_IMAGE_SIZE) {
+                // Tile mep 48x2 (1$40, 2$36, 4$20, 8$44, 12$35): khong
+                // phai tile ca o; khong ve, van dung hitbox qua tileTop.
+                tex.dispose();
+                CACHE.put(key, null);
+                return null;
+            }
+            TextureRegion r = new TextureRegion(tex, 0, 0, TILE_IMAGE_SIZE, TILE_IMAGE_SIZE);
+            CACHE.put(key, r);
+            return r;
+        } catch (Exception e) {
+            Gdx.app.error("MapTileOffline", "Khong nap duoc tile " + tileId + "$" + tile, e);
+            CACHE.put(key, null);
+            return null;
+        }
+    }
+
+    public void ve(SpriteBatch batch) {
+        if (grid == null) return;
+        for (int r = 0; r < soHang; r++) {
+            for (int c = 0; c < soCot; c++) {
+                int tile = grid[r * soCot + c];
+                if (tile == 0) continue;
+                TextureRegion region = layTile(tile);
+                if (region == null) continue;
+                float y = (soHang - 1 - r) * (float) KICH_THUOC_O;
+                batch.draw(region, c * (float) KICH_THUOC_O, y,
+                    KICH_THUOC_O, KICH_THUOC_O);
+            }
+        }
+    }
+
+    public void themHitboxDat(MapCoBan map) {
+        if (grid == null || soCot == 0 || soHang == 0) return;
+        boolean[][] laBuc = napBucMotChieu(map);
+        for (int c = 0; c < soCot; c++) {
+            int r = 0;
+            while (r < soHang) {
+                if (!laDat(r, c) || laBuc[r][c]) {
+                    r++;
+                    continue;
+                }
+                int rTop = r;
+                while (r < soHang && laDat(r, c) && !laBuc[r][c]) r++;
+                float y = (soHang - r) * (float) KICH_THUOC_O;
+                float h = (r - rTop) * (float) KICH_THUOC_O;
+                map.LayDanhSachDat().add(new HitboxDat(
+                    c * (float) KICH_THUOC_O, y, (float) KICH_THUOC_O, h));
+            }
+        }
+    }
+
+    /** Dat = tileTop cua tile set; fallback byte != 0 khi tileTop rong. */
+    private boolean laDat(int r, int c) {
+        int tile = grid[r * soCot + c];
+        if (tile <= 0) return false;
+        if (tileTopSet == null || demTileTop() == 0) return true;
+        return tile < 256 && tileTopSet[tile];
+    }
+
+    private boolean[][] napBucMotChieu(MapCoBan map) {
+        boolean[][] laBuc = new boolean[soHang][soCot];
+        try {
+            FileHandle h = Gdx.files.internal("map/j2me/map" + mapId + "_buc.dat");
+            if (!h.exists()) return laBuc;
+            byte[] d = h.readBytes();
+            if (d.length < 1) return laBuc;
+            int soRun = d[0] & 0xFF;
+            for (int i = 0; i < soRun && 1 + i * 3 + 2 < d.length; i++) {
+                int row = d[1 + i * 3] & 0xFF;
+                int c0 = d[2 + i * 3] & 0xFF;
+                int len = d[3 + i * 3] & 0xFF;
+                if (row < 0 || row >= soHang || c0 < 0 || c0 + len > soCot) continue;
+                for (int c = c0; c < c0 + len; c++) laBuc[row][c] = true;
+                float y = (soHang - 1 - row) * (float) KICH_THUOC_O;
+                HitboxDat buc = new HitboxDat(
+                    c0 * (float) KICH_THUOC_O, y,
+                    len * (float) KICH_THUOC_O, (float) KICH_THUOC_O);
+                buc.motChieu = true;
+                map.LayDanhSachDat().add(buc);
+            }
+        } catch (Exception e) {
+            Gdx.app.error("MapTileOffline", "Khong doc duoc map" + mapId + "_buc.dat", e);
+        }
+        return laBuc;
+    }
+
+    /**
+     * Toa do Y (the gioi, goc duoi-trai) cua mat dat tren cung cua cot:
+     * o tileTop dau tien theo cot (tu tren xuong), fallback o != 0.
+     * Cot khong co dat thi tra -1.
+     */
+    public float yMatDatTaiCot(int cot) {
+        if (grid == null || cot < 0 || cot >= soCot) return -1f;
+        for (int r = 0; r < soHang; r++) {
+            int tile = grid[r * soCot + cot];
+            if (tile > 0 && tile < 256 && tileTopSet[tile]) {
+                return (soHang - r) * (float) KICH_THUOC_O;
+            }
+        }
+        for (int r = 0; r < soHang; r++) {
+            if (grid[r * soCot + cot] != 0) {
+                return (soHang - r) * (float) KICH_THUOC_O;
+            }
+        }
+        return -1f;
+    }
+
+    public float chieuRong() {
+        return soCot * (float) KICH_THUOC_O;
+    }
+
+    public float chieuCao() {
+        return soHang * (float) KICH_THUOC_O;
+    }
+
+    /** So tile co ban dung trong file .dat (chi de log/kiem tra). */
+    public int soTileThuc() {
+        int max = 0;
+        if (grid != null) for (int v : grid) if (v > max) max = v;
+        return max;
+    }
+
+    public static void giaiPhongCache() {
+        for (TextureRegion r : CACHE.values()) {
+            if (r != null) r.getTexture().dispose();
+        }
+        CACHE.clear();
+    }
+}

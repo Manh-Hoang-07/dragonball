@@ -245,6 +245,76 @@ func (r *Repository) SpawnsOfMap(ctx context.Context, mapID int32) ([]gamedata.N
 	return out, nil
 }
 
+func (r *Repository) OfflineSpawnsOfMap(ctx context.Context, mapID int32) ([]gamedata.MapNpcOffline, error) {
+	var rows []struct {
+		ID     int32
+		NpcID  int32
+		Name   string
+		Head   int32
+		Body   int32
+		Leg    int32
+		Avatar int32
+		MapID  int32
+		X      int32
+		Y      int32
+	}
+	err := r.db.WithContext(ctx).
+		Table("map_npc_spawns AS s").
+		Select(`s.id, s.npc_id, n.name, n.head, n.body, n.leg, n.avatar, s.map_id, s.x, s.y`).
+		Joins("LEFT JOIN map_npcs n ON n.id = s.npc_id").
+		Where("s.map_id = ?", mapID).
+		Order("s.id ASC").
+		Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	out := make([]gamedata.MapNpcOffline, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, gamedata.MapNpcOffline{
+			ID: row.ID, NpcID: row.NpcID, Name: row.Name,
+			Head: row.Head, Body: row.Body, Leg: row.Leg, Avatar: row.Avatar,
+			MapID: row.MapID, X: float32(row.X), Y: float32(row.Y),
+		})
+	}
+	return out, nil
+}
+
+func (r *Repository) WaypointsOfMap(ctx context.Context, mapID int32) ([]gamedata.MapWaypoint, error) {
+	var rows []struct {
+		ID        int64
+		MapID     int32
+		Name      string
+		MinX      int32
+		MinY      int32
+		MaxX      int32
+		MaxY      int32
+		IsEnter   bool
+		IsOffline bool
+		GoMap     int32
+		GoX       int32
+		GoY       int32
+	}
+	err := r.db.WithContext(ctx).
+		Table("map_waypoints").
+		Select(`id, map_id, name, min_x, min_y, max_x, max_y, is_enter, is_offline, go_map, go_x, go_y`).
+		Where("map_id = ?", mapID).
+		Order("id ASC").
+		Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	out := make([]gamedata.MapWaypoint, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, gamedata.MapWaypoint{
+			ID: row.ID, MapID: row.MapID, Name: row.Name,
+			MinX: row.MinX, MinY: row.MinY, MaxX: row.MaxX, MaxY: row.MaxY,
+			IsEnter: row.IsEnter, IsOffline: row.IsOffline,
+			GoMap: row.GoMap, GoX: row.GoX, GoY: row.GoY,
+		})
+	}
+	return out, nil
+}
+
 // --- Npc base ---
 
 func (r *Repository) ListNpcBases(ctx context.Context) ([]gamedata.NpcBase, error) {

@@ -29,6 +29,11 @@ public final class ApiRoutes {
     public static final String ITEM_BY_UUIDS = "/item/by-uuids";
 
     public static final String GAMEDATA_MAP_NPCS = "/game-data/map/npcs";
+    // Dot 5: NPC offline (map_npcs/map_npc_spawns). Gateway chua proxy
+    // route nay sang gRPC — endpoint nay dang o game-data HTTP server,
+    // client moi dung khi gateway co proxy. De co fallback: loi -> [].
+    public static final String GAMEDATA_MAP_NPCS_OFFLINE = "/game-data/map/npcs/offline";
+    public static final String GAMEDATA_MAP_WAYPOINTS = "/game-data/map/waypoints";
     public static final String GAMEDATA_NPC_SHOP = "/game-data/npc-shop";
     public static final String GAMEDATA_MUSIC = "/game-data/music";
 }

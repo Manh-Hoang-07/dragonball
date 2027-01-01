@@ -3,7 +3,6 @@ import dragonball.app.Main;
 import dragonball.game.disciple.Disciple;
 import dragonball.session.LocalStorage;
 import dragonball.game.npc.Npc;
-import dragonball.ui.gameplay.map.NhaGohanScreen;
 import dragonball.game.item.Item;
 import dragonball.session.PlayerData;
 import dragonball.realtime.client.RealtimeClient;

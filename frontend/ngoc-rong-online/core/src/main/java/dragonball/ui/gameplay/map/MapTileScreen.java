@@ -1,13 +1,10 @@
 package dragonball.ui.gameplay.map;
 import dragonball.ui.gameplay.map.CameraManager;
-import dragonball.ui.gameplay.map.NhaGohanScreen;
 import dragonball.ui.gameplay.map.MapTileScreen;
-import dragonball.ui.gameplay.map.LangAruScreen;
 import dragonball.ui.gameplay.hud.PlayerSkillHUD;
 import dragonball.game.monster.HieuUngDanh;
 import dragonball.game.map.HitboxDat;
 import dragonball.ui.gameplay.hud.GameplayHUD;
-import dragonball.game.map.MapLangAru;
 import dragonball.game.monster.Monster;
 import dragonball.game.monster.MonsterRenderer;
 import dragonball.api.user.UserResponse;
@@ -33,8 +30,7 @@ import dragonball.game.player.PlayerController;
 import dragonball.realtime.client.LegacyRealtimeTransport;
 import dragonball.game.map.MapCoBan;
 import dragonball.game.map.MapTileChung;
-import dragonball.game.map.MapTileJ2me;
-import dragonball.game.map.Map39;
+import dragonball.game.map.MapWaypoint;
 import dragonball.game.npc.Npc;
 import dragonball.game.npc.NpcOffset;
 import dragonball.game.npc.NpcTaiAnh;
@@ -118,17 +114,22 @@ public class MapTileScreen implements Screen {
             // Xuat phat tu Lang Aru (mapTruoc id=2, khong thuoc chuoi tile):
             // giu mep trai nhu cu.
             if (thongtin.nhanVat != null) {
-                boolean tuMapTruocTrongChuoi = thongtin.mapTr != null
-                    && thongtin.mapTr.getMapId() == mapId - 1;
-                if (tuMapTruocTrongChuoi) {
-                    float rongMoi = mapSauRong(mapId);
-                    if (rongMoi > 0) {
-                        thongtin.nhanVat.datToaDo(Math.max(60f, rongMoi - 60f), 24);
+                if (thongtin.goX >= 0) {
+                    // Den theo waypoint DB: spawn dung (goX, goY) cua waypoint.
+                    thongtin.nhanVat.datToaDo(thongtin.goX, thongtin.goY);
+                } else {
+                    boolean tuMapTruocTrongChuoi = thongtin.mapTr != null
+                        && thongtin.mapTr.getMapId() == mapId - 1;
+                    if (tuMapTruocTrongChuoi) {
+                        float rongMoi = mapSauRong(mapId);
+                        if (rongMoi > 0) {
+                            thongtin.nhanVat.datToaDo(Math.max(60f, rongMoi - 60f), 24);
+                        } else {
+                            thongtin.nhanVat.datToaDo(10, 24);
+                        }
                     } else {
                         thongtin.nhanVat.datToaDo(10, 24);
                     }
-                } else {
-                    thongtin.nhanVat.datToaDo(10, 24);
                 }
                 thongtin.nhanVat.vy = 0f;
                 thongtin.nhanVat.dangDungDat = true;
@@ -144,6 +145,7 @@ public class MapTileScreen implements Screen {
                         napNpcTuMapDaCo();
                     }
                 });
+                taiWaypoints();
             }
         } else {
             // Vao truc tiep tu MainMenuScreen (login lai, mapHienTai la map tile).
@@ -197,6 +199,7 @@ public class MapTileScreen implements Screen {
                     napNpcTuMapDaCo();
                 }
             });
+            taiWaypoints();
         }
         this.rongMap = map.getChieuRongMap();
         this.caoMap = map.getChieuCaoMap();
@@ -207,10 +210,10 @@ public class MapTileScreen implements Screen {
 
     private void datNhanVatTrenMatDat(boolean batBuoc) {
         if (nhanVat == null) return;
-        MapTileJ2me tileMap = layTileMap();
+        MapTileChung tileMap = layTileMap();
         if (tileMap == null) return;
         int cot = (int) ((nhanVat.getX() + nhanVat.getRong() / 2f)
-            / MapTileJ2me.KICH_THUOC_O);
+            / MapTileChung.KICH_THUOC_O);
         float yMatDat = tileMap.yMatDatTaiCot(cot);
         if (yMatDat < 0f) return;
 
@@ -221,10 +224,20 @@ public class MapTileScreen implements Screen {
         }
     }
 
-    private MapTileJ2me layTileMap() {
-        if (map instanceof MapTileChung) return ((MapTileChung) map).getTileMap();
-        if (map instanceof Map39) return ((Map39) map).getTileMap();
-        return null;
+    private MapTileChung layTileMap() {
+        return map instanceof MapTileChung ? (MapTileChung) map : null;
+    }
+
+    /** Nap waypoint offline (map_waypoints) de checkQuaMap di theo DB. */
+    private void taiWaypoints() {
+        if (map instanceof MapCoBan) {
+            map.taiWaypoints(new Runnable() {
+                @Override
+                public void run() {
+                    // Waypoint da nap xong; checkQuaMap dung ngay.
+                }
+            });
+        }
     }
 
     private void napNpcTuMapDaCo() {
@@ -507,10 +520,10 @@ public class MapTileScreen implements Screen {
      * thi bo qua de khong trong cay giua ho.
      */
     private void veTrangTri() {
-        MapTileJ2me tileMap = layTileMap();
+        MapTileChung tileMap = layTileMap();
         if (tileMap != null) {
             for (TrangTri tt : danhSachTrangTri) {
-                int cot = (int) (tt.x / MapTileJ2me.KICH_THUOC_O);
+                int cot = (int) (tt.x / MapTileChung.KICH_THUOC_O);
                 if (tileMap.coNuocTaiCot(cot)) continue;
                 float yDat = tileMap.yMatDatTaiCot(cot);
                 if (yDat < 0) continue; // cot khong co dat, bo qua
@@ -532,16 +545,9 @@ public class MapTileScreen implements Screen {
     }
 
     private static MapCoBan taoMapTuId(int mapId) {
-        switch (mapId) {
-            case 39:  return new Map39();
-            case 40:  return new MapTileChung(40, "strip5.png");
-            case 41:  return new MapTileChung(41, "strip9.png");
-            case 147: return new MapTileChung(147, "strip3.png");
-            case 153: return new MapTileChung(153, "strip1.png");
-            case 182: return new MapTileChung(182, "strip17.png");
-            case 200: return new MapTileChung(200, "strip29.png");
-            default:  return new MapTileChung(mapId, "strip1.png");
-        }
+        // Moi map id dung MapTileChung: renderer offline theo tileId,
+        // strip fallback cho 39/40/41/153/182/200.
+        return new MapTileChung(mapId);
     }
 
     /**
@@ -592,7 +598,7 @@ public class MapTileScreen implements Screen {
                 nenVachNuiAru.getWidth() / 2f, nenVachNuiAru.getHeight() / 2f);
         }
         veTrangTri();
-        MapTileJ2me tileMap = layTileMap();
+        MapTileChung tileMap = layTileMap();
         // Map 39's terrain is already composed into its background artwork.
         if (tileMap != null && mapId != 39) tileMap.ve(batch);
         batch.end();
@@ -631,7 +637,7 @@ public class MapTileScreen implements Screen {
     }
 
     private void veKhungQuaMap() {
-        MapTileJ2me tileMap = layTileMap();
+        MapTileChung tileMap = layTileMap();
         if (tileMap == null) return;
         Gdx.gl.glEnable(GL20.GL_BLEND);
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
@@ -647,8 +653,8 @@ public class MapTileScreen implements Screen {
         Gdx.gl.glDisable(GL20.GL_BLEND);
     }
 
-    private float yMatDatChoCong(MapTileJ2me tileMap, float x, float width) {
-        int cot = (int) ((x + width / 2f) / MapTileJ2me.KICH_THUOC_O);
+    private float yMatDatChoCong(MapTileChung tileMap, float x, float width) {
+        int cot = (int) ((x + width / 2f) / MapTileChung.KICH_THUOC_O);
         float yMatDat = tileMap.yMatDatTaiCot(cot);
         return yMatDat >= 0f ? Math.max(0f, yMatDat - 40f) : 24f;
     }
@@ -678,22 +684,45 @@ public class MapTileScreen implements Screen {
         if (Gdx.input.justTouched()) {
             diem = camManager.viewport.unproject(new com.badlogic.gdx.math.Vector2(Gdx.input.getX(), Gdx.input.getY()));
         }
-        MapTileJ2me tileMap = layTileMap();
+        MapTileChung tileMap = layTileMap();
         float yCongTrai = tileMap == null ? 24f : yMatDatChoCong(tileMap, 10, 230);
         float yCongPhai = tileMap == null ? 24f : yMatDatChoCong(tileMap, rongMap - 240, 230);
         boolean tapCongTrai = diem != null && diem.x >= 10 && diem.x <= 240
             && diem.y >= yCongTrai && diem.y <= yCongTrai + 40;
         boolean tapCongPhai = diem != null && diem.x >= rongMap - 240 && diem.x <= rongMap - 10
             && diem.y >= yCongPhai && diem.y <= yCongPhai + 40;
-        if (mapTruoc != null && (nhanVat.getX() < 60 || (nhanVat.getX() < 240 && (bamEnter || tapCongTrai)))) {
-            // mapTruoc co the la MapLangAru (id 2) khi vao tu Vach nui Aru:
-            // MapTileScreen khong render duoc map thuong, phai mo lai
-            // LangAruScreen de dat lai toa do 10,175 (tren mat dat Lang Aru).
+        MapWaypoint wp = map.waypointDienRa(nhanVat.getX() + nhanVat.getRong() / 2f, nhanVat.getY());
+        if (wp != null) {
+            // Waypoint cua map nay chi vao duoc khi map den co MapTileChung
+            // (moi mapId deu co). isOffline da loc truoc trong waypointDienRa.
+            if (wp.goMap == 2) {
+                // Làng Aru (id 2) render qua MapTileChung nhu cac map khac.
+                MapTransitionInfo info = new MapTransitionInfo(
+                    hud.getPlayerData(), nhanVat, tenMap, hud, camManager, map, null,
+                    wp.goX, wp.goY);
+                RealtimeClient.guiSetMap(tenMap, "Làng Aru", nhanVat);
+                game.setScreen(new dragonball.ui.login.SplashScreen(game, new MapTileScreen(game, 2, info)));
+                return;
+            }
+            MapTransitionInfo info = new MapTransitionInfo(
+                hud.getPlayerData(), nhanVat, tenMap, hud, camManager, map, null,
+                wp.goX, wp.goY);
+            RealtimeClient.guiSetMap(tenMap, "Map " + wp.goMap, nhanVat);
+            game.setScreen(new dragonball.ui.login.SplashScreen(game, new MapTileScreen(game, wp.goMap, info)));
+            return;
+        }
+
+        // Quay lai mapTruoc o mep trai khi khong co waypoint nao khop
+        // (39/40/41 chi co waypoint isOffline -> da loc; mapTruoc==2 la
+        // LangAru, MapTileScreen khong render duoc, mo lai LangAruScreen).
+        if (mapTruoc != null && (nhanVat.getX() < 60
+                || (nhanVat.getX() < 240 && (bamEnter || tapCongTrai)))) {
             if (mapTruoc.getMapId() == 2) {
+                // Làng Aru (id 2) render qua MapTileChung nhu cac map khac.
                 MapTransitionInfo info = new MapTransitionInfo(
                     hud.getPlayerData(), nhanVat, "vachnuiaru", hud, camManager, map, mapTruoc);
                 RealtimeClient.guiSetMap(tenMap, "Làng Aru", nhanVat);
-                game.setScreen(new dragonball.ui.login.SplashScreen(game, new LangAruScreen(game, info)));
+                game.setScreen(new dragonball.ui.login.SplashScreen(game, new MapTileScreen(game, 2, info)));
                 return;
             }
             MapTransitionInfo info = new MapTransitionInfo(
@@ -701,10 +730,13 @@ public class MapTileScreen implements Screen {
             game.setScreen(new dragonball.ui.login.SplashScreen(game, new MapTileScreen(game, mapTruoc.getMapId(), info)));
             return;
         }
+
+        // Fallback khi DB chua co waypoint (39/40/41 chua co trong
+        // map_waypoints nen khong dung cho chuoi nay): chi mep phai cua
+        // 39->40, 40->41. Chuoi cu 41->147->153->182->200 da xoa.
         int tiepTheo = mapTiepTheo(mapId);
-        if (tiepTheo > 0 && (nhanVat.getX() > rongMap - 60 || (nhanVat.getX() > rongMap - 240 && (bamEnter || tapCongPhai)))) {
-            // Gui map hien tai (map) lam mapTruoc de vao map tiep theo
-            // biet minh den tu map truoc trong chuoi (xem constructor).
+        if (tiepTheo > 0 && (nhanVat.getX() > rongMap - 60
+                || (nhanVat.getX() > rongMap - 240 && (bamEnter || tapCongPhai)))) {
             MapTransitionInfo info = new MapTransitionInfo(
                 hud.getPlayerData(), nhanVat, tenMap, hud, camManager, map, null);
             RealtimeClient.guiSetMap(tenMap, "Map " + tiepTheo, nhanVat);
@@ -712,14 +744,11 @@ public class MapTileScreen implements Screen {
         }
     }
 
+    /** Fallback mep-phai khi DB chua co waypoint: chi 39->40 va 40->41. */
     private static int mapTiepTheo(int id) {
         switch (id) {
             case 39:  return 40;
             case 40:  return 41;
-            case 41:  return 147;
-            case 147: return 153;
-            case 153: return 182;
-            case 182: return 200;
             default:  return -1;
         }
     }

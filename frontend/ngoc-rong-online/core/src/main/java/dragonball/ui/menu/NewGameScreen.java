@@ -3,8 +3,6 @@ import dragonball.ui.menu.ServerSelectionScreen;
 import dragonball.ui.menu.NewGameScreen;
 import dragonball.ui.menu.AccountSwitchScreen;
 import dragonball.ui.gameplay.map.CameraManager;
-import dragonball.ui.gameplay.map.NhaGohanScreen;
-import dragonball.ui.gameplay.map.NhaBrolyScreen;
 import dragonball.ui.menu.MainMenuScreen;
 import dragonball.ui.login.SplashScreen;
 

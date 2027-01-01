@@ -2,7 +2,7 @@ package dragonball.game.monster;
 import dragonball.game.monster.MonsterSpriteDef;
 import dragonball.game.monster.Monster;
 import dragonball.realtime.client.GoRealtimeTransport;
-import dragonball.game.map.MapTileJ2me;
+import dragonball.game.map.MapTileChung;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
@@ -236,7 +236,7 @@ public class Monster {
         ve(batch, font, thoiGian, null);
     }
 
-    public void ve(SpriteBatch batch, BitmapFont font, float thoiGian, MapTileJ2me groundProfile) {
+    public void ve(SpriteBatch batch, BitmapFont font, float thoiGian, MapTileChung groundProfile) {
         // Đếm ngược flash/giật trên render thread, trước khi vẽ sprite.
         if (hitT > 0f) {
             hitT -= Gdx.graphics.getDeltaTime();
@@ -244,7 +244,7 @@ public class Monster {
         }
         capNhatViTri();
         if (groundProfile != null) {
-            int column = (int) (renderX / MapTileJ2me.KICH_THUOC_O);
+            int column = (int) (renderX / MapTileChung.KICH_THUOC_O);
             float surfaceY = groundProfile.yMatDatTaiCot(column);
             if (surfaceY >= 0f) {
                 String key = spriteKey();

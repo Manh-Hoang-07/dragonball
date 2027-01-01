@@ -2,22 +2,9 @@ package dragonball.ui.menu;
 import dragonball.ui.menu.ServerSelectionScreen;
 import dragonball.ui.menu.NewGameScreen;
 import dragonball.ui.menu.AccountSwitchScreen;
-import dragonball.ui.gameplay.map.DoiMoTraiDatScreen;
-import dragonball.ui.gameplay.map.RuongLuaScreen;
-import dragonball.ui.gameplay.map.BangNamekScreen;
 import dragonball.ui.gameplay.map.CameraManager;
-import dragonball.ui.gameplay.map.DoiHoaCucScreenMoi;
-import dragonball.ui.gameplay.map.DoiHoaCucScreen;
-import dragonball.ui.gameplay.map.DoDongBangScreen;
-import dragonball.ui.gameplay.map.DongCuaScreen;
-import dragonball.ui.gameplay.map.NhaGohanScreen;
-import dragonball.ui.gameplay.map.SaMacXaydaScreen;
-import dragonball.ui.gameplay.map.CaoNguyenXaydaScreen;
-import dragonball.ui.gameplay.map.SonDongNamekScreen;
-import dragonball.ui.gameplay.map.RungXanhScreen;
 import dragonball.game.map.MapIdHelper;
 import dragonball.ui.gameplay.map.MapTileScreen;
-import dragonball.ui.gameplay.map.LangAruScreen;
 import dragonball.realtime.client.RealtimeClient;
 import dragonball.api.auth.AuthApi;
 import dragonball.ui.menu.MainMenuScreen;
@@ -137,135 +124,21 @@ public class MainMenuScreen implements Screen {
                 UserResponse user = SessionManager.getUserResponse();
                 String token = SessionManager.getToken();
                 if (kq == BanStatus.PASS) {
-                    if (!user.daVaoTaiKhoanLanDau) {
-                        game.setScreen(new SplashScreen(game, new Factory<Screen>() {
-                            @Override
-                            public Screen create() {
-                                return new NhaGohanScreen(game, "admin", "traidat", "Goku", null);
-                            }
-                        }));
-                    } else {
-                        if (user.mapHienTai.equals("Nhà Gôhan")) {
-                            game.setScreen(new SplashScreen(game, new Factory<Screen>() {
-                                @Override
-                                public Screen create() {
-                                    return new NhaGohanScreen(game, "admin", "traidat", "Goku", null);
-                                }
-                            }));
-                        } else if (user.mapHienTai.equals("Làng Aru")) {
-                            game.setScreen(new SplashScreen(game, new Factory<Screen>() {
-                                @Override
-                                public Screen create() {
-                                    return new LangAruScreen(game, null);
-                                }
-                            }));
-                        } else if (user.mapHienTai.equals("Đồi Hoa Cúc")) {
-                            game.setScreen(new SplashScreen(game, new Factory<Screen>() {
-                                @Override
-                                public Screen create() {
-                                    return new DoiHoaCucScreen(game, null);
-                                }
-                            }));
-                        } else if (user.mapHienTai.equals("Đồi Hoa Cúc Mới")) {
-                            game.setScreen(new SplashScreen(game, new Factory<Screen>() {
-                                @Override
-                                public Screen create() {
-                                    return new dragonball.ui.gameplay.map.DoiHoaCucScreenMoi(game, null);
-                                }
-                            }));
-                        } else if (user.mapHienTai.equals("Rừng Xanh")) {
-                            game.setScreen(new SplashScreen(game, new Factory<Screen>() {
-                                @Override
-                                public Screen create() {
-                                    return new dragonball.ui.gameplay.map.RungXanhScreen(game, null);
-                                }
-                            }));
-                        } else if (user.mapHienTai.equals("Động Cửa")) {
-                            game.setScreen(new SplashScreen(game, new Factory<Screen>() {
-                                @Override
-                                public Screen create() {
-                                    return new dragonball.ui.gameplay.map.DongCuaScreen(game, null);
-                                }
-                            }));
-                        } else if (user.mapHienTai.equals("Cao Nguyên Xayda")) {
-                            game.setScreen(new SplashScreen(game, new Factory<Screen>() {
-                                @Override
-                                public Screen create() {
-                                    return new dragonball.ui.gameplay.map.CaoNguyenXaydaScreen(game, null);
-                                }
-                            }));
-                        } else if (user.mapHienTai.equals("Băng Namek")) {
-                            game.setScreen(new SplashScreen(game, new Factory<Screen>() {
-                                @Override
-                                public Screen create() {
-                                    return new dragonball.ui.gameplay.map.BangNamekScreen(game, null);
-                                }
-                            }));
-                        } else if (user.mapHienTai.equals("Sơn Đồng Namek")) {
-                            game.setScreen(new SplashScreen(game, new Factory<Screen>() {
-                                @Override
-                                public Screen create() {
-                                    return new dragonball.ui.gameplay.map.SonDongNamekScreen(game, null);
-                                }
-                            }));
-                        } else if (user.mapHienTai.equals("Đồi Mỏ Trái Đất")) {
-                            game.setScreen(new SplashScreen(game, new Factory<Screen>() {
-                                @Override
-                                public Screen create() {
-                                    return new dragonball.ui.gameplay.map.DoiMoTraiDatScreen(game, null);
-                                }
-                            }));
-                        } else if (user.mapHienTai.equals("Ruộng Lúa")) {
-                            game.setScreen(new SplashScreen(game, new Factory<Screen>() {
-                                @Override
-                                public Screen create() {
-                                    return new dragonball.ui.gameplay.map.RuongLuaScreen(game, null);
-                                }
-                            }));
-                        } else if (user.mapHienTai.equals("Sa Mạc Xayda")) {
-                            game.setScreen(new SplashScreen(game, new Factory<Screen>() {
-                                @Override
-                                public Screen create() {
-                                    return new dragonball.ui.gameplay.map.SaMacXaydaScreen(game, null);
-                                }
-                            }));
-                        } else if (user.mapHienTai.equals("Độ Đóng Băng")) {
-                            game.setScreen(new SplashScreen(game, new Factory<Screen>() {
-                                @Override
-                                public Screen create() {
-                                    return new dragonball.ui.gameplay.map.DoDongBangScreen(game, null);
-                                }
-                            }));
-                        } else if (user.mapHienTai != null && user.mapHienTai.startsWith("Map ")) {
-                            // Map tile J2ME (39, 40, 41, 147, 153, 182, 200) — trước đây
-                            // rơi vào đây thì KHÔNG setScreen gì, màn hình đứng yên.
-                            final int mapId = dragonball.game.map.MapIdHelper.layMapId(user.mapHienTai);
-                            if (mapId != 0) {
-                                game.setScreen(new SplashScreen(game, new Factory<Screen>() {
-                                    @Override
-                                    public Screen create() {
-                                        return new dragonball.ui.gameplay.map.MapTileScreen(game, mapId, null);
-                                    }
-                                }));
-                            } else {
-                                System.out.println("MapHienTai khong ho tro, quay ve Nha Gohan: " + user.mapHienTai);
-                                game.setScreen(new SplashScreen(game, new Factory<Screen>() {
-                                    @Override
-                                    public Screen create() {
-                                        return new NhaGohanScreen(game, "admin", "traidat", "Goku", null);
-                                    }
-                                }));
-                            }
-                        } else {
-                            System.out.println("MapHienTai khong ho tro, quay ve Nha Gohan: " + user.mapHienTai);
-                            game.setScreen(new SplashScreen(game, new Factory<Screen>() {
-                                @Override
-                                public Screen create() {
-                                    return new NhaGohanScreen(game, "admin", "traidat", "Goku", null);
-                                }
-                            }));
-                        }
+                    // Moi map (offline hoac repo-only) dung MapTileScreen
+                    // (MapTileChung); id tra tu ten server qua MapIdHelper.
+                    // Map khong tra duoc id thi ve map 1 (Nha Gohan).
+                    int mapId = MapIdHelper.layMapId(user.mapHienTai);
+                    if (mapId == 0) {
+                        System.out.println("MapHienTai khong ho tro, quay ve Nha Gohan: " + user.mapHienTai);
+                        mapId = 1;
                     }
+                    final int mapIdHienTai = mapId;
+                    game.setScreen(new SplashScreen(game, new Factory<Screen>() {
+                        @Override
+                        public Screen create() {
+                            return new dragonball.ui.gameplay.map.MapTileScreen(game, mapIdHienTai, null);
+                        }
+                    }));
                     if (!RealtimeClient.isConnected()) {
                         new Thread(new Runnable() {
                             @Override

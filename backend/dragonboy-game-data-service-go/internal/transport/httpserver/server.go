@@ -11,11 +11,18 @@ import (
 type HealthServer struct {
 	log *slog.Logger
 	srv *http.Server
+	mux *http.ServeMux
+}
+
+// Mux trả về ServeMux dùng chung, để Dot 5 gắn handler ngoài vào.
+func (h *HealthServer) Mux() *http.ServeMux {
+	return h.mux
 }
 
 func NewHealthServer(log *slog.Logger, port string) *HealthServer {
 	h := &HealthServer{log: log}
 	mux := http.NewServeMux()
+	h.mux = mux
 	mux.HandleFunc("/health", h.handleHealth)
 	h.srv = &http.Server{
 		Addr:              ":" + port,

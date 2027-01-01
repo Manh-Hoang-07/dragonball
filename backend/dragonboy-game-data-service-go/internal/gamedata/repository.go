@@ -14,6 +14,13 @@ type Repository interface {
 	// SpawnsOfMap trả về spawn đã join sẵn npc_base và map_base (mirror
 	// relations { npcSpawns: { npcBase: true } } của bản TS).
 	SpawnsOfMap(ctx context.Context, mapID int32) ([]NpcSpawn, error)
+	// OfflineSpawnsOfMap trả về spawn từ map_npc_spawns join map_npcs
+	// (Dot 5). map_id = 0 khi bang chua ton tai / chua seed (query tra
+	// loi -> service tra ve danh sach rong thay vi fail ca map).
+	OfflineSpawnsOfMap(ctx context.Context, mapID int32) ([]MapNpcOffline, error)
+	// WaypointsOfMap doc map_waypoints theo map. Bang chua ton tai ->
+	// loi doc DB; service tra danh sach rong thay vi fail.
+	WaypointsOfMap(ctx context.Context, mapID int32) ([]MapWaypoint, error)
 
 	// --- Npc base ---
 	ListNpcBases(ctx context.Context) ([]NpcBase, error)
