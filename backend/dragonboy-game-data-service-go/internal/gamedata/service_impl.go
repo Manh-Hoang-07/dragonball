@@ -120,6 +120,16 @@ func (s *service) GetWaypointsTheoMap(ctx context.Context, mapID int32) ([]MapWa
 	return rows, nil
 }
 
+// GetMobsTheoMap: doc map_mob_spawns (Dot E). Bang chua ton tai/chua seed
+// -> danh sach rong thay vi fail map.
+func (s *service) GetMobsTheoMap(ctx context.Context, mapID int32) ([]MapMobSpawn, error) {
+	rows, err := s.repo.MobsOfMap(ctx, mapID)
+	if err != nil {
+		return nil, nil
+	}
+	return rows, nil
+}
+
 // --- Npc base ---
 
 func (s *service) ListNpcBases(ctx context.Context) ([]NpcBase, error) {

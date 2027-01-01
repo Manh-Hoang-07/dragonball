@@ -142,6 +142,41 @@ public final class GameDataApi {
         }).start();
     }
 
+    /**
+     * Dot E: lay qua offline (map_mob_spawns) theo map.
+     * Response: {"mobs":[{id,map_id,mob_template,level,hp,x,y}]}.
+     * Loi hoac gateway chua proxy -> danh sach rong.
+     */
+    public static void getMobsForMap(int mapId,
+                                     Callback<List<dragonball.game.monster.MapMobSpawn>> callback) {
+        new Thread(() -> {
+            List<dragonball.game.monster.MapMobSpawn> mobs = new ArrayList<>();
+            try {
+                HttpClient.Response response = HttpClient.get(
+                    ApiRoutes.GAMEDATA_MAP_MOBS + "?map_id=" + mapId, null);
+                if (response.status == 200 && !response.body.isEmpty()) {
+                    JsonObject root = JsonParser.parseString(response.body).getAsJsonObject();
+                    JsonArray array = root.has("mobs") && root.get("mobs").isJsonArray()
+                        ? root.getAsJsonArray("mobs") : new JsonArray();
+                    for (JsonElement element : array) {
+                        JsonObject obj = element.getAsJsonObject();
+                        mobs.add(new dragonball.game.monster.MapMobSpawn(
+                            obj.has("id") ? obj.get("id").getAsInt() : 0,
+                            obj.has("map_id") ? obj.get("map_id").getAsInt() : mapId,
+                            obj.has("mob_template") ? obj.get("mob_template").getAsInt() : 0,
+                            obj.has("level") ? obj.get("level").getAsInt() : 1,
+                            obj.has("hp") ? obj.get("hp").getAsInt() : 0,
+                            obj.has("x") ? obj.get("x").getAsInt() : 0,
+                            obj.has("y") ? obj.get("y").getAsInt() : 0));
+                    }
+                }
+            } catch (Exception ignored) {
+                // Loi -> tra rong, MonsterManager giu qua realtime nhu cu.
+            }
+            Gdx.app.postRunnable(() -> callback.onResult(mobs));
+        }).start();
+    }
+
     public static void getShopForNpc(int npcBaseId, Callback<List<ShopItemServerData>> callback) {
         new Thread(() -> {
             HttpClient.Response response = HttpClient.get(

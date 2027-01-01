@@ -24,6 +24,7 @@ func NewOfflineHandler(svc Service) *offlineHandler {
 func (h *offlineHandler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("/game-data/map/npcs/offline", h.npcsByMap)
 	mux.HandleFunc("/game-data/map/waypoints", h.waypointsByMap)
+	mux.HandleFunc("/game-data/map/mobs", h.mobsByMap)
 }
 
 // npcsByMap: GET /game-data/map/npcs/offline?map_id=N
@@ -109,6 +110,42 @@ func (h *offlineHandler) waypointsByMap(w http.ResponseWriter, r *http.Request) 
 		})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"waypoints": out})
+}
+
+// mobsByMap: GET /game-data/map/mobs?map_id=N
+// Doc thang tu map_mob_spawns (Dot E). Bang chua ton tai -> 200 + [].
+func (h *offlineHandler) mobsByMap(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	mapID, err := strconv.ParseInt(r.URL.Query().Get("map_id"), 10, 32)
+	if err != nil {
+		writeJSONError(w, http.StatusBadRequest, "map_id must be an integer")
+		return
+	}
+	rows, err := h.svc.GetMobsTheoMap(r.Context(), int32(mapID))
+	if err != nil {
+		writeJSONError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	type respMob struct {
+		ID          int64 `json:"id"`
+		MapID       int32 `json:"map_id"`
+		MobTemplate int32 `json:"mob_template"`
+		Level       int32 `json:"level"`
+		HP          int32 `json:"hp"`
+		X           int32 `json:"x"`
+		Y           int32 `json:"y"`
+	}
+	out := make([]respMob, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, respMob{
+			ID: row.ID, MapID: row.MapID, MobTemplate: row.MobTemplate,
+			Level: row.Level, HP: row.HP, X: row.X, Y: row.Y,
+		})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"mobs": out})
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

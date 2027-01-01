@@ -146,6 +146,7 @@ public class MapTileScreen implements Screen {
                     }
                 });
                 taiWaypoints();
+                napQuaOffline();
             }
         } else {
             // Vao truc tiep tu MainMenuScreen (login lai, mapHienTai la map tile).
@@ -200,6 +201,7 @@ public class MapTileScreen implements Screen {
                 }
             });
             taiWaypoints();
+            napQuaOffline();
         }
         this.rongMap = map.getChieuRongMap();
         this.caoMap = map.getChieuCaoMap();
@@ -226,6 +228,13 @@ public class MapTileScreen implements Screen {
 
     private MapTileChung layTileMap() {
         return map instanceof MapTileChung ? (MapTileChung) map : null;
+    }
+
+    /** Dot E: nap qua offline (map_mob_spawns) cho map co tile offline. */
+    private void napQuaOffline() {
+        if (dragonball.game.map.MapLifecycle.coDuLieuOffline(mapId)) {
+            dragonball.game.monster.MonsterManager.napOfflineTheoMap(mapId);
+        }
     }
 
     /** Nap waypoint offline (map_waypoints) de checkQuaMap di theo DB. */
@@ -620,8 +629,10 @@ public class MapTileScreen implements Screen {
             map.capNhatNpc();
         }
         MultiplayerRenderer.render(batch, thoiGianTichLuy, hud);
+        // Dot E: qua moi map, qua offline neo vao mat dat theo tile grid
+        // (Monster.ve tu kiem tra yMatDatTaiCot >= 0 truoc khi neo).
         dragonball.game.monster.MonsterRenderer.render(batch, hud.font, thoiGianTichLuy,
-            mapId == 39 ? tileMap : null);
+            tileMap);
         nhanVat.ve(batch, thoiGianTichLuy);
         dragonball.game.monster.HieuUngDanh.ve(batch);
         nhanVat.veDiemCanDen(batch);

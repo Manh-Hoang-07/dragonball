@@ -315,6 +315,35 @@ func (r *Repository) WaypointsOfMap(ctx context.Context, mapID int32) ([]gamedat
 	return out, nil
 }
 
+func (r *Repository) MobsOfMap(ctx context.Context, mapID int32) ([]gamedata.MapMobSpawn, error) {
+	var rows []struct {
+		ID          int64
+		MapID       int32
+		MobTemplate int32
+		Level       int32
+		HP          int32
+		X           int32
+		Y           int32
+	}
+	err := r.db.WithContext(ctx).
+		Table("map_mob_spawns").
+		Select(`id, map_id, mob_template, level, hp, x, y`).
+		Where("map_id = ?", mapID).
+		Order("id ASC").
+		Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	out := make([]gamedata.MapMobSpawn, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, gamedata.MapMobSpawn{
+			ID: row.ID, MapID: row.MapID, MobTemplate: row.MobTemplate,
+			Level: row.Level, HP: row.HP, X: row.X, Y: row.Y,
+		})
+	}
+	return out, nil
+}
+
 // --- Npc base ---
 
 func (r *Repository) ListNpcBases(ctx context.Context) ([]gamedata.NpcBase, error) {

@@ -34,6 +34,9 @@ public final class ApiRoutes {
     // client moi dung khi gateway co proxy. De co fallback: loi -> [].
     public static final String GAMEDATA_MAP_NPCS_OFFLINE = "/game-data/map/npcs/offline";
     public static final String GAMEDATA_MAP_WAYPOINTS = "/game-data/map/waypoints";
+    // Dot E: qua offline (map_mob_spawns). Gateway proxy sang game-data
+    // :3007 (gdProxyOffline). Loi -> [].
+    public static final String GAMEDATA_MAP_MOBS = "/game-data/map/mobs";
     public static final String GAMEDATA_NPC_SHOP = "/game-data/npc-shop";
     public static final String GAMEDATA_MUSIC = "/game-data/music";
 }

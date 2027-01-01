@@ -23,6 +23,28 @@ public class MonsterManager {
     private static volatile boolean lastCombatKilled;
     private static volatile long lastCombatAt;
 
+    /**
+     * Dot E: nap qua offline (map_mob_spawns) cho map hien tai. Thay the
+     * toan bo danh sach hien tai; neu server realtime gui snapshot sau do
+     * (onSnapshot) thi snapshot thay the lai — qua offline chi la hien thi
+     * khi server chua push. Chi goi khi map co tile offline.
+     */
+    public static void napOfflineTheoMap(int mapId) {
+        dragonball.api.gamedata.GameDataApi.getMobsForMap(mapId,
+            new dragonball.app.Callback<java.util.List<MapMobSpawn>>() {
+                @Override
+                public void onResult(java.util.List<MapMobSpawn> danhSach) {
+                    if (danhSach == null || danhSach.isEmpty()) return;
+                    monsters.clear();
+                    for (MapMobSpawn spawn : danhSach) {
+                        Monster q = Monster.fromOfflineSpawn(spawn);
+                        if (q.id != null) monsters.put(q.id, q);
+                    }
+                    currentMapId = String.valueOf(mapId);
+                }
+            });
+    }
+
     public static void onSnapshot(JSONObject env) {
         try {
             String mapId = env.optString("mapId", null);

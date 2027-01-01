@@ -21,6 +21,9 @@ type Repository interface {
 	// WaypointsOfMap doc map_waypoints theo map. Bang chua ton tai ->
 	// loi doc DB; service tra danh sach rong thay vi fail.
 	WaypointsOfMap(ctx context.Context, mapID int32) ([]MapWaypoint, error)
+	// MobsOfMap doc map_mob_spawns theo map (Dot E). Bang chua ton tai ->
+	// loi doc DB; service tra danh sach rong thay vi fail.
+	MobsOfMap(ctx context.Context, mapID int32) ([]MapMobSpawn, error)
 
 	// --- Npc base ---
 	ListNpcBases(ctx context.Context) ([]NpcBase, error)

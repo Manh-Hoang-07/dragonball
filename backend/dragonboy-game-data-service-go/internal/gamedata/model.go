@@ -44,6 +44,18 @@ type MapNpcOffline struct {
 	Y      float32
 }
 
+// MapMobSpawn: 1 row cua map_mob_spawns (Dot E), spawn qua tu cot
+// mobs cua map_template ([mobTemplate, level, hp, x, y]).
+type MapMobSpawn struct {
+	ID          int64
+	MapID       int32
+	MobTemplate int32
+	Level       int32
+	HP          int32
+	X           int32
+	Y           int32
+}
+
 // MapWaypoint: 1 row cua map_waypoints (Dot 5), goMap/goX/goY la dinh
 // dich khi player cham rect (minX,minY)-(maxX,maxY).
 type MapWaypoint struct {

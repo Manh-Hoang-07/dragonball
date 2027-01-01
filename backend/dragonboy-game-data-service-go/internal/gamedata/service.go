@@ -59,6 +59,8 @@ type Service interface {
 	GetOfflineNpcsTheoMap(ctx context.Context, mapID int32) ([]MapNpcOffline, error)
 	// GetWaypointsTheoMap: bang chua ton tai/chua seed -> danh sach rong.
 	GetWaypointsTheoMap(ctx context.Context, mapID int32) ([]MapWaypoint, error)
+	// GetMobsTheoMap: bang chua ton tai/chua seed -> danh sach rong (Dot E).
+	GetMobsTheoMap(ctx context.Context, mapID int32) ([]MapMobSpawn, error)
 
 	// Npc base
 	ListNpcBases(ctx context.Context) ([]NpcBase, error)

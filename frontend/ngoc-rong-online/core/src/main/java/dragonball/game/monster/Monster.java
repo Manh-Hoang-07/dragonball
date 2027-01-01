@@ -95,6 +95,71 @@ public class Monster {
         return q;
     }
 
+    /**
+     * Dot E: tao qua offline tu MapMobSpawn (map_mob_spawns). Sprite gan
+     * theo TYPE cua mob_template trong mad.sql (0 dung yen, 1 di bo, 4 bay)
+     * va giong theo mobTemplate (round-robin trong pool co san) — chua co
+     * bang anh dung cho tung template nen KHONG doan 1-1. Qua offline chi
+     * hien thi + neo mat dat; HP/dame van do server realtime khi co snapshot
+     * (onSnapshot se thay the het map).
+     */
+    public static Monster fromOfflineSpawn(MapMobSpawn spawn) {
+        Monster q = new Monster();
+        q.id = "offline-" + spawn.mapId + "-" + spawn.id;
+        q.baseId = spawn.mobTemplate;
+        q.mapId = String.valueOf(spawn.mapId);
+        q.x = spawn.x;
+        q.y = spawn.y;
+        q.spawnX = spawn.x;
+        q.spawnY = spawn.y;
+        q.hp = spawn.hp;
+        q.maxHp = spawn.hp;
+        q.level = spawn.level;
+        q.alive = true;
+        q.sprite = "quai/" + spriteTheoTemplate(spawn.mobTemplate);
+        q.name = tenTheoTemplate(spawn.mobTemplate);
+        return q;
+    }
+
+    /** Pool sprite theo TYPE cua mob_template (0 dung yen, 4 bay, khac di bo). */
+    private static String spriteTheoTemplate(int mobTemplate) {
+        String[] dungYen = {"mushroom", "goblin", "imp"};
+        String[] diBo = {"mushroom", "goblin", "hydra", "beast", "werewolf", "dragon",
+                "rock_golem", "troll", "imp"};
+        String[] bay = {"eye", "bat", "ff_bat"};
+        String[] pool;
+        if (mobTemplate < 3) {
+            // Template 0-2 la qua co dinh cua mad.sql (Moc nhan, Khung long,
+            // Lon loi) — dung sprite dung yen/di bo theo chu ki.
+            pool = (mobTemplate == 0) ? dungYen : diBo;
+        } else if (mobTemplate % 3 == 0) {
+            pool = bay;
+        } else {
+            pool = diBo;
+        }
+        return pool[Math.floorMod(mobTemplate, pool.length)];
+    }
+
+    /** Ten hien thi theo mob_template (bang mob_template cua mad.sql). */
+    private static String tenTheoTemplate(int mobTemplate) {
+        switch (mobTemplate) {
+            case 0: return "Mộc nhân";
+            case 1: return "Khủng long";
+            case 2: return "Lợn lòi";
+            case 3: return "Quỷ đất";
+            case 4: return "Khủng long mẹ";
+            case 5: return "Lợn lòi mẹ";
+            case 6: return "Quỷ đất mẹ";
+            case 7: return "Thần rằn bay";
+            case 8: return "Phi long";
+            case 9: return "Quỷ bay";
+            case 10: return "Thần rằn mẹ";
+            case 11: return "Phi long mẹ";
+            case 12: return "Quỷ bay mẹ";
+            default: return "Quái Lv." + mobTemplate;
+        }
+    }
+
     public void apply(JSONObject obj) {
         // Reset lerp khi quái vừa hồi sinh: tránh bay từ vị trí cũ sang spawn.
         if (!this.alive && obj.optBoolean("alive", false)) {
