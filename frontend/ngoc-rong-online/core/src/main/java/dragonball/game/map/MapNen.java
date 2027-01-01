@@ -48,6 +48,29 @@ public abstract class MapNen {
     private List<MapWaypoint> danhSachWaypoint = new ArrayList<>();
     private boolean daTaiWaypoint;
 
+    /**
+     * Chieu cao the gioi (px) cua map hien tai: dung de doi toa do
+     * DB (goc tren-trai, y chay xuong) sang he client (goc duoi-trai,
+     * y chay len). TaiDuLieuMap() da nap xong truoc khi cac callback
+     * nay chay nen getChieuCaoMap() da dung.
+     */
+    private float chieuCaoTheGioi() {
+        return getChieuCaoMap();
+    }
+
+    /** y tren (DB) -> y duoi (client): yClient = caoTheGioi - yDb. */
+    protected static float doiYTuDbSangClient(float yDb, float chieuCaoTheGioi) {
+        return chieuCaoTheGioi - yDb;
+    }
+
+    /** Doi mot rect (minY,maxY tren DB) sang rect client (minYClient,maxYClient). */
+    protected static int[] doiRectTuDbSangClient(int minYDb, int maxYDb, float chieuCaoTheGioi) {
+        return new int[]{
+            Math.round(chieuCaoTheGioi - maxYDb),
+            Math.round(chieuCaoTheGioi - minYDb)
+        };
+    }
+
     // Goi cai nay thay vi taiDuLieuMap() truc tiep.
     public void khoiTao(Runnable onHoanThanh) {
         taiDuLieuMap();
@@ -139,7 +162,11 @@ public abstract class MapNen {
                 }
             }
             if (daCo) continue;
-            danhSachNpc.add(new Npc(npc.ten_npc, loai, npc.x, npc.y,
+            // npc.y tu map_npc_spawns la toa do tren-trai (DB); client
+            // dung duoi-trai nen phai doi: yClient = caoTheGioi - yDb.
+            // Neu khong doi, NPC ve o vi tri giong mirror qua ngang map.
+            danhSachNpc.add(new Npc(npc.ten_npc, loai, npc.x,
+                    doiYTuDbSangClient(npc.y, chieuCaoTheGioi()),
                     npc.head, npc.body, npc.leg, npc.avatar));
         }
     }
@@ -153,9 +180,23 @@ public abstract class MapNen {
         GameDataApi.getWaypointsForMap(mapId, new Callback<List<MapWaypoint>>() {
             @Override
             public void onResult(List<MapWaypoint> danhSach) {
-                danhSachWaypoint = danhSach == null
-                    ? new ArrayList<>()
-                    : new ArrayList<>(danhSach);
+                // DB luu y goc tren-trai (min_y la mep tren), client dung
+                // goc duoi-trai. Doi ngay tai day: sau nay
+                // getDanhSachWaypoint/waypointDienRa/veKhungQuaMap deu
+                // thay rect da chuyen doi, khong can tinh lai o tung noi.
+                float cao = chieuCaoTheGioi();
+                List<MapWaypoint> doi = new ArrayList<>();
+                if (danhSach != null) {
+                    for (MapWaypoint wp : danhSach) {
+                        if (wp == null) continue;
+                        int[] rect = doiRectTuDbSangClient(wp.minY, wp.maxY, cao);
+                        doi.add(new MapWaypoint(
+                            wp.mapId, wp.name, wp.minX, rect[0], wp.maxX, rect[1],
+                            wp.isEnter, wp.isOffline, wp.goMap,
+                            wp.goX, Math.round(doiYTuDbSangClient(wp.goY, cao))));
+                    }
+                }
+                danhSachWaypoint = doi;
                 daTaiWaypoint = true;
                 onHoanThanh.run();
             }

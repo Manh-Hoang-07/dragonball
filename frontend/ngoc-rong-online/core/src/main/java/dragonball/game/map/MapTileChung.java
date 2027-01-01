@@ -142,7 +142,14 @@ public class MapTileChung extends MapCoBan {
     }
 
     public float yMatDatTaiCot(int cot) {
-        return offline != null ? offline.yMatDatTaiCot(cot) : strip.yMatDatTaiCot(cot);
+        if (offline != null) return offline.yMatDatTaiCot(cot);
+        if (mapId == 39) {
+            // Map 39 khong co tile grid offline; strip chi ve nen
+            // (hien thi o GROUND_SURFACE_Y). Neu tra ve gia tri grid
+            // thi datNhanVatTrenMatDat/itemBg/map-trang-tri se dat sai.
+            return GROUND_SURFACE_Y;
+        }
+        return strip.yMatDatTaiCot(cot);
     }
 
     public boolean coNuocTaiCot(int cot) {
