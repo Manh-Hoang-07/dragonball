@@ -199,11 +199,24 @@ public class MapTileOffline {
     }
 
     /**
-     * TileTop CUOI CUNG cua cot (hang cao nhat trong file): dung de
-     * neo trang tri item_bg. yMatDatTaiCot tra tileTop dau tien tu
-     * tren xuong (platform treo cao hon), nen neu dung no thi cay co
-     * ve cham tren nen platform tre - sai. TileTop cuoi cung la mat
-     * dat "don gian" cua cot.
+     * Y cua day tileTop tai hang r (0-indexed tu tren file) cua cot cot,
+     * tra -1 neu hang/cot khong hop le. Dung cho MapItemBgRenderer:
+     * item_bg f2 la hang tile trong he DB (f2 + 5 = hang file), nen
+     * day asset phai nam o day tileTop cua hang do, khong phai tileTop
+     * dau tien hay cuoi cung cua cot.
+     */
+    public float yDayTileTopTaiHang(int cot, int hang) {
+        if (grid == null || cot < 0 || cot >= soCot || hang < 0 || hang >= soHang) {
+            return -1f;
+        }
+        int tile = grid[hang * soCot + cot];
+        if (tile <= 0 || tile >= 256 || !tileTopSet[tile]) return -1f;
+        return (soHang - hang) * (float) KICH_THUOC_O;
+    }
+
+    /**
+     * Mat dat cuoi cung cua cot (hang cao nhat trong file). Chi dung
+     * lam fallback khi f2 khong tro vao tileTop tai hang f2+5.
      */
     public float yMatDatCuoiCuaCot(int cot) {
         if (grid == null || cot < 0 || cot >= soCot) return -1f;

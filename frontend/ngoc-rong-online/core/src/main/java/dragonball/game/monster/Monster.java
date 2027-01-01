@@ -34,6 +34,10 @@ public class Monster {
     public boolean isBoss;
     public boolean alive;
     public String sprite;
+    /** Offline local-only: dao huong quanh spawnX (TYPE=1 di bo). */
+    public boolean offlineDiChuyen = false;
+    private float offlineHuong = 1f;
+    private float offlineGoc = 0f;
     public int respawnLeft;
     public long serverTime;
 
@@ -118,6 +122,13 @@ public class Monster {
         q.alive = true;
         q.sprite = "quai/" + spriteTheoTemplate(spawn.mobTemplate);
         q.name = tenTheoTemplate(spawn.mobTemplate);
+        // Server chi gui snapshot (onSnapshot) khi realtime co qua cho
+        // map nay. Offline khong co WS update nen Monster.x/y khong bao
+        // gio thay doi -> capNhatViTri() lerp ve cung 1 diem va
+        // dangDiChuyen luon false -> qua dung yen. Tick client don gian:
+        // dao huong quanh spawnX +/- 40px (range_move cua mob_template),
+        // neu TYPE=1 (di bo) thi x dao dong, TYPE khac thi dung yen.
+        q.offlineDiChuyen = spawn.mobTemplate == 1;
         return q;
     }
 
@@ -279,6 +290,15 @@ public class Monster {
     // Lerp vị trí về tọa độ server mỗi frame (hệ số 14/s: đủ nhanh để
     // bám theo update 10Hz nhưng không nhảy hình từng frame).
     void capNhatViTri() {
+        // Offline (khong co WS update): dao huong quanh spawnX +/- 40px,
+        // toc do 18px/s. Server snapshot se bat duoc qua nay va tu
+        // offlineDiChuyen=false vi fromJson khong set flag.
+        if (offlineDiChuyen && alive) {
+            offlineGoc += 18f * Gdx.graphics.getDeltaTime() * offlineHuong;
+            if (offlineGoc > 40f) { offlineGoc = 40f; offlineHuong = -1f; }
+            if (offlineGoc < -40f) { offlineGoc = -40f; offlineHuong = 1f; }
+            x = spawnX + offlineGoc;
+        }
         float prevX = renderX;
         if (firstUpdate || Float.isNaN(renderX)) {
             renderX = x;

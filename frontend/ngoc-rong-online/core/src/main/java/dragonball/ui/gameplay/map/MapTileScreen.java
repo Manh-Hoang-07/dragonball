@@ -659,42 +659,46 @@ public class MapTileScreen implements Screen {
         Gdx.gl.glEnable(GL20.GL_BLEND);
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         shapeRenderer.setProjectionMatrix(camManager.camera.combined);
-        // Marker cong cua moi waypoint (DB): khung sang + duong vien
-        // vang, de biet lo gi vao map tiep theo. Truoc day chi ve 2
-        // khung den o hai mep map, khong co danh dau gi.
+        // Marker cong: KHONG ve theo rect DB (he tren-trai, chenh 120px
+        // so voi he client). Thay vao do ve "cong" gan mat dat:
+        // - Map 1: waypoint o mep trai (minX=0) va mep phai (maxX=1248).
+        //   Cong nam o 2 mep map, day cong = yMatDatTaiCot cua cot dau
+        //   tien cua cot 1..8 (360px), khong phai tileTop o hang 0 cua
+        //   cot 0 (576px) hay rect DB (32px).
+        // - Nhung waypoint giua map (minX=600, 1149) thi ve khung 72x24
+        //   gan mat dat cua cot giua rect.
+        // Ve 1 lan duy nhat theo goMap de khong trung "Rung Karin".
+        java.util.Set<Integer> daVe = new java.util.HashSet<>();
         for (MapWaypoint wp : map.getDanhSachWaypoint()) {
-            float x = wp.minX, y = wp.minY;
-            float w = Math.max(24f, wp.maxX - wp.minX);
-            float h = Math.max(24f, wp.maxY - wp.minY);
-            shapeRenderer.setColor(0.15f, 0.45f, 1f, 0.55f);
+            if (!daVe.add(wp.goMap)) continue;
+            int cot = (int) ((wp.minX + wp.maxX) / 2f / MapTileChung.KICH_THUOC_O);
+            float surface = tileMap.yMatDatTaiCot(cot);
+            if (surface < 0f) surface = 24f;
+            float cx = wp.minX + (wp.maxX - wp.minX) / 2f;
+            float w = Math.max(48f, wp.maxX - wp.minX);
+            shapeRenderer.setColor(0.1f, 0.5f, 1f, 0.45f);
             shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-            shapeRenderer.rect(x, y, w, h);
+            shapeRenderer.rect(cx - w / 2f, surface - 24f, w, 24f);
             shapeRenderer.end();
             shapeRenderer.setColor(1f, 0.85f, 0.2f, 0.9f);
             shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
-            shapeRenderer.rect(x, y, w, h);
+            shapeRenderer.rect(cx - w / 2f, surface - 24f, w, 24f);
             shapeRenderer.end();
         }
-        shapeRenderer.setColor(0f, 0f, 0f, 0.5f);
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        if (mapTruoc != null) {
-            shapeRenderer.rect(10, yMatDatChoCong(tileMap, 10, 230), 230, 40);
-        }
-        shapeRenderer.rect(rongMap - 240,
-            yMatDatChoCong(tileMap, rongMap - 240, 230), 230, 40);
-        shapeRenderer.end();
         Gdx.gl.glDisable(GL20.GL_BLEND);
-        // Ten cong tren marker (ca hai diem goi veKhungQuaMap deu sau
-        // batch.end(), nen begin/end rieng la an toan).
+        // Ten cong: ve o tren surface, cach 30px, de khong bi chon.
         batch.begin();
+        java.util.Set<Integer> daVeTen = new java.util.HashSet<>();
         for (MapWaypoint wp : map.getDanhSachWaypoint()) {
-            float x = wp.minX + 4f;
-            float y = wp.maxY + 6f;
+            if (!daVeTen.add(wp.goMap)) continue;
+            int cot = (int) ((wp.minX + wp.maxX) / 2f / MapTileChung.KICH_THUOC_O);
+            float surface = tileMap.yMatDatTaiCot(cot);
+            if (surface < 0f) surface = 24f;
             String label = wp.name != null && !wp.name.isEmpty()
                 ? wp.name : ("Map " + wp.goMap);
             if (hud != null && hud.font != null) {
                 hud.font.setColor(1f, 0.9f, 0.3f, 1f);
-                hud.font.draw(batch, label, x, y);
+                hud.font.draw(batch, label, wp.minX + 4f, surface + 30f);
                 hud.font.setColor(1f, 1f, 1f, 1f);
             }
         }
