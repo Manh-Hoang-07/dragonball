@@ -62,6 +62,36 @@ func (h *Handler) gdGetAllMap(w http.ResponseWriter, r *http.Request) {
 	h.writeProto(w, r, resp)
 }
 
+// gdProxyOffline — proxy HTTP truc tiep sang game-data HTTP server
+// (port 3007) cho cac route offline chua co proto: waypoints,
+// npcs/offline, mobs. Client chi goi qua gateway (api.base.url).
+// Dung GAME_DATA_URL neu co, mac dinh http://localhost:3007.
+func (h *Handler) gdProxyOffline(w http.ResponseWriter, r *http.Request) {
+	base := h.cfgGameDataURL
+	if base == "" {
+		base = "http://localhost:3007"
+	}
+	base = strings.TrimRight(base, "/")
+	target := base + r.URL.RequestURI()
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, target, nil)
+	if err != nil {
+		writeError(w, r, &HTTPError{Status: 502, Message: "bad upstream request"})
+		return
+	}
+	client := &http.Client{Timeout: 10 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		writeError(w, r, &HTTPError{Status: 502, Message: "game-data HTTP upstream unavailable"})
+		return
+	}
+	defer resp.Body.Close()
+	if ct := resp.Header.Get("Content-Type"); ct != "" {
+		w.Header().Set("Content-Type", ct)
+	}
+	w.WriteHeader(resp.StatusCode)
+	_, _ = io.Copy(w, resp.Body)
+}
+
 func (h *Handler) gdGetNpcTheoMap(w http.ResponseWriter, r *http.Request) {
 	resp, err := h.callGameData(r, func() (proto.Message, error) {
 		return h.clients.GameData.GetNpcTheoMap(r.Context(), &gamedatapb.GetNpcTheoMapRequest{MapId: queryInt(r, "map_id", 0)})

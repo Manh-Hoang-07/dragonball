@@ -94,10 +94,8 @@ public class PlayerCharacter {
     // chạm đất (y = top HitboxDat) giống hệt NPC.
     private final float tiLe = 0.5f;
 
-    // NPC được đặt cứng ở y=188, trong khi mặt đất (HitboxDat top) là 175
-    // và physics ghim y của player ở 175. Vẽ player cao hơn đúng 13px
-    // để đáy chân bằng NPC thay vì lún sâu hơn 13px vào đất.
-    private static final float LECH_VE_NPC = 13f;
+    // LECH_VE_NPC (13px) đã bỏ: chỉ đúng cho map legacy giữ mốc NPC
+    // y=188; MapTileChung neo chân trực tiếp vào y (mặt đất thật).
 
     private boolean dangBayNgang = false;
     private boolean daNhay = false;
@@ -1179,10 +1177,11 @@ public class PlayerCharacter {
             // Flip bằng scale âm nếu cần
             float flipScale = flipX ? -1f : 1f;
             float anchorX = flipX ? x + rong : x;
-            // NPC offset chỉ áp dụng cho các map giữ mốc NPC y=188; Map 39
-            // dùng mặt đất theo profile nên chân phải neo trực tiếp vào y.
-            float lechVeY = veHUD.mapHienTai instanceof MapTileChung && veHUD.mapHienTai.getMapId() == 39 ? 0f : LECH_VE_NPC;
-            float yVe = y + lechVeY;
+            // Chân neo trực tiếp vào y (đã ghim theo mặt đất thật của
+            // tile grid / hitbox). LECH_VE_NPC cũ +13px chỉ đúng cho map
+            // legacy giữ mốc NPC y=188; MapTileChung nay dùng yMatDat nên
+            // bỏ hẳn lệch này — nếu giữ, nhân vật đứng cao hơn đất 13px.
+            float yVe = y;
             float offsetChanX = flipX ? -lechChanX :  lechChanX;
             if (trangThai == PlayerCharacterState.BAY_NGANG && !dangMangVanBay && timeChoHienBay >= 0.4f) {
                 // Quầng khí bay: vẽ PHÍA SAU thân (trước các khối chân/thân/dầu

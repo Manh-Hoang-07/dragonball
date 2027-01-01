@@ -1,0 +1,34 @@
+﻿Compiled from "Map.java"
+public class com.girlkun.models.map.Map implements java.lang.Runnable {
+  public static final byte T_EMPTY;
+  public static final byte T_TOP;
+  private static final int SIZE;
+  public int mapId;
+  public java.lang.String mapName;
+  public byte planetId;
+  public java.lang.String planetName;
+  public byte tileId;
+  public byte bgId;
+  public byte bgType;
+  public byte type;
+  private int[][] tileMap;
+  public int[] tileTop;
+  public int mapWidth;
+  public int mapHeight;
+  public java.util.List<com.girlkun.models.map.Zone> zones;
+  public java.util.List<com.girlkun.models.map.WayPoint> wayPoints;
+  public java.util.List<com.girlkun.models.npc.Npc> npcs;
+  public com.girlkun.models.map.Map(int, java.lang.String, byte, byte, byte, byte, byte, int[][], int[], int, int, java.util.List<com.girlkun.models.map.WayPoint>);
+  private void initZone(int, int);
+  public void initNpc(byte[], short[], short[]);
+  public void run();
+  public void initMob(byte[], byte[], int[], short[], short[]);
+  public void initMob(java.util.List<com.girlkun.models.mob.Mob>);
+  private void initTrapMap();
+  private void initItem();
+  public void initBoss();
+  public short mapIdNextMabu(short);
+  public com.girlkun.models.npc.Npc getNpc(com.girlkun.models.player.Player, int);
+  public int yPhysicInTop(int, int);
+  private boolean isTileTop(int);
+}

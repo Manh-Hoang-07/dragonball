@@ -571,7 +571,13 @@ public class MapTileScreen implements Screen {
         Gdx.input.setInputProcessor(new PlayerAction(nhanVat, hud, camManager));
         nhanVat.setDanhSachDat(map.LayDanhSachDat());
         nhanVat.setGioiHanToaDo(rongMap, caoMap, 5, 0);
-        if (danhSachTrangTri.isEmpty()) napTrangTri();
+        // Dot C: map offline co item_bg -> MapTileChung.ve() da ve trang
+        // tri that (item_bg_temp). Hardcode chi fallback khi khong co du
+        // lieu item_bg (map strip 39/40/41/153/182/200).
+        MapTileChung tileMap = layTileMap();
+        if (tileMap == null || !tileMap.coDuLieuItemBg()) {
+            if (danhSachTrangTri.isEmpty()) napTrangTri();
+        }
         daVaoMap = false;
         thoiGianChuaMap = 0f;
     }
@@ -642,6 +648,22 @@ public class MapTileScreen implements Screen {
         Gdx.gl.glEnable(GL20.GL_BLEND);
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         shapeRenderer.setProjectionMatrix(camManager.camera.combined);
+        // Marker cong cua moi waypoint (DB): khung sang + duong vien
+        // vang, de biet lo gi vao map tiep theo. Truoc day chi ve 2
+        // khung den o hai mep map, khong co danh dau gi.
+        for (MapWaypoint wp : map.getDanhSachWaypoint()) {
+            float x = wp.minX, y = wp.minY;
+            float w = Math.max(24f, wp.maxX - wp.minX);
+            float h = Math.max(24f, wp.maxY - wp.minY);
+            shapeRenderer.setColor(0.15f, 0.45f, 1f, 0.55f);
+            shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+            shapeRenderer.rect(x, y, w, h);
+            shapeRenderer.end();
+            shapeRenderer.setColor(1f, 0.85f, 0.2f, 0.9f);
+            shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
+            shapeRenderer.rect(x, y, w, h);
+            shapeRenderer.end();
+        }
         shapeRenderer.setColor(0f, 0f, 0f, 0.5f);
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         if (mapTruoc != null) {
@@ -651,6 +673,21 @@ public class MapTileScreen implements Screen {
             yMatDatChoCong(tileMap, rongMap - 240, 230), 230, 40);
         shapeRenderer.end();
         Gdx.gl.glDisable(GL20.GL_BLEND);
+        // Ten cong tren marker (ca hai diem goi veKhungQuaMap deu sau
+        // batch.end(), nen begin/end rieng la an toan).
+        batch.begin();
+        for (MapWaypoint wp : map.getDanhSachWaypoint()) {
+            float x = wp.minX + 4f;
+            float y = wp.maxY + 6f;
+            String label = wp.name != null && !wp.name.isEmpty()
+                ? wp.name : ("Map " + wp.goMap);
+            if (hud != null && hud.font != null) {
+                hud.font.setColor(1f, 0.9f, 0.3f, 1f);
+                hud.font.draw(batch, label, x, y);
+                hud.font.setColor(1f, 1f, 1f, 1f);
+            }
+        }
+        batch.end();
     }
 
     private float yMatDatChoCong(MapTileChung tileMap, float x, float width) {

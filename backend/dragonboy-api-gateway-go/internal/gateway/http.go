@@ -106,12 +106,13 @@ type Handler struct {
 
 	cfgR2PublicDomain string
 	cfgR2Bucket       string
+	cfgGameDataURL    string // HTTP game-data :3007 cho proxy offline
 }
 
 // NewHandler dựng Handler. clients có thể nil từng client — handler
 // kiểm tra trước khi gọi.
-func NewHandler(log *slog.Logger, cl *clients.Clients, authn *Authenticator, rc *redis.Client, rq *RedisQueue, r2PublicDomain, r2Bucket string) *Handler {
-	return &Handler{log: log, clients: cl, authn: authn, redis: rc, rq: rq, redisAvail: rc != nil, cfgR2PublicDomain: r2PublicDomain, cfgR2Bucket: r2Bucket}
+func NewHandler(log *slog.Logger, cl *clients.Clients, authn *Authenticator, rc *redis.Client, rq *RedisQueue, r2PublicDomain, r2Bucket, gameDataURL string) *Handler {
+	return &Handler{log: log, clients: cl, authn: authn, redis: rc, rq: rq, redisAvail: rc != nil, cfgR2PublicDomain: r2PublicDomain, cfgR2Bucket: r2Bucket, cfgGameDataURL: gameDataURL}
 }
 
 // requireAuth verify Bearer, gắn Claims vào request context.

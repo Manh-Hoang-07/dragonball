@@ -31,15 +31,18 @@ public class MapTileChung extends MapCoBan {
 
     private final MapTileOffline offline;
     private final MapTileJ2me strip;
+    private final MapItemBgRenderer itemBg;
 
     public MapTileChung(int mapId) {
         this.mapId = mapId;
         if (MapTileIds.tileIdFor(mapId) > 0) {
             this.offline = new MapTileOffline(mapId);
             this.strip = null;
+            this.itemBg = new MapItemBgRenderer(mapId);
         } else {
             this.offline = null;
             this.strip = new MapTileJ2me(mapId, stripTheoMapId(mapId));
+            this.itemBg = null;
         }
     }
 
@@ -77,6 +80,7 @@ public class MapTileChung extends MapCoBan {
         if (offline != null) {
             offline.tai();
             offline.themHitboxDat(this);
+            itemBg.tai(offline.soHang());
             return;
         }
         strip.tai();
@@ -124,9 +128,17 @@ public class MapTileChung extends MapCoBan {
     public void ve(SpriteBatch batch) {
         if (offline != null) {
             offline.ve(batch);
+            // Trang tri offline (item_bg) ve tren terrain; MapTileScreen
+            // chi dung hardcode napTrangTri khi coDuLieuItemBg() == false.
+            if (itemBg != null) itemBg.ve(batch);
         } else {
             strip.ve(batch);
         }
+    }
+
+    /** True khi map offline co item_bg de ve (Dot C). */
+    public boolean coDuLieuItemBg() {
+        return itemBg != null && itemBg.coDuLieu();
     }
 
     public float yMatDatTaiCot(int cot) {

@@ -206,6 +206,10 @@ public class MapTileOffline {
         return soHang * (float) KICH_THUOC_O;
     }
 
+    public int soHang() {
+        return soHang;
+    }
+
     /** So tile co ban dung trong file .dat (chi de log/kiem tra). */
     public int soTileThuc() {
         int max = 0;

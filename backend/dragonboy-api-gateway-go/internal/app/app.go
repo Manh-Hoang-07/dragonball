@@ -65,7 +65,7 @@ func New(cfg *config.Config, log *slog.Logger) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	h := gateway.NewHandler(log, cl, authn, rc, rq, cfg.R2PublicDomain, cfg.R2Bucket)
+	h := gateway.NewHandler(log, cl, authn, rc, rq, cfg.R2PublicDomain, cfg.R2Bucket, cfg.GameDataURL)
 	srv := &http.Server{
 		Addr:              net.JoinHostPort("", cfg.Port),
 		Handler:           h.Routes(),

@@ -80,17 +80,34 @@ public class CameraManager {
             camY = camYKhiBatDau + doLechY;
 
             // Cho phép vượt giới hạn
-            camX = Math.max(halfWidth - vuotKeoX, Math.min(camX, mapWidth - halfWidth));
-            camY = Math.max(halfHeight - vuotKeoY, Math.min(camY, mapHeight - halfHeight));
+            camX = khemCam(camX, mapWidth, halfWidth, vuotKeoX);
+            camY = khemCam(camY, mapHeight, halfHeight, vuotKeoY);
 
         } else {
             // Bình thường: camera theo nhân vật
-            camX = Math.max(halfWidth, Math.min(x, mapWidth - halfWidth));
-            camY = Math.max(halfHeight, Math.min(y, mapHeight - halfHeight));
+            camX = khemCam(x, mapWidth, halfWidth, 0f);
+            camY = khemCam(y, mapHeight, halfHeight, 0f);
         }
 
         camera.position.set(camX, camY, 0);
         camera.update();
+    }
+
+    /**
+     * Khem camera trong map, nhung neu map nho hon viewport thi canh
+     * giua map (mapWidth/2) thay vi ghim camX = halfWidth (làm mất
+     * một nửa đầu map). Khi map >= viewport, giu khem cu.
+     * vuotKeo cho phep keo ra ngoai them mot luong nho.
+     */
+    private static float khemCam(float viTri, float kichThuocMap, float nuaViewport, float vuotKeo) {
+        if (kichThuocMap <= 2f * nuaViewport) {
+            // Map nho hon (hoac bang) viewport: canh giua map, cho
+            // phep vuot keo ra ngoai trong gioi han vuotKeo.
+            float giua = kichThuocMap / 2f;
+            float du = Math.max(0f, vuotKeo);
+            return Math.max(giua - du, Math.min(giua + du, viTri));
+        }
+        return Math.max(nuaViewport - vuotKeo, Math.min(viTri, kichThuocMap - nuaViewport));
     }
 
     public void keoCamera(int screenX, int screenY) {

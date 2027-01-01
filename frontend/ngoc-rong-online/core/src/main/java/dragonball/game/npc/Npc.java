@@ -53,6 +53,24 @@ public class Npc {
     LoaiNPC loainpc;
     private boolean daHuy = false;
 
+    // NPC offline (Dot D): ve theo head/body/leg/avatar cua npc_template
+    // thay vi NpcTaiAnh theo ten. taiAnh/offset bi bo qua.
+    public boolean offline = false;
+    public int offlineHead = -1;
+    public int offlineBody = -1;
+    public int offlineLeg = -1;
+    public int offlineAvatar = -1;
+
+    public Npc(String ten, LoaiNPC loainpc, float x, float y,
+               int head, int body, int leg, int avatar) {
+        this(ten, loainpc, x, y);
+        this.offline = true;
+        this.offlineHead = head;
+        this.offlineBody = body;
+        this.offlineLeg = leg;
+        this.offlineAvatar = avatar;
+    }
+
     public NpcHUDrender npcHUDrender = null;
 
     public String tinNhanChat = "";
@@ -140,6 +158,30 @@ public class Npc {
 
     public void ve(SpriteBatch batch, float thoiGianTichLuy) {
         capNhat();
+        if (offline) {
+            // Dot D: ve theo part (icon/x1) cua npc_template, chan neo vao
+            // y cua spawn. Neu khong co part nao (server thieu) thi bo qua.
+            if (!dragonball.game.map.NpcOfflineRenderer.ve(batch, x, y,
+                    offlineHead, offlineBody, offlineLeg, offlineAvatar)) {
+                return;
+            }
+            // Mũi tên click + tên (giống nhánh NGUOI cũ, hộp ~24x48)
+            float tenY = y + 48f + 30f;
+            if (dangClickNpc) {
+                batch.draw(muiTenNpc, x + (24f - muiTenNpc.getWidth() * 0.5f) / 2f, tenY,
+                        muiTenNpc.getWidth() * 0.5f, muiTenNpc.getHeight() * 0.5f);
+            }
+            setTenTiengVietNpc();
+            font.setColor(Color.YELLOW);
+            layout.setText(font, tenTiengVietNpc);
+            font.draw(batch, layout, x + (24f - layout.width) / 2f, dangClickNpc ? tenY + 40f : tenY);
+            font.setColor(Color.WHITE);
+            if (dangClickNpc2) {
+                batch.draw(clickNpc[frame], x + (24f - clickNpc[frame].getWidth() * 0.5f) / 2f, tenY,
+                        clickNpc[frame].getWidth() * 0.5f, clickNpc[frame].getHeight() * 0.5f);
+            }
+            return;
+        }
         if (loainpc == LoaiNPC.NGUOI) {
             if (taiAnh == null || offset == null) return;
             float doDaoDong = (float) Math.sin(thoiGianTichLuy) * 1.08f;
@@ -337,6 +379,32 @@ public class Npc {
     private static final float DEM_CHAM_NPC = 20f;
 
     public void checkClick(float x_check, float y_check) {
+        if (offline) {
+            if (x_check >= x - 12 && x_check <= x + 36
+                    && y_check >= y - 12 && y_check <= y + 48) {
+                if (!dangClickNpc) {
+                    dangClickNpc = true;
+                    nhanVat.vuaClick = false;
+                } else if (nhanVat.vuaClick) {
+                    dangClickNpc2 = true;
+                    nhanVat.vuaClick = false;
+                    // Dot D: mo dialog NPC theo ten hien thi (nhu NGUOI legacy)
+                    float dx = Math.abs(nhanVat.getX() - x);
+                    float dy = Math.abs(nhanVat.getY() - y);
+                    if ((int) Math.sqrt(dx * dx + dy * dy) < 60) {
+                        GameplayHUD veHUD = nhanVat.getGameplayHUD();
+                        if (veHUD != null) {
+                            veHUD.daClickVaoNpc = true;
+                            veHUD.npcHienTai = this;
+                        }
+                    }
+                }
+            } else {
+                dangClickNpc = false;
+                dangClickNpc2 = false;
+            }
+            return;
+        }
         if (loainpc == LoaiNPC.NGUOI) {
             if (x_check >= x - DEM_CHAM_NPC && x_check <= x + taiAnh.getChan().getWidth() * 0.5f + DEM_CHAM_NPC &&
                 y_check >= y - DEM_CHAM_NPC && y_check <= y + taiAnh.getChan().getHeight() * 0.5f
@@ -407,6 +475,12 @@ public class Npc {
     }
 
     public void setTenTiengVietNpc() {
+        if (offline) {
+            // Dot D: ten cua npc_template da la ten hien thi ("Ông Gôhan",
+            // "Rương đồ", "Bác nông dân"...), khong qua bang asset key.
+            tenTiengVietNpc = ten;
+            return;
+        }
         switch (ten) {
             case "ong_gohan":
                 tenTiengVietNpc = "Ông Gôhan";

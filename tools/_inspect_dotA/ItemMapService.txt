@@ -1,0 +1,119 @@
+﻿Compiled from "ItemMapService.java"
+public class com.girlkun.services.ItemMapService {
+  private static com.girlkun.services.ItemMapService i;
+
+  public com.girlkun.services.ItemMapService();
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: return
+
+  public static com.girlkun.services.ItemMapService gI();
+    Code:
+       0: getstatic     #2                  // Field i:Lcom/girlkun/services/ItemMapService;
+       3: ifnonnull     16
+       6: new           #3                  // class com/girlkun/services/ItemMapService
+       9: dup
+      10: invokespecial #4                  // Method "<init>":()V
+      13: putstatic     #2                  // Field i:Lcom/girlkun/services/ItemMapService;
+      16: getstatic     #2                  // Field i:Lcom/girlkun/services/ItemMapService;
+      19: areturn
+
+  public void pickItem(com.girlkun.models.player.Player, int, boolean);
+    Code:
+       0: iload_3
+       1: ifne          20
+       4: aload_1
+       5: getfield      #5                  // Field com/girlkun/models/player/Player.iDMark:Lcom/girlkun/models/player/IDMark;
+       8: invokevirtual #6                  // Method com/girlkun/models/player/IDMark.getLastTimePickItem:()J
+      11: ldc2_w        #7                  // long 1000l
+      14: invokestatic  #9                  // Method com/girlkun/utils/Util.canDoWithTime:(JJ)Z
+      17: ifeq          39
+      20: aload_1
+      21: getfield      #10                 // Field com/girlkun/models/player/Player.zone:Lcom/girlkun/models/map/Zone;
+      24: aload_1
+      25: iload_2
+      26: invokevirtual #11                 // Method com/girlkun/models/map/Zone.pickItem:(Lcom/girlkun/models/player/Player;I)V
+      29: aload_1
+      30: getfield      #5                  // Field com/girlkun/models/player/Player.iDMark:Lcom/girlkun/models/player/IDMark;
+      33: invokestatic  #12                 // Method java/lang/System.currentTimeMillis:()J
+      36: invokevirtual #13                 // Method com/girlkun/models/player/IDMark.setLastTimePickItem:(J)V
+      39: return
+
+  public void removeItemMapAndSendClient(com.girlkun.models.map.ItemMap);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: invokevirtual #14                 // Method sendItemMapDisappear:(Lcom/girlkun/models/map/ItemMap;)V
+       5: aload_0
+       6: aload_1
+       7: invokevirtual #15                 // Method removeItemMap:(Lcom/girlkun/models/map/ItemMap;)V
+      10: return
+
+  public void sendItemMapDisappear(com.girlkun.models.map.ItemMap);
+    Code:
+       0: new           #16                 // class com/girlkun/network/io/Message
+       3: dup
+       4: bipush        -21
+       6: invokespecial #17                 // Method com/girlkun/network/io/Message."<init>":(I)V
+       9: astore_2
+      10: aload_2
+      11: invokevirtual #18                 // Method com/girlkun/network/io/Message.writer:()Ljava/io/DataOutputStream;
+      14: aload_1
+      15: getfield      #19                 // Field com/girlkun/models/map/ItemMap.itemMapId:I
+      18: invokevirtual #20                 // Method java/io/DataOutputStream.writeShort:(I)V
+      21: invokestatic  #21                 // Method com/girlkun/services/Service.getInstance:()Lcom/girlkun/services/Service;
+      24: aload_1
+      25: getfield      #22                 // Field com/girlkun/models/map/ItemMap.zone:Lcom/girlkun/models/map/Zone;
+      28: aload_2
+      29: invokevirtual #23                 // Method com/girlkun/services/Service.sendMessAllPlayerInMap:(Lcom/girlkun/models/map/Zone;Lcom/girlkun/network/io/Message;)V
+      32: aload_2
+      33: invokevirtual #24                 // Method com/girlkun/network/io/Message.cleanup:()V
+      36: goto          50
+      39: astore_3
+      40: ldc           #3                  // class com/girlkun/services/ItemMapService
+      42: aload_3
+      43: iconst_0
+      44: anewarray     #26                 // class java/lang/String
+      47: invokestatic  #27                 // Method com/girlkun/utils/Logger.logException:(Ljava/lang/Class;Ljava/lang/Exception;[Ljava/lang/String;)V
+      50: return
+    Exception table:
+       from    to  target type
+           0    36    39   Class java/lang/Exception
+
+  public void removeItemMap(com.girlkun.models.map.ItemMap);
+    Code:
+       0: aload_1
+       1: getfield      #22                 // Field com/girlkun/models/map/ItemMap.zone:Lcom/girlkun/models/map/Zone;
+       4: aload_1
+       5: invokevirtual #28                 // Method com/girlkun/models/map/Zone.removeItemMap:(Lcom/girlkun/models/map/ItemMap;)V
+       8: aload_1
+       9: invokevirtual #29                 // Method com/girlkun/models/map/ItemMap.dispose:()V
+      12: return
+
+  public boolean isBlackBall(int);
+    Code:
+       0: iload_1
+       1: sipush        372
+       4: if_icmplt     18
+       7: iload_1
+       8: sipush        378
+      11: if_icmpgt     18
+      14: iconst_1
+      15: goto          19
+      18: iconst_0
+      19: ireturn
+
+  public boolean isNamecBall(int);
+    Code:
+       0: iload_1
+       1: sipush        353
+       4: if_icmplt     18
+       7: iload_1
+       8: sipush        360
+      11: if_icmpgt     18
+      14: iconst_1
+      15: goto          19
+      18: iconst_0
+      19: ireturn
+}

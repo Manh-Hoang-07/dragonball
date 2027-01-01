@@ -34,11 +34,12 @@ public final class MapLifecycle {
 
     /**
      * Map co NPC offline trong map_npc_spawns (seed offline_maps_seed.sql):
-     * 21/22/23 (nha) + 57. map 39/40/41 dung chuoi portal ve nha nay,
-     * khong co spawn offline. Map khong co trong danh sach nay thi
-     * MapNen.khoiTao bo qua goi getOfflineNpcsForMap.
+     * Dot D: moi map co tile offline (MapTileIds.tileIdFor > 0) deu duoc
+     * goi getOfflineNpcsForMap. Map strip fallback 39/40/41/153/182/200
+     * khong co trong map_template (tileId == 0) nen khong goi. Map khong
+     * co spawn thi server tra [].
      */
     public static boolean coDuLieuOffline(int mapId) {
-        return mapId == 21 || mapId == 22 || mapId == 23 || mapId == 57;
+        return MapTileIds.tileIdFor(mapId) > 0;
     }
 }

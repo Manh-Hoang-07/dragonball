@@ -115,44 +115,32 @@ public abstract class MapNen {
         if (danhSach == null) return;
         for (NpcServerData npc : danhSach) {
             if (npc == null || !npc.is_active) continue;
-            // Ten offline la hien thi ("Ông Gôhan", "Rương đồ"), con
-            // NpcTaiAnh chi load duoc theo asset key ("ong_gohan",
-            // "ruong_do"). Chi them NPC co asset, phan con lai de DB
-            // luu nhung chua ve duoc.
-            String khoa = khoaAssetTuTenOffline(npc.ten_npc);
-            if (khoa == null) continue;
+            if (npc.ten_npc == null || npc.ten_npc.isEmpty()) continue;
+            // Dot D: NPC offline ve theo head/body/leg/avatar cua
+            // npc_template (NpcOfflineRenderer + icon/x1), khong can
+            // asset key nhanvat/npc/<key>. Neu ca 4 part deu thieu
+            // (template chua trich duoc) thi bo qua thay vi tao
+            // NpcTaiAnh loi.
+            if (npc.head <= 0 && npc.body <= 0 && npc.leg <= 0 && npc.avatar <= 0) {
+                continue;
+            }
             LoaiNPC loai;
             try {
                 loai = LoaiNPC.valueOf(npc.loai_npc);
             } catch (Exception e) {
-                continue;
+                loai = LoaiNPC.NGUOI;
             }
+            // Tranh trung voi NPC legacy (cung ten hien thi).
             boolean daCo = false;
             for (Npc n : danhSachNpc) {
-                if (khoa.equals(n.getTen())) {
+                if (n.getTen() != null && n.getTen().equals(npc.ten_npc)) {
                     daCo = true;
                     break;
                 }
             }
             if (daCo) continue;
-            themNpc(khoa, loai, npc.x, npc.y);
-        }
-    }
-
-    /**
-     * Map ten hien thi cua npc_template offline sang asset key trong
-     * nhanvat/npc/. Chi 2 ten co asset xac dinh. Tra null neu chua co
-     * asset (khong doan CAYDAU/DUIGA hay thu muc khong ton tai).
-     */
-    public static String khoaAssetTuTenOffline(String ten) {
-        if (ten == null) return null;
-        switch (ten.trim()) {
-            case "Ông Gôhan":
-                return "ong_gohan";
-            case "Rương đồ":
-                return "ruong_do";
-            default:
-                return null;
+            danhSachNpc.add(new Npc(npc.ten_npc, loai, npc.x, npc.y,
+                    npc.head, npc.body, npc.leg, npc.avatar));
         }
     }
 
@@ -185,7 +173,11 @@ public abstract class MapNen {
      */
     public MapWaypoint waypointDienRa(float x, float y) {
         for (MapWaypoint wp : danhSachWaypoint) {
-            if (wp != null && !wp.laOffline() && wp.chua(x, y)) {
+            // Mọi waypoint đều di chuyển: MapTileChung có sẵn cho mọi
+            // mapId (offline tile + fallback strip), kể cả portal
+            // isOffline như 39->21 / 40->22 / 41->23. Lọc isOffline cũ
+            // khiến 3 lối vào nhà không bao giờ kích hoạt.
+            if (wp != null && wp.chua(x, y)) {
                 return wp;
             }
         }

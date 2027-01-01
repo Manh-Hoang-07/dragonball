@@ -73,6 +73,10 @@ func (h *Handler) Routes() *http.ServeMux {
 	// ---- game-data ----
 	m.HandleFunc("GET /game-data/map", corsWrap(h.gdGetAllMap))
 	m.HandleFunc("GET /game-data/map/npcs", corsWrap(h.gdGetNpcTheoMap))
+	// Offline: proxy HTTP sang game-data :3007 (waypoints, NPC offline, mobs)
+	m.HandleFunc("GET /game-data/map/waypoints", corsWrap(h.gdProxyOffline))
+	m.HandleFunc("GET /game-data/map/npcs/offline", corsWrap(h.gdProxyOffline))
+	m.HandleFunc("GET /game-data/map/mobs", corsWrap(h.gdProxyOffline))
 	m.HandleFunc("GET /game-data/npc-base", corsWrap(h.gdGetAllNpcBase))
 	m.HandleFunc("POST /game-data/npc-spawn", corsWrap(h.gdThemNpcSpawn))
 	m.HandleFunc("PATCH /game-data/npc-spawn", corsWrap(h.gdSuaNpcSpawn))
