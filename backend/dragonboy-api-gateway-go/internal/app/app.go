@@ -1,5 +1,5 @@
-// Package app wire gateway Go: config → clients (gRPC) → Redis (nếu có) →
-// RMQ (nếu có) → HTTP server. Gateway không mở DB — downstream giữ dữ liệu.
+﻿// Package app wire gateway Go: config â†’ clients (gRPC) â†’ Redis (náº¿u cÃ³) â†’
+// RMQ (náº¿u cÃ³) â†’ HTTP server. Gateway khÃ´ng má»Ÿ DB â€” downstream giá»¯ dá»¯ liá»‡u.
 package app
 
 import (
@@ -65,7 +65,7 @@ func New(cfg *config.Config, log *slog.Logger) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	h := gateway.NewHandler(log, cl, authn, rc, rq, cfg.R2PublicDomain, cfg.R2Bucket, cfg.GameDataURL)
+	h := gateway.NewHandler(log, cl, authn, rc, rq, cfg.R2PublicDomain, cfg.R2Bucket, cfg.GameDataHTTPURL)
 	srv := &http.Server{
 		Addr:              net.JoinHostPort("", cfg.Port),
 		Handler:           h.Routes(),
@@ -75,7 +75,7 @@ func New(cfg *config.Config, log *slog.Logger) (*App, error) {
 }
 
 func (a *App) Run(ctx context.Context) error {
-	// Cron leaderboard: cacheTop mỗi 30s (TS @Cron EVERY_30_SECONDS).
+	// Cron leaderboard: cacheTop má»—i 30s (TS @Cron EVERY_30_SECONDS).
 	go func() {
 		t := time.NewTicker(30 * time.Second)
 		defer t.Stop()

@@ -1,15 +1,15 @@
-package config
+﻿package config
 
 import (
 	"fmt"
 	"os"
 )
 
-// Config khớp .env.example của api-gateway TS. Gateway không tự mở DB:
-// các service downstream giữ MySQL/Postgres, gateway chỉ gọi gRPC + Redis
+// Config khá»›p .env.example cá»§a api-gateway TS. Gateway khÃ´ng tá»± má»Ÿ DB:
+// cÃ¡c service downstream giá»¯ MySQL/Postgres, gateway chá»‰ gá»i gRPC + Redis
 // (cache/leaderboard/temporary-ban) + RabbitMQ (emit event cho game-service).
 type Config struct {
-	Port      string // HTTP REST (TS: PORT, không có global prefix)
+	Port      string // HTTP REST (TS: PORT, khÃ´ng cÃ³ global prefix)
 	JWTSecret string
 	GrpcInternalToken string // GRPC_INTERNAL_TOKEN (xac thuc caller giua cac service)
 
@@ -21,8 +21,11 @@ type Config struct {
 	AdminURL       string
 	SocialURL      string
 	GameDataURL    string
+
+	GameDataHTTPURL string // HTTP game-data :3007 cho proxy offline (GAME_DATA_HTTP_URL)
+
 	RedisURL       string
-	NamespaceCache string // NAME_SPACE_CACHE_KEY — namespace Keyv, TS dùng cache-manager
+	NamespaceCache string // NAME_SPACE_CACHE_KEY â€” namespace Keyv, TS dÃ¹ng cache-manager
 	MetricsPort    string
 	LogLevel       string
 
@@ -55,15 +58,16 @@ func Load() (*Config, error) {
 		AdminURL:       getEnv("ADMIN_URL", ""),
 		SocialURL:      getEnv("SOCIAL_URL", ""),
 		GameDataURL:    getEnv("GAME_DATA_URL", ""),
+		GameDataHTTPURL: getEnv("GAME_DATA_HTTP_URL", "http://localhost:3007"),
 		RedisURL:       getEnv("REDIS_URL", ""),
 		NamespaceCache: getEnv("NAME_SPACE_CACHE_KEY", ""),
 
 		MetricsPort: getEnv("METRICS_PORT", "3001"),
 		LogLevel:    getEnv("LOG_LEVEL", "info"),
 
-		// Redis Streams thay RabbitMQ: RabbitGameQueue là tên stream
-		// (mặc định "game_events"); các biến RABBIT_* còn lại giữ tên
-		// cho tương thích .env cũ, không còn dùng cho transport.
+		// Redis Streams thay RabbitMQ: RabbitGameQueue lÃ  tÃªn stream
+		// (máº·c Ä‘á»‹nh "game_events"); cÃ¡c biáº¿n RABBIT_* cÃ²n láº¡i giá»¯ tÃªn
+		// cho tÆ°Æ¡ng thÃ­ch .env cÅ©, khÃ´ng cÃ²n dÃ¹ng cho transport.
 		RabbitURL:         getEnv("RABBIT_URL", ""),
 		RabbitQueue:       getEnv("RABBIT_QUEUE", ""),
 		RabbitGameService: getEnv("RABBIT_GAME_SERVICE", ""),
@@ -85,8 +89,8 @@ func Load() (*Config, error) {
 	if cfg.JWTSecret == "" {
 		return nil, fmt.Errorf("JWT_SECRET is required")
 	}
-	// Các *_URL trống không chặn khởi động: TS cũng chỉ fail khi gọi tới
-	// service đó. app.New sẽ báo rõ service nào thiếu khi cần.
+	// CÃ¡c *_URL trá»‘ng khÃ´ng cháº·n khá»Ÿi Ä‘á»™ng: TS cÅ©ng chá»‰ fail khi gá»i tá»›i
+	// service Ä‘Ã³. app.New sáº½ bÃ¡o rÃµ service nÃ o thiáº¿u khi cáº§n.
 	return cfg, nil
 }
 
