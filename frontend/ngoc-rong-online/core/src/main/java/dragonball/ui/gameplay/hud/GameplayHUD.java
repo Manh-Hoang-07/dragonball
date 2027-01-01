@@ -32,6 +32,7 @@ import dragonball.game.player.AssetMulti;
 import dragonball.game.skill.SkillCatalog;
 import dragonball.ui.gameplay.inventory.StorageHUD;
 import dragonball.game.map.MapTileChung;
+import dragonball.game.map.Map39;
 import dragonball.ui.gameplay.popup.TradeItemPopup;
 import dragonball.realtime.client.RealtimeClient;
 import dragonball.realtime.client.LegacyRealtimeTransport;
@@ -3077,7 +3078,7 @@ public class GameplayHUD {
             return "Làng Aru";
         } else if (mapHienTai instanceof MapDoiHoaCuc) {
             return "Đồi Hoa Cúc";
-        } else if (mapHienTai instanceof dragonball.game.map.MapTileChung) {
+        } else if (mapHienTai instanceof MapTileChung || mapHienTai instanceof Map39) {
             return "Map " + mapHienTai.getMapId();
         }
         return null;

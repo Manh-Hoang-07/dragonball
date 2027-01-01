@@ -59,8 +59,10 @@ class MapWorldBoundsTest {
             "vach_nui_aru", "mapvachnuiaru.png").toFile());
         assertEquals(5088, terrain.getWidth());
         assertEquals(2016, terrain.getHeight());
+        assertEquals(0, terrain.getRGB(2544, 540) >>> 24,
+            "Map 39 artwork must leave the parallax sky transparent");
 
-        for (int column : new int[] {0, 15, 25, 45, 65, 75, 85, 95}) {
+        for (int column = 0; column < 100; column++) {
             int topY = 1590 - map39StepTiles(column) * 48;
             int pixelX = 192 + column * 48 + 24;
             assertTrue((terrain.getRGB(pixelX, topY + 24) >>> 24) != 0,
@@ -69,15 +71,28 @@ class MapWorldBoundsTest {
     }
 
     private static int map39StepTiles(int column) {
-        if (column < 10 || (column >= 40 && column < 50) || column >= 90) return 0;
-        if (column >= 10 && column < 20) return 2;
-        if (column >= 20 && column < 30) return 5;
-        if (column >= 30 && column < 40) return 2;
-        if (column >= 50 && column < 60) return 2;
-        if (column >= 60 && column < 70) return 4;
-        if (column >= 70 && column < 80) return 6;
-        if (column >= 80 && column < 90) return 3;
-        return 0;
+        if (column < 12 || column >= 96) return 0;
+        if (column < 16) return 2;
+        if (column < 20) return 4;
+        if (column < 24) return 6;
+        if (column < 28) return 8;
+        if (column < 32) return 10;
+        if (column < 36) return 8;
+        if (column < 40) return 6;
+        if (column < 44) return 4;
+        if (column < 48) return 2;
+        if (column < 52) return 0;
+        if (column < 56) return 2;
+        if (column < 60) return 4;
+        if (column < 64) return 6;
+        if (column < 68) return 8;
+        if (column < 72) return 10;
+        if (column < 76) return 12;
+        if (column < 80) return 10;
+        if (column < 84) return 8;
+        if (column < 88) return 6;
+        if (column < 92) return 4;
+        return 2;
     }
 
     @Test

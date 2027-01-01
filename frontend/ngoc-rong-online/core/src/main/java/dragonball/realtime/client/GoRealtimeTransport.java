@@ -243,6 +243,7 @@ public class GoRealtimeTransport {
 
         try {
             String mapId = SessionManager.getCurrentMap();
+            if (mapId == null) return;
 
             Envelope env = Envelope.newBuilder()
                 .setPlayerMove(PlayerMove.newBuilder()
