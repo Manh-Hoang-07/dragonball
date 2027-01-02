@@ -118,34 +118,24 @@ class MapTileOfflineTest {
     }
 
     @Test
-    void yMatDatCuoiCuaCotKhongLayCotBien() {
-        // Cot ke ben cua 0 la cot 1: tileTop cuoi cung o hang 2 -> y=48.
-        // Neu lay cot 0 that, tileTop hang 3 (cuoi) cho y=24 (day map).
-        assertEquals(48f, MapTileOffline.tinhYMatDatCuoiCuaCot(
+    void itemBgNeoMatDatDauTienCuaCot() {
+        // Trang tri neo vao mat dat DAU TIEN cua cot (tileTop hang 2
+        // cua cot 1/2 -> y=48), khong dung f2. Toan bo 4043 entry tren
+        // 137 map: hang f2+5 chi la tileTop 1055 (26%), hang f2+2
+        // 589 (15%), con tileTop dau tien cua cot co 4030/4043 cot.
+        // Fallback tileTop cuoi cot cho y=24 tren map 0 (hang 23) nen
+        // trang tri roi xuong duoi mat dat; da xoa fallback do.
+        // Neu renderer dung f2 (vd f2=16 -> hang 16 la tile 0), phai
+        // doi sang mat dat dau tien cua cot, y=48.
+        assertEquals(48f, MapTileOffline.tinhYMatDatTaiCot(
+            gridBien(), 4, 4, topBien(), 1), 0.001f);
+        assertEquals(48f, MapTileOffline.tinhYMatDatTaiCot(
+            gridBien(), 4, 4, topBien(), 2), 0.001f);
+        // Cot bien qua cotKeBen cung cho mat dat cot ke ben (48).
+        assertEquals(48f, MapTileOffline.tinhYMatDatTaiCot(
             gridBien(), 4, 4, topBien(), MapTileOffline.cotKeBen(0, 4)), 0.001f);
-        assertEquals(48f, MapTileOffline.tinhYMatDatCuoiCuaCot(
+        assertEquals(48f, MapTileOffline.tinhYMatDatTaiCot(
             gridBien(), 4, 4, topBien(), MapTileOffline.cotKeBen(3, 4)), 0.001f);
-        assertEquals(-1f, MapTileOffline.tinhYMatDatCuoiCuaCot(
-            gridBien(), 4, 4, topBien(), -1), 0.001f);
-    }
-
-    @Test
-    void neoItemBgHangFileTuF2Cong5() {
-        // f2 = 2 (map 1: f1=33, f2=2 -> hang file 7 la tileTop).
-        assertEquals(7, MapTileOffline.hangFileTuF2(2));
-        assertEquals(5, MapTileOffline.hangFileTuF2(0));
-        // Hang 2 cua gridBien la tileTop (tile 1): day = (4-2)*24 = 48.
-        assertEquals(48f, MapTileOffline.tinhYDayTileTopTaiHang(
-            gridBien(), 4, 4, topBien(), 1, 2), 0.001f);
-        // Hang 1 cot 1 la tile 0 (khong phai tileTop) -> -1, renderer
-        // fallback sang tileTop cuoi cot (y=48 nhu test tren).
-        assertEquals(-1f, MapTileOffline.tinhYDayTileTopTaiHang(
-            gridBien(), 4, 4, topBien(), 1, 1), 0.001f);
-        // Hang/cot ngoai gioi han -> -1.
-        assertEquals(-1f, MapTileOffline.tinhYDayTileTopTaiHang(
-            gridBien(), 4, 4, topBien(), 1, 4), 0.001f);
-        assertEquals(-1f, MapTileOffline.tinhYDayTileTopTaiHang(
-            gridBien(), 4, 4, topBien(), 9, 2), 0.001f);
     }
 
     @Test

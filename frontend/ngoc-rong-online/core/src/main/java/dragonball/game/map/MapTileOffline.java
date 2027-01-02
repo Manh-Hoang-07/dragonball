@@ -250,58 +250,6 @@ public class MapTileOffline {
         return -1f;
     }
 
-    /**
-     * Y cua day tileTop tai hang r (0-indexed tu tren file) cua cot cot,
-     * tra -1 neu hang/cot khong hop le. Dung cho MapItemBgRenderer:
-     * item_bg f2 la hang tile trong he DB (f2 + 5 = hang file), nen
-     * day asset phai nam o day tileTop cua hang do, khong phai tileTop
-     * dau tien hay cuoi cung cua cot.
-     */
-    public float yDayTileTopTaiHang(int cot, int hang) {
-        if (grid == null) return -1f;
-        return tinhYDayTileTopTaiHang(grid, soCot, soHang, tileTopSet, cot, hang);
-    }
-
-    /** Logic tinh yDayTileTopTaiHang (thuần Java, de test khong can Gdx). */
-    static float tinhYDayTileTopTaiHang(int[] grid, int soCot, int soHang,
-                                        boolean[] tileTopSet, int cot, int hang) {
-        if (grid == null || cot < 0 || cot >= soCot || hang < 0 || hang >= soHang) {
-            return -1f;
-        }
-        int tile = grid[hang * soCot + cot];
-        if (tile <= 0 || tile >= 256 || !tileTopSet[tile]) return -1f;
-        return (soHang - hang) * (float) KICH_THUOC_O;
-    }
-
-    /**
-     * Mat dat cuoi cung cua cot (hang cao nhat trong file). Chi dung
-     * lam fallback khi f2 khong tro vao tileTop tai hang f2+5.
-     */
-    public float yMatDatCuoiCuaCot(int cot) {
-        if (grid == null) return -1f;
-        cot = cotKeBen(cot, soCot);
-        if (cot < 0 || cot >= soCot) return -1f;
-        return tinhYMatDatCuoiCuaCot(grid, soCot, soHang, tileTopSet, cot);
-    }
-
-    /** Logic tinh yMatDatCuoiCuaCot (thuần Java, de test khong can Gdx). */
-    static float tinhYMatDatCuoiCuaCot(int[] grid, int soCot, int soHang,
-                                       boolean[] tileTopSet, int cot) {
-        if (grid == null || cot < 0 || cot >= soCot) return -1f;
-        for (int r = soHang - 1; r >= 0; r--) {
-            int tile = grid[r * soCot + cot];
-            if (tile > 0 && tile < 256 && tileTopSet[tile]) {
-                return (soHang - r) * (float) KICH_THUOC_O;
-            }
-        }
-        return -1f;
-    }
-
-    /** Hang file (0-indexed tu tren) tu f2 cua item_bg: f2 + 5. */
-    static int hangFileTuF2(int f2) {
-        return f2 + 5;
-    }
-
     public float chieuRong() {
         return soCot * (float) KICH_THUOC_O;
     }

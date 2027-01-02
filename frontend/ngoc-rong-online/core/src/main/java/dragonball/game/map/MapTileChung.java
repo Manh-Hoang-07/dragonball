@@ -55,9 +55,8 @@ public class MapTileChung extends MapCoBan {
     public void ve(SpriteBatch batch) {
         if (offline != null) {
             offline.ve(batch);
-            // item_bg: cay/co/hoa trang tri cua map. Neo theo f2+5 (hang
-            // tileTop trong he file) + fallback tileTop cuoi cot, xac
-            // thuc tren map 1 (6/6 entry hang f2+5 la tileTop).
+            // item_bg: cay/co/hoa trang tri cua map, neo day vao mat
+            // dat dau tien cua cot f1 (xem MapItemBgRenderer).
             if (itemBg != null) itemBg.ve(batch);
         }
     }
