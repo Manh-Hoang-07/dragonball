@@ -9,8 +9,7 @@
 #       npcs: [npcId(byte), x(short), y(short)]
 #   - tile_map_data/<id>: byte0 = w (số cột), byte1 = h (số hàng),
 #       tiếp theo h*w byte grid (đọc theo hàng: tileMap[row][col]).
-#       22 file có đúng 1 byte thừa ở cuối (len = 2 + w*h + 1): server cũ
-#       đọc đúng h*w byte rồi bỏ qua phần thừa -> converter giữ h*w byte đầu,
+#       Một số file có 1 byte dư ở cuối.
 #       ghi cảnh báo, KHÔNG coi là lỗi.
 #   - tile_set_info: byte0 = số set; mỗi set: byte numTiles, rồi lặp:
 #       int BE tileId, byte numVal, numVal byte values.

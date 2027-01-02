@@ -128,9 +128,14 @@ public class MainMenuScreen implements Screen {
                     // (MapTileChung); id tra tu ten server qua MapIdHelper.
                     // Map khong tra duoc id thi ve map 1 (Nha Gohan).
                     int mapId = MapIdHelper.layMapId(user.mapHienTai);
-                    if (mapId == 0) {
-                        System.out.println("MapHienTai khong ho tro, quay ve Nha Gohan: " + user.mapHienTai);
-                        mapId = 1;
+                    if ("admin".equalsIgnoreCase(user.gameName)) {
+                        mapId = 0;
+                        user.x = 780;
+                        user.y = 144;
+                    }
+                    if (mapId < 0) {
+                        System.out.println("MapHienTai khong ho tro, quay ve Lang Aru: " + user.mapHienTai);
+                        mapId = 0;
                     }
                     final int mapIdHienTai = mapId;
                     game.setScreen(new SplashScreen(game, new Factory<Screen>() {

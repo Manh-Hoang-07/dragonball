@@ -17,8 +17,8 @@ class MapNenOfflineTest {
         assertTrue(MapLifecycle.coDuLieuOffline(1));
         assertTrue(MapLifecycle.coDuLieuOffline(147));
         // Map repo-only khong co tileId (153/182/200) thi khong goi.
-        assertFalse(MapLifecycle.coDuLieuOffline(153));
+        assertTrue(MapLifecycle.coDuLieuOffline(153));
         assertFalse(MapLifecycle.coDuLieuOffline(182));
-        assertFalse(MapLifecycle.coDuLieuOffline(200));
+        assertTrue(MapLifecycle.coDuLieuOffline(200));
     }
 }

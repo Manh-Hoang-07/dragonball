@@ -142,11 +142,18 @@ public final class AuthApi {
             LocalStorage.saveLastUser(user.username, token);
 
             int mapId = MapIdHelper.layMapId(user.mapHienTai);
-            if (mapId != 0) {
-                GameDataApi.getNpcsForMap(mapId, new Callback<List<NpcServerData>>() {
+            if ("admin".equalsIgnoreCase(user.gameName)) {
+                mapId = 0;
+                user.mapHienTai = "Làng Aru";
+                user.x = 780;
+                user.y = 144;
+            }
+            final int mapIdOffline = mapId;
+            if (mapIdOffline >= 0) {
+                GameDataApi.getNpcsForMap(mapIdOffline, new Callback<List<NpcServerData>>() {
                     @Override
                     public void onResult(List<NpcServerData> data) {
-                        MapDataCache.getInstance().luu(mapId, data);
+                        MapDataCache.getInstance().luu(mapIdOffline, data);
                     }
                 });
             }

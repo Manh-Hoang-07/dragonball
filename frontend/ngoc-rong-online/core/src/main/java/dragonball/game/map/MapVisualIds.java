@@ -1,0 +1,180 @@
+package dragonball.game.map;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+
+/** Metadata render offline tu map_template: planetId, bgType, bgId. */
+public final class MapVisualIds {
+    public static final class Visual {
+        public final int planetId;
+        public final int bgType;
+        public final int bgId;
+
+        public Visual(int planetId, int bgType, int bgId) {
+            this.planetId = planetId;
+            this.bgType = bgType;
+            this.bgId = bgId;
+        }
+    }
+
+    private static final Map<Integer, Visual> VISUALS = build();
+
+    private static Map<Integer, Visual> build() {
+        Map<Integer, Visual> m = new HashMap<>();
+        m.put(0, new Visual(0, 0, 0));
+        m.put(1, new Visual(0, 0, 0));
+        m.put(2, new Visual(0, 0, 0));
+        m.put(3, new Visual(0, 0, 1));
+        m.put(4, new Visual(0, 0, 1));
+        m.put(5, new Visual(0, 0, 2));
+        m.put(6, new Visual(0, 0, 3));
+        m.put(7, new Visual(1, 4, 0));
+        m.put(8, new Visual(1, 4, 0));
+        m.put(9, new Visual(1, 4, 0));
+        m.put(10, new Visual(1, 0, 5));
+        m.put(11, new Visual(1, 0, 6));
+        m.put(12, new Visual(1, 0, 6));
+        m.put(13, new Visual(1, 0, 7));
+        m.put(14, new Visual(2, 0, 8));
+        m.put(15, new Visual(2, 0, 8));
+        m.put(16, new Visual(2, 0, 8));
+        m.put(17, new Visual(2, 0, 9));
+        m.put(18, new Visual(2, 0, 9));
+        m.put(19, new Visual(2, 0, 10));
+        m.put(20, new Visual(2, 0, 11));
+        m.put(21, new Visual(0, 0, 0));
+        m.put(22, new Visual(1, 4, 0));
+        m.put(23, new Visual(2, 0, 8));
+        m.put(24, new Visual(0, 0, 0));
+        m.put(25, new Visual(1, 4, 0));
+        m.put(26, new Visual(2, 0, 8));
+        m.put(27, new Visual(0, 0, 1));
+        m.put(28, new Visual(0, 0, 1));
+        m.put(29, new Visual(0, 0, 2));
+        m.put(30, new Visual(0, 0, 2));
+        m.put(31, new Visual(1, 0, 6));
+        m.put(32, new Visual(1, 0, 6));
+        m.put(33, new Visual(1, 0, 7));
+        m.put(34, new Visual(1, 0, 7));
+        m.put(35, new Visual(2, 0, 9));
+        m.put(36, new Visual(2, 0, 9));
+        m.put(37, new Visual(2, 0, 11));
+        m.put(38, new Visual(2, 0, 11));
+        m.put(39, new Visual(0, 0, 0));
+        m.put(40, new Visual(1, 4, 0));
+        m.put(41, new Visual(2, 0, 8));
+        m.put(42, new Visual(0, 0, 0));
+        m.put(43, new Visual(1, 4, 0));
+        m.put(44, new Visual(2, 0, 8));
+        m.put(45, new Visual(0, 0, 12));
+        m.put(46, new Visual(0, 0, 12));
+        m.put(47, new Visual(0, 0, 3));
+        m.put(48, new Visual(0, 0, 12));
+        m.put(49, new Visual(0, 0, 13));
+        m.put(50, new Visual(0, 1, 11));
+        m.put(51, new Visual(2, 0, 8));
+        m.put(52, new Visual(2, 0, 8));
+        m.put(53, new Visual(2, 1, 8));
+        m.put(54, new Visual(0, 1, 8));
+        m.put(55, new Visual(0, 0, -1));
+        m.put(56, new Visual(0, 0, -1));
+        m.put(57, new Visual(0, 0, -1));
+        m.put(58, new Visual(0, 1, 8));
+        m.put(59, new Visual(0, 1, 8));
+        m.put(60, new Visual(0, 2, 8));
+        m.put(61, new Visual(0, 2, 8));
+        m.put(62, new Visual(0, 2, 8));
+        m.put(63, new Visual(2, 1, 0));
+        m.put(64, new Visual(2, 1, 0));
+        m.put(65, new Visual(2, 1, 0));
+        m.put(66, new Visual(2, 1, 0));
+        m.put(67, new Visual(2, 1, 0));
+        m.put(68, new Visual(2, 2, 0));
+        m.put(69, new Visual(2, 2, 0));
+        m.put(70, new Visual(2, 2, 0));
+        m.put(71, new Visual(2, 2, 0));
+        m.put(72, new Visual(2, 2, 0));
+        m.put(73, new Visual(2, 3, 0));
+        m.put(74, new Visual(2, 3, 0));
+        m.put(75, new Visual(2, 3, 0));
+        m.put(76, new Visual(2, 3, 0));
+        m.put(77, new Visual(2, 3, 0));
+        m.put(79, new Visual(2, 0, 11));
+        m.put(80, new Visual(2, 0, 11));
+        m.put(81, new Visual(2, 0, 8));
+        m.put(82, new Visual(2, 0, 8));
+        m.put(83, new Visual(2, 3, 0));
+        m.put(84, new Visual(0, 2, 8));
+        m.put(85, new Visual(2, 3, 0));
+        m.put(86, new Visual(2, 0, 5));
+        m.put(87, new Visual(2, 5, 8));
+        m.put(88, new Visual(2, 100, 8));
+        m.put(89, new Visual(2, 0, 1));
+        m.put(90, new Visual(2, 1, 0));
+        m.put(91, new Visual(2, 1, 8));
+        m.put(92, new Visual(2, 0, 8));
+        m.put(93, new Visual(2, 0, 8));
+        m.put(94, new Visual(2, 0, 8));
+        m.put(96, new Visual(2, 0, 8));
+        m.put(97, new Visual(2, 100, 8));
+        m.put(98, new Visual(2, 100, 8));
+        m.put(99, new Visual(2, 100, 8));
+        m.put(100, new Visual(2, 100, 8));
+        m.put(102, new Visual(2, 0, 8));
+        m.put(103, new Visual(2, 100, 8));
+        m.put(104, new Visual(0, 2, 8));
+        m.put(105, new Visual(2, 4, 8));
+        m.put(106, new Visual(2, 4, 8));
+        m.put(107, new Visual(2, 4, 8));
+        m.put(108, new Visual(2, 5, 8));
+        m.put(109, new Visual(2, 5, 8));
+        m.put(110, new Visual(2, 5, 8));
+        m.put(111, new Visual(2, 0, 3));
+        m.put(112, new Visual(2, 0, 15));
+        m.put(113, new Visual(2, 0, 8));
+        m.put(114, new Visual(2, 2, 11));
+        m.put(115, new Visual(2, 0, 0));
+        m.put(117, new Visual(2, 0, 0));
+        m.put(118, new Visual(2, 0, 0));
+        m.put(119, new Visual(2, 2, 11));
+        m.put(120, new Visual(2, 0, 0));
+        m.put(126, new Visual(2, 0, 10));
+        m.put(127, new Visual(2, 2, 11));
+        m.put(128, new Visual(0, 0, 11));
+        m.put(129, new Visual(2, 0, 8));
+        m.put(131, new Visual(2, 4, 8));
+        m.put(132, new Visual(2, 4, 8));
+        m.put(133, new Visual(2, 4, 8));
+        m.put(135, new Visual(0, 0, 0));
+        m.put(136, new Visual(0, 0, 0));
+        m.put(137, new Visual(0, 0, 0));
+        m.put(138, new Visual(0, 0, 0));
+        m.put(139, new Visual(2, 0, 8));
+        m.put(140, new Visual(2, 0, 8));
+        m.put(141, new Visual(0, 5, 0));
+        m.put(142, new Visual(0, 5, 0));
+        m.put(143, new Visual(0, 5, 0));
+        m.put(144, new Visual(2, 2, 11));
+        m.put(145, new Visual(2, 0, 10));
+        m.put(146, new Visual(0, 0, 16));
+        m.put(147, new Visual(0, 0, 16));
+        m.put(148, new Visual(0, 0, 16));
+        m.put(149, new Visual(2, 0, 0));
+        m.put(151, new Visual(2, 48, 11));
+        m.put(152, new Visual(2, 0, 8));
+        m.put(154, new Visual(0, 0, 16));
+        m.put(155, new Visual(0, 0, 17));
+        m.put(160, new Visual(2, 0, 18));
+        m.put(161, new Visual(2, 0, 18));
+        m.put(162, new Visual(2, 0, 18));
+        m.put(163, new Visual(2, 0, 18));
+        m.put(164, new Visual(2, 5, 8));
+        m.put(173, new Visual(0, 0, 0));
+        return Collections.unmodifiableMap(m);
+    }
+
+    public static Visual forMap(int mapId) {
+        return VISUALS.get(mapId);
+    }
+}

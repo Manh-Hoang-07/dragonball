@@ -29,6 +29,9 @@ import dragonball.game.player.PlayerConfig;
 import dragonball.game.player.PlayerController;
 import dragonball.realtime.client.LegacyRealtimeTransport;
 import dragonball.game.map.MapCoBan;
+import dragonball.game.map.MapNen;
+import dragonball.game.map.MapIdHelper;
+import dragonball.game.map.MapVisualIds;
 import dragonball.game.map.MapTileChung;
 import dragonball.game.map.MapWaypoint;
 import dragonball.game.npc.Npc;
@@ -69,6 +72,7 @@ public class MapTileScreen implements Screen {
     // Nen xa (sky + nui) theo chu de map, dung texture co san cua game.
     private Texture nenSky, nenNuixa, nenNui, nenNuicay, nenNuithap;
     private Texture nenVachNuiAru, nenVachNuiAruSau;
+    private Texture nenOfflineBg;
 
     // Trang tri dat truoc terrain: cay coi, cay co, nha cua... theo chu de.
     // Moi trang tri: anh + toa do x (px the gioi) + ty le. Y duoc tinh tu
@@ -94,11 +98,13 @@ public class MapTileScreen implements Screen {
     // thuc su thay doi theo huong di chuyen.
     private boolean daVaoMap = false;
     private float thoiGianChuaMap = 0f;
+    private float xSpawnMap = -1f;
+    private float ySpawnMap = -1f;
 
     public MapTileScreen(Main game, int mapId, MapTransitionInfo thongtin) {
         this.game = game;
         this.mapId = mapId;
-        this.tenMap = "Map " + mapId;
+        this.tenMap = dragonball.game.map.MapIdHelper.layTenMap(mapId);
         batch = new SpriteBatch();
         shapeRenderer = new ShapeRenderer();
 
@@ -116,7 +122,11 @@ public class MapTileScreen implements Screen {
             if (thongtin.nhanVat != null) {
                 if (thongtin.goX >= 0) {
                     // Den theo waypoint DB: spawn dung (goX, goY) cua waypoint.
-                    thongtin.nhanVat.datToaDo(thongtin.goX, thongtin.goY);
+                    float goYClient = MapNen.doiYDbSangClientChoMap(
+                        mapId, thongtin.goY);
+                    thongtin.nhanVat.datToaDo(thongtin.goX, goYClient);
+                    xSpawnMap = thongtin.goX;
+                    ySpawnMap = goYClient;
                 } else {
                     boolean tuMapTruocTrongChuoi = thongtin.mapTr != null
                         && thongtin.mapTr.getMapId() == mapId - 1;
@@ -130,6 +140,8 @@ public class MapTileScreen implements Screen {
                     } else {
                         thongtin.nhanVat.datToaDo(10, 24);
                     }
+                    xSpawnMap = nhanVat.getX();
+                    ySpawnMap = nhanVat.getY();
                 }
                 thongtin.nhanVat.vy = 0f;
                 thongtin.nhanVat.dangDungDat = true;
@@ -207,6 +219,10 @@ public class MapTileScreen implements Screen {
         this.caoMap = map.getChieuCaoMap();
         this.hud.mapHienTai = map;
         datNhanVatTrenMatDat(thongtin != null);
+        if (xSpawnMap < 0f) {
+            xSpawnMap = nhanVat.getX();
+            ySpawnMap = nhanVat.getY();
+        }
         napNenXa();
     }
 
@@ -262,14 +278,12 @@ public class MapTileScreen implements Screen {
     }
 
     private String layFolderNenXa() {
-        switch (mapId) {
-            case 41:
-            case 182:
-                return "xayda";
-            case 200:
-                return "namek";
-            default:
-                return "traidat";
+        MapVisualIds.Visual visual = MapVisualIds.forMap(mapId);
+        if (visual == null) return "traidat";
+        switch (visual.planetId) {
+            case 1: return "namek";
+            case 2: return "xayda";
+            default: return "traidat";
         }
     }
 
@@ -278,31 +292,8 @@ public class MapTileScreen implements Screen {
      * Nap loi thi bo qua (render van chay, chi khong co nen).
      */
     private void napNenXa() {
-        String folder = layFolderNenXa();
-        try {
-            nenSky = new Texture("hud/giaodienngoai/" + folder + "/sky_" + folder + ".png");
-        } catch (Exception ignored) {
-        }
-        try {
-            nenNuixa = new Texture("hud/giaodienngoai/" + folder + "/nuixa_" + folder + ".png");
-        } catch (Exception ignored) {
-        }
-        try {
-            nenNui = new Texture("hud/giaodienngoai/" + folder + "/nui_" + folder + ".png");
-        } catch (Exception ignored) {
-        }
-        try {
-            nenNuicay = new Texture("hud/giaodienngoai/" + folder + "/nuicay_" + folder + ".png");
-        } catch (Exception ignored) {
-        }
-        try {
-            nenNuithap = new Texture("hud/giaodienngoai/" + folder + "/nuithap_" + folder + ".png");
-        } catch (Exception ignored) {
-        }
-        if (mapId == 39) {
-            nenVachNuiAru = new Texture("map/traidat/vach_nui_aru/mapvachnuiaru.png");
-            nenVachNuiAruSau = new Texture("map/traidat/vach_nui_aru/mapvachnuiarusau.png");
-        }
+        // Nen offline/background duoc xu ly theo cac lop map/offline,
+        // khong nap parallax cua engine cu de tranh che/le map moi.
     }
 
     /**
@@ -322,112 +313,7 @@ public class MapTileScreen implements Screen {
      * chi thay nuixa va khong them thong tin gi.
      */
     private void veNenXa() {
-        if (nenSky == null) return;
-        if (mapId == 39) {
-            veNenXaTheoLangAru();
-            return;
-        }
-        float camX = camManager.camera.position.x;
-        float camY = camManager.camera.position.y;
-        float viewLeft = camX - CameraManager.VIRTUAL_WIDTH / 2f;
-        float viewBottom = camY - CameraManager.VIRTUAL_HEIGHT / 2f;
-        float viewTop = camY + CameraManager.VIRTUAL_HEIGHT / 2f;
-        // Lot nen phia sau viewport (AnPhong-App Background.gd: flat gradient
-        // chi khac la game co san set traidat nen lot mau troi xanh truoc).
-        batch.end();
-        shapeRenderer.setProjectionMatrix(camManager.camera.combined);
-        if (mapId == 41 || mapId == 182) {
-            shapeRenderer.setColor(0.91f, 0.86f, 0.65f, 1f);
-        } else if (mapId == 200) {
-            shapeRenderer.setColor(0.08f, 0.74f, 0.63f, 1f);
-        } else if (mapId == 39) {
-            shapeRenderer.setColor(192f / 255f, 176f / 255f, 112f / 255f, 1f);
-        } else {
-            shapeRenderer.setColor(0.53f, 0.81f, 0.98f, 1f);
-        }
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        shapeRenderer.rect(viewLeft, viewBottom, CameraManager.VIRTUAL_WIDTH, CameraManager.VIRTUAL_HEIGHT);
-        shapeRenderer.end();
-        batch.begin();
-        // Cac layer lap ngang tu tran viewport xuong, chi parallax theo X
-        // (nhu AnPhong-App: SCROLL sky 0.08, far 0.16, mid 0.30, near 0.50
-        // trong _apply; day la anh traidat cua game, chi map factor lai).
-        // Sky (255x150) o tran man hinh: y = viewTop - 150. sky_traidat.png
-        // la dai phang 258x120, ve 1 lan chi cao 150px nen phai ve 2 lan
-        // de phu het khoang tu viewTop xuong viewBottom+460 (chan nui).
-        // Lan 1: y = viewTop - 150, lan 2: y = viewTop - 300.
-        if (mapId != 41 && mapId != 182) {
-            veNenLayer(nenSky, viewTop - 150f, 255, 150, 0.08f, viewLeft, camX);
-        }
-        // Nui (510x170): dinh o viewBottom+460, gap sky o viewTop-150.
-        veNenLayer(nenNui, viewBottom + 320f, 510, 170, 0.16f, viewLeft, camX);
-        // Nuicay (340x190): dinh o viewBottom+390, che nui 100px.
-        veNenLayer(nenNuicay, viewBottom + 200f, 340, 190, 0.30f, viewLeft, camX);
-        // Nuithap (340x190): dinh o viewBottom+320, che nuicay 120px.
-        if (mapId != 39) {
-            veNenLayer(nenNuithap, viewBottom + 130f, 340, 190, 0.50f, viewLeft, camX);
-        }
-        // Day xanh duoi nuithap den duoi viewport (tuong duong rect cua
-        // LangAruScreen, nhung neo theo viewport thay vi toa do the gioi).
-        batch.end();
-        shapeRenderer.setProjectionMatrix(camManager.camera.combined);
-        if (mapId == 39) {
-            shapeRenderer.setColor(192f / 255f, 176f / 255f, 112f / 255f, 1f);
-        } else {
-            shapeRenderer.setColor(23f / 255f, 94f / 255f, 28f / 255f, 1f);
-        }
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        shapeRenderer.rect(viewLeft, viewBottom, CameraManager.VIRTUAL_WIDTH, 130f);
-        shapeRenderer.end();
-        batch.begin();
-    }
-
-    private void veNenXaTheoLangAru() {
-        float camOffsetX = camManager.getOffsetX();
-        float camOffsetY = camManager.getOffsetY();
-        batch.end();
-        shapeRenderer.setProjectionMatrix(camManager.camera.combined);
-        shapeRenderer.setColor(25f / 255f, 176f / 255f, 248f / 255f, 1f);
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        shapeRenderer.rect(0, 300 + camOffsetY, 2542, 800);
-        shapeRenderer.end();
-        batch.begin();
-
-        for (int i = 0; i < 10; i++) {
-            float skyY = 310 + camOffsetY * 0.95f;
-            batch.draw(nenSky, i * 255 + camOffsetX * 0.95f, skyY, 255, 150);
-            batch.draw(nenNuixa, i * 255 + camOffsetX * 0.95f, skyY, 255, 150);
-        }
-        for (int i = 0; i < 9; i++) {
-            float nuiY = 280 + camOffsetY * 0.85f;
-            batch.draw(nenNui, i * 510 + camOffsetX * 0.9f, nuiY, 510, 170);
-        }
-        for (int i = 0; i < 10; i++) {
-            float nuicayY = 200 + camOffsetY * 0.75f;
-            batch.draw(nenNuicay, i * 340 + camOffsetX * 0.8f, nuicayY, 340, 190);
-        }
-
-        batch.end();
-        float nuiY = 200 + camOffsetY * 0.75f;
-        shapeRenderer.setProjectionMatrix(camManager.camera.combined);
-        shapeRenderer.setColor(22f / 255f, 118f / 255f, 21f / 255f, 1f);
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        shapeRenderer.rect(0, nuiY - 100, 2542, 100);
-        shapeRenderer.end();
-        batch.begin();
-        for (int i = 0; i < 10; i++) {
-            float nuithapY = 130 + camOffsetY * 0.5f;
-            batch.draw(nenNuithap, i * 340 + camOffsetX * 0.65f, nuithapY, 340, 190);
-        }
-        batch.end();
-
-        float nuiTY = 130 + camOffsetY * 0.5f;
-        shapeRenderer.setProjectionMatrix(camManager.camera.combined);
-        shapeRenderer.setColor(23f / 255f, 94f / 255f, 28f / 255f, 1f);
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        shapeRenderer.rect(0, nuiTY - 500, 2542, 500);
-        shapeRenderer.end();
-        batch.begin();
+        // Khong ve nen ngoai khi offline tile renderer/asset moi dang dieu.
     }
 
     /**
@@ -441,105 +327,6 @@ public class MapTileScreen implements Screen {
         float off = ((camX * factor) % w + w) % w;
         for (float x = viewLeft - off; x < viewLeft + CameraManager.VIRTUAL_WIDTH; x += w) {
             batch.draw(tex, x, y, w, h);
-        }
-    }
-
-    /**
-     * Nap trang tri theo chu de map, dung asset san co (traidat/xayda/namek).
-     * - Tham co (cayco) lap lien tuc tren mat dat nhu NhaGohanScreen.
-     * - Cay/nha lon rai deu theo buoc x, y lay tu mat dat that cua map
-     *   (yMatDatTaiCot) nen trang tri di theo dia hinh; cot co nuoc thi bo.
-     * Trang tri chi la hinh anh, khong tao hitbox.
-     */
-    private void napTrangTri() {
-        String folder = layFolderNenXa();
-        // Tham co: (file, ty le, buoc x px) — lap tren toan bo chieu rong map.
-        String[][] thamCo;
-        // Cay/nha lon: (file, buoc x, ty le) — rai deu, khong lap mot choi.
-        String[][] vatLon;
-        if (mapId == 39) {
-            thamCo = new String[0][];
-            vatLon = new String[0][];
-        } else if ("xayda".equals(folder)) {
-            thamCo = new String[][]{
-                {"map/xayda/chung/cayco/cayco1_xayda.png", "0.5", "60"},
-            };
-            vatLon = new String[][]{
-                {"map/xayda/chung/caycoi/caycoi1_xayda.png", "300", "0.55"},
-                {"map/xayda/chung/caycoi/caycoi2_xayda.png", "520", "0.8"},
-                {"map/xayda/chung/nhacua/nhacua1_xayda.png", "900", "0.9"},
-                {"map/xayda/chung/trangtri/caydau1.png", "1400", "0.7"},
-                {"map/xayda/chung/caycoi/caycoi1_xayda.png", "1800", "0.6"},
-                {"map/xayda/chung/caycoi/caycoi2_xayda.png", "2200", "0.85"},
-            };
-        } else if ("namek".equals(folder)) {
-            thamCo = new String[][]{
-                {"map/namek/371.png", "0.35", "90"},
-            };
-            vatLon = new String[][]{
-                {"map/namek/372.png", "560", "0.65"},
-                {"map/namek/373.png", "880", "0.7"},
-                {"map/namek/374.png", "1300", "0.75"},
-                {"map/namek/375.png", "1700", "0.8"},
-                {"map/namek/376.png", "2100", "0.85"},
-                {"map/namek/377.png", "2300", "0.9"},
-            };
-        } else {
-            thamCo = new String[][]{
-                {"map/traidat/chung/cayco/cayco3_traidat.png", "0.5", "75"},
-                {"map/traidat/chung/cayco/cayco5_traidat.png", "0.45", "50"},
-            };
-            vatLon = new String[][]{
-                {"map/traidat/chung/caycoi/caycoi1_traidat.png", "260", "0.55"},
-                {"map/traidat/chung/caycoi/caycoi2_traidat.png", "520", "0.7"},
-                {"map/traidat/chung/nhacua/nhacua1_earth.png", "860", "0.85"},
-                {"map/traidat/chung/trangtri/caydau4.png", "1250", "0.7"},
-                {"map/traidat/chung/caycoi/caycoi1_traidat.png", "1600", "0.6"},
-                {"map/traidat/chung/caycoi/caycoi2_traidat.png", "1950", "0.75"},
-                {"map/traidat/chung/trangtri/caydau1.png", "2300", "0.65"},
-            };
-        }
-        // Tham co lap tren toan bo chieu rong map.
-        for (String[] tc : thamCo) {
-            try {
-                Texture anh = new Texture(tc[0]);
-                float tyLe = Float.parseFloat(tc[1]);
-                float buoc = Float.parseFloat(tc[2]);
-                for (float x = 0; x < rongMap; x += buoc) {
-                    danhSachTrangTri.add(new TrangTri(anh, x, tyLe));
-                }
-            } catch (Exception e) {
-                Gdx.app.error("MapTileScreen", "Khong nap duoc tham co " + tc[0], e);
-            }
-        }
-        for (String[] tt : vatLon) {
-            try {
-                Texture anh = new Texture(tt[0]);
-                danhSachTrangTri.add(new TrangTri(anh, Float.parseFloat(tt[1]), Float.parseFloat(tt[2])));
-            } catch (Exception e) {
-                Gdx.app.error("MapTileScreen", "Khong nap duoc trang tri " + tt[0], e);
-            }
-        }
-    }
-
-    /**
-     * Ve trang tri: moi vat neo day vao mat dat cua cot chua x cua no.
-     * Ve TRUOC terrain de than dat che chan than duoi cua cay/nha,
-     * tao cam giac moc vao dat thay vi bay tren khong. Cot co nuoc
-     * thi bo qua de khong trong cay giua ho.
-     */
-    private void veTrangTri() {
-        MapTileChung tileMap = layTileMap();
-        if (tileMap != null) {
-            for (TrangTri tt : danhSachTrangTri) {
-                int cot = (int) (tt.x / MapTileChung.KICH_THUOC_O);
-                if (tileMap.coNuocTaiCot(cot)) continue;
-                float yDat = tileMap.yMatDatTaiCot(cot);
-                if (yDat < 0) continue; // cot khong co dat, bo qua
-                float w = tt.anh.getWidth() * tt.tyLe;
-                float h = tt.anh.getHeight() * tt.tyLe;
-                batch.draw(tt.anh, tt.x - w / 2f, yDat, w, h);
-            }
         }
     }
 
@@ -580,13 +367,6 @@ public class MapTileScreen implements Screen {
         Gdx.input.setInputProcessor(new PlayerAction(nhanVat, hud, camManager));
         nhanVat.setDanhSachDat(map.LayDanhSachDat());
         nhanVat.setGioiHanToaDo(rongMap, caoMap, 5, 0);
-        // Dot C: map offline co item_bg -> MapTileChung.ve() da ve trang
-        // tri that (item_bg_temp). Hardcode chi fallback khi khong co du
-        // lieu item_bg (map strip 39/40/41/153/182/200).
-        MapTileChung tileMap = layTileMap();
-        if (tileMap == null || !tileMap.coDuLieuItemBg()) {
-            if (danhSachTrangTri.isEmpty()) napTrangTri();
-        }
         daVaoMap = false;
         thoiGianChuaMap = 0f;
     }
@@ -612,13 +392,11 @@ public class MapTileScreen implements Screen {
             batch.draw(nenVachNuiAru, -96f, -38f,
                 nenVachNuiAru.getWidth() / 2f, nenVachNuiAru.getHeight() / 2f);
         }
-        veTrangTri();
         MapTileChung tileMap = layTileMap();
-        // Map 39's terrain is already composed into its background artwork.
-        if (tileMap != null && mapId != 39) tileMap.ve(batch);
+        if (tileMap != null) tileMap.ve(batch);
         batch.end();
 
-        if (mapId != 39) veKhungQuaMap();
+        veKhungQuaMap();
 
         batch.begin();
         if (danhSachNpc != null) {
@@ -641,7 +419,6 @@ public class MapTileScreen implements Screen {
                 nenVachNuiAruSau.getWidth() / 2f, nenVachNuiAruSau.getHeight() / 2f);
         }
         batch.end();
-        if (mapId == 39) veKhungQuaMap();
 
         camManager.uiViewport.apply();
         batch.setProjectionMatrix(camManager.uiCamera.combined);
@@ -731,78 +508,24 @@ public class MapTileScreen implements Screen {
         // bat duoc muc do "cham mep"). ENTER va tap vao khung cong giu lai
         // de chuyen duoc khi con nam trong vung cong (x < 240 / x > rongMap-240)
         // ma chua cham den mep.
-        boolean bamEnter = Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.ENTER);
-        com.badlogic.gdx.math.Vector2 diem = null;
-        if (Gdx.input.justTouched()) {
-            diem = camManager.viewport.unproject(new com.badlogic.gdx.math.Vector2(Gdx.input.getX(), Gdx.input.getY()));
-        }
-        MapTileChung tileMap = layTileMap();
-        float yCongTrai = tileMap == null ? 24f : yMatDatChoCong(tileMap, 10, 230);
-        float yCongPhai = tileMap == null ? 24f : yMatDatChoCong(tileMap, rongMap - 240, 230);
-        boolean tapCongTrai = diem != null && diem.x >= 10 && diem.x <= 240
-            && diem.y >= yCongTrai && diem.y <= yCongTrai + 40;
-        boolean tapCongPhai = diem != null && diem.x >= rongMap - 240 && diem.x <= rongMap - 10
-            && diem.y >= yCongPhai && diem.y <= yCongPhai + 40;
         MapWaypoint wp = map.waypointDienRa(nhanVat.getX() + nhanVat.getRong() / 2f, nhanVat.getY());
         if (wp != null) {
+            if (wp.goMap == mapId) return;
+            float dx = nhanVat.getX() - xSpawnMap;
+            float dy = nhanVat.getY() - ySpawnMap;
+            if (dx * dx + dy * dy < 24f * 24f) return;
+            if (thoiGianChuaMap < 0.75f) return;
             // Waypoint cua map nay chi vao duoc khi map den co MapTileChung
             // (moi mapId deu co). isOffline da loc truoc trong waypointDienRa.
-            if (wp.goMap == 2) {
-                // Làng Aru (id 2) render qua MapTileChung nhu cac map khac.
-                MapTransitionInfo info = new MapTransitionInfo(
-                    hud.getPlayerData(), nhanVat, tenMap, hud, camManager, map, null,
-                    wp.goX, wp.goY);
-                RealtimeClient.guiSetMap(tenMap, "Làng Aru", nhanVat);
-                game.setScreen(new dragonball.ui.login.SplashScreen(game, new MapTileScreen(game, 2, info)));
-                return;
-            }
             MapTransitionInfo info = new MapTransitionInfo(
                 hud.getPlayerData(), nhanVat, tenMap, hud, camManager, map, null,
                 wp.goX, wp.goY);
-            RealtimeClient.guiSetMap(tenMap, "Map " + wp.goMap, nhanVat);
+            RealtimeClient.guiSetMap(tenMap,
+                MapIdHelper.layTenMap(wp.goMap), nhanVat);
             game.setScreen(new dragonball.ui.login.SplashScreen(game, new MapTileScreen(game, wp.goMap, info)));
             return;
         }
 
-        // Quay lai mapTruoc o mep trai khi khong co waypoint nao khop
-        // (39/40/41 chi co waypoint isOffline -> da loc; mapTruoc==2 la
-        // LangAru, MapTileScreen khong render duoc, mo lai LangAruScreen).
-        if (mapTruoc != null && (nhanVat.getX() < 60
-                || (nhanVat.getX() < 240 && (bamEnter || tapCongTrai)))) {
-            if (mapTruoc.getMapId() == 2) {
-                // Làng Aru (id 2) render qua MapTileChung nhu cac map khac.
-                MapTransitionInfo info = new MapTransitionInfo(
-                    hud.getPlayerData(), nhanVat, "vachnuiaru", hud, camManager, map, mapTruoc);
-                RealtimeClient.guiSetMap(tenMap, "Làng Aru", nhanVat);
-                game.setScreen(new dragonball.ui.login.SplashScreen(game, new MapTileScreen(game, 2, info)));
-                return;
-            }
-            MapTransitionInfo info = new MapTransitionInfo(
-                hud.getPlayerData(), nhanVat, tenMap, hud, camManager, map, mapTruoc);
-            game.setScreen(new dragonball.ui.login.SplashScreen(game, new MapTileScreen(game, mapTruoc.getMapId(), info)));
-            return;
-        }
-
-        // Fallback khi DB chua co waypoint (39/40/41 chua co trong
-        // map_waypoints nen khong dung cho chuoi nay): chi mep phai cua
-        // 39->40, 40->41. Chuoi cu 41->147->153->182->200 da xoa.
-        int tiepTheo = mapTiepTheo(mapId);
-        if (tiepTheo > 0 && (nhanVat.getX() > rongMap - 60
-                || (nhanVat.getX() > rongMap - 240 && (bamEnter || tapCongPhai)))) {
-            MapTransitionInfo info = new MapTransitionInfo(
-                hud.getPlayerData(), nhanVat, tenMap, hud, camManager, map, null);
-            RealtimeClient.guiSetMap(tenMap, "Map " + tiepTheo, nhanVat);
-            game.setScreen(new dragonball.ui.login.SplashScreen(game, new MapTileScreen(game, tiepTheo, info)));
-        }
-    }
-
-    /** Fallback mep-phai khi DB chua co waypoint: chi 39->40 va 40->41. */
-    private static int mapTiepTheo(int id) {
-        switch (id) {
-            case 39:  return 40;
-            case 40:  return 41;
-            default:  return -1;
-        }
     }
 
     private PlayerConfig Doi_avt_ao_quan(String HanhTinh, String TenAvatar, String ao, String quan) {
@@ -825,6 +548,7 @@ public class MapTileScreen implements Screen {
     @Override public void dispose() {
         batch.dispose();
         shapeRenderer.dispose();
+        if (nenOfflineBg != null) nenOfflineBg.dispose();
         if (nenSky != null) nenSky.dispose();
         if (nenNuixa != null) nenNuixa.dispose();
         if (nenNui != null) nenNui.dispose();

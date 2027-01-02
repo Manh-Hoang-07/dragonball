@@ -1,8 +1,12 @@
 ﻿# Convert-TileData.ps1
 # Dot 3: tile grid + tileTop cho runtime.
-# - Copy tile_map_data/<id> -> assets/map/j2me/map<id>.dat, cat ve dung
-#   2 + w*h byte (22 file offline co 1 byte thua o cuoi; server cu doc
-#   dung h*w byte dau roi bo qua).
+# - Copy tile_map_data/<id> -> assets/map/j2me/map<id>.dat.
+# - Dinh dang offline da dung trong converter baseline:
+#   byte0=width, byte1=height, tiep theo width*height byte grid.
+#   Mot so file co 1 byte du o cuoi va server cũ bo qua.
+# - Dinh dang target: byte0=width, byte1=height, tiep theo width*height
+#   byte grid (phuc vu TileGrid.docGrid).
+# - Server cu doc dung h*w byte dau sau header 3 byte roi bo qua byte du.
 # - Sinh assets/map/j2me/tile_top_<tileId>.dat tu tile_sets.json
 #   (entry tileId == 2 cua tung set = tileTop).
 # - Sinh core/.../map/MapTileIds.java: mapId -> tileId (tile_id trong
@@ -54,11 +58,12 @@ foreach ($m in ($maps | Sort-Object { $_.id })) {
     }
     $raw = [System.IO.File]::ReadAllBytes($srcPath)
     if ($raw.Length -lt 2) { throw "map $($m.id): file qua ngan ($($raw.Length) byte)" }
-    $w = $raw[0]; $h = $raw[1]
+    $w = $raw[0] -band 0xFF
+    $h = $raw[1] -band 0xFF
     if ($w -le 0 -or $h -le 0) { throw "map $($m.id): w/h khong hop le (w=$w h=$h)" }
     $need = 2 + $w * $h
     if ($raw.Length -lt $need) { throw "map $($m.id): thieu byte, can $need co $($raw.Length)" }
-    $grid = $raw[0..($need - 1)]  # cat 1 byte thua neu co
+    $grid = $raw[0..($need - 1)]
     $extra = $raw.Length - $need
     $maxTile = 0
     foreach ($v in $grid[2..($grid.Length - 1)]) { if ($v -gt $maxTile) { $maxTile = $v } }
@@ -110,7 +115,8 @@ foreach ($set in ($tileSets | Sort-Object { $_.setIndex })) {
 # MapTileIds.java: mapId -> tileId (chi map co tileId trong mad.sql).
 $entries = @()
 foreach ($m in ($maps | Sort-Object { $_.id })) {
-    if ($null -ne $m.tileId -and $m.tileId -ge 1 -and $m.tileId -le 31) {
+    if ($null -ne $m.tile -and $m.tile.width -and
+        $null -ne $m.tileId -and $m.tileId -ge 1 -and $m.tileId -le 31) {
         $entries += "        m.put($($m.id), $($m.tileId));"
     }
 }

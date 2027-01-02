@@ -1,6 +1,6 @@
 ﻿# Baseline Đợt 1 — Nro-Offline -> dragonball
 
-- Nguồn SQL: C:\Users\MANHHO~1\AppData\Local\Temp\mad_47de9af1f76943db9278f1a3426ff54f.sql
+- Nguồn SQL: D:\Projects\Sources\dragonball\frontend\ngoc-rong-online\docs\_baseline\mad.sql
 - tile_set_info: 31 set, đã parse, leftover=0
 - map_template: 149 map
   - có tile grid: 143

@@ -6,7 +6,19 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Files;
+import java.nio.file.Paths;
+
 class MapTileOfflineTest {
+
+    @Test
+    void map0SourceHeaderMatchesTargetGrid() throws Exception {
+        byte[] target = Files.readAllBytes(Paths.get(
+            "..", "assets", "map", "j2me", "map0.dat"));
+        assertEquals(52, target[0] & 0xFF);
+        assertEquals(24, target[1] & 0xFF);
+        assertEquals(2 + 52 * 24, target.length);
+    }
 
     // Grid 4x3 (hang 0 = tren cung): hang dat = [1, 2, 0, 3]
     private static int[] grid() {
@@ -42,10 +54,12 @@ class MapTileOfflineTest {
     void tileIdMappingKhopOffline() {
         assertEquals(1, MapTileIds.tileIdFor(0));
         assertEquals(29, MapTileIds.tileIdFor(147));
-        assertEquals(9, MapTileIds.tileIdFor(41));
-        assertEquals(0, MapTileIds.tileIdFor(153));
+        assertEquals(0, MapTileIds.tileIdFor(39));
+        assertEquals(0, MapTileIds.tileIdFor(40));
+        assertEquals(0, MapTileIds.tileIdFor(41));
+        assertEquals(1, MapTileIds.tileIdFor(153));
         assertEquals(0, MapTileIds.tileIdFor(182));
-        assertEquals(0, MapTileIds.tileIdFor(200));
+        assertEquals(29, MapTileIds.tileIdFor(200));
         assertEquals(0, MapTileIds.tileIdFor(999));
     }
 

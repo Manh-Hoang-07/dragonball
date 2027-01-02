@@ -1,0 +1,1096 @@
+﻿Compiled from "ImageUtil.java"
+public class com.girlkun.utils.ImageUtil {
+  public com.girlkun.utils.ImageUtil();
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: return
+
+  public static void saveImage(java.awt.image.BufferedImage, java.lang.String, java.lang.String);
+    Code:
+       0: new           #2                  // class java/io/File
+       3: dup
+       4: aload_1
+       5: invokespecial #3                  // Method java/io/File."<init>":(Ljava/lang/String;)V
+       8: astore_3
+       9: aload_3
+      10: invokevirtual #4                  // Method java/io/File.exists:()Z
+      13: ifne          21
+      16: aload_3
+      17: invokevirtual #5                  // Method java/io/File.mkdirs:()Z
+      20: pop
+      21: new           #2                  // class java/io/File
+      24: dup
+      25: new           #6                  // class java/lang/StringBuilder
+      28: dup
+      29: invokespecial #7                  // Method java/lang/StringBuilder."<init>":()V
+      32: aload_1
+      33: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+      36: ldc           #9                  // String /
+      38: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+      41: aload_2
+      42: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+      45: ldc           #10                 // String .png
+      47: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+      50: invokevirtual #11                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+      53: invokespecial #3                  // Method java/io/File."<init>":(Ljava/lang/String;)V
+      56: astore        4
+      58: aload_0
+      59: ldc           #12                 // String png
+      61: aload         4
+      63: invokestatic  #13                 // Method javax/imageio/ImageIO.write:(Ljava/awt/image/RenderedImage;Ljava/lang/String;Ljava/io/File;)Z
+      66: pop
+      67: goto          71
+      70: astore_3
+      71: return
+    Exception table:
+       from    to  target type
+           0    67    70   Class java/lang/Exception
+
+  public static void saveImage(byte[], java.lang.String, java.lang.String);
+    Code:
+       0: new           #15                 // class java/io/ByteArrayInputStream
+       3: dup
+       4: aload_0
+       5: invokespecial #16                 // Method java/io/ByteArrayInputStream."<init>":([B)V
+       8: astore_3
+       9: aload_3
+      10: invokestatic  #17                 // Method javax/imageio/ImageIO.read:(Ljava/io/InputStream;)Ljava/awt/image/BufferedImage;
+      13: astore        4
+      15: new           #2                  // class java/io/File
+      18: dup
+      19: aload_1
+      20: invokespecial #3                  // Method java/io/File."<init>":(Ljava/lang/String;)V
+      23: astore        5
+      25: aload         5
+      27: invokevirtual #4                  // Method java/io/File.exists:()Z
+      30: ifne          39
+      33: aload         5
+      35: invokevirtual #5                  // Method java/io/File.mkdirs:()Z
+      38: pop
+      39: new           #2                  // class java/io/File
+      42: dup
+      43: new           #6                  // class java/lang/StringBuilder
+      46: dup
+      47: invokespecial #7                  // Method java/lang/StringBuilder."<init>":()V
+      50: aload_1
+      51: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+      54: ldc           #9                  // String /
+      56: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+      59: aload_2
+      60: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+      63: ldc           #10                 // String .png
+      65: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+      68: invokevirtual #11                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+      71: invokespecial #3                  // Method java/io/File."<init>":(Ljava/lang/String;)V
+      74: astore        6
+      76: aload         4
+      78: ldc           #12                 // String png
+      80: aload         6
+      82: invokestatic  #13                 // Method javax/imageio/ImageIO.write:(Ljava/awt/image/RenderedImage;Ljava/lang/String;Ljava/io/File;)Z
+      85: pop
+      86: goto          90
+      89: astore_3
+      90: return
+    Exception table:
+       from    to  target type
+           0    86    89   Class java/lang/Exception
+
+  public static void main(java.lang.String[]);
+    Code:
+       0: iconst_0
+       1: istore_1
+       2: iload_1
+       3: bipush        100
+       5: if_icmpge     23
+       8: iconst_1
+       9: iload_1
+      10: invokestatic  #18                 // Method readmob:(II)V
+      13: goto          17
+      16: astore_2
+      17: iinc          1, 1
+      20: goto          2
+      23: return
+    Exception table:
+       from    to  target type
+           8    13    16   Class java/lang/Exception
+
+  public static void readmob(int, int);
+    Code:
+       0: aconst_null
+       1: astore_2
+       2: aconst_null
+       3: astore_3
+       4: new           #19                 // class java/io/DataInputStream
+       7: dup
+       8: new           #20                 // class java/io/FileInputStream
+      11: dup
+      12: new           #6                  // class java/lang/StringBuilder
+      15: dup
+      16: invokespecial #7                  // Method java/lang/StringBuilder."<init>":()V
+      19: ldc           #21                 // String data/girlkun/mob/x
+      21: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+      24: iload_0
+      25: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+      28: ldc           #9                  // String /
+      30: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+      33: iload_1
+      34: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+      37: invokevirtual #11                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+      40: invokespecial #23                 // Method java/io/FileInputStream."<init>":(Ljava/lang/String;)V
+      43: invokespecial #24                 // Method java/io/DataInputStream."<init>":(Ljava/io/InputStream;)V
+      46: astore        4
+      48: aload         4
+      50: invokevirtual #25                 // Method java/io/DataInputStream.readByte:()B
+      53: istore        5
+      55: iload         5
+      57: ifeq          78
+      60: aload         4
+      62: invokevirtual #26                 // Method java/io/DataInputStream.readInt:()I
+      65: newarray       byte
+      67: astore_3
+      68: aload         4
+      70: aload_3
+      71: invokevirtual #27                 // Method java/io/DataInputStream.read:([B)I
+      74: pop
+      75: goto          93
+      78: aload         4
+      80: invokevirtual #26                 // Method java/io/DataInputStream.readInt:()I
+      83: newarray       byte
+      85: astore_3
+      86: aload         4
+      88: aload_3
+      89: invokevirtual #27                 // Method java/io/DataInputStream.read:([B)I
+      92: pop
+      93: aload         4
+      95: invokevirtual #26                 // Method java/io/DataInputStream.readInt:()I
+      98: newarray       byte
+     100: astore        6
+     102: aload         4
+     104: aload         6
+     106: invokevirtual #27                 // Method java/io/DataInputStream.read:([B)I
+     109: pop
+     110: new           #15                 // class java/io/ByteArrayInputStream
+     113: dup
+     114: aload         6
+     116: invokespecial #16                 // Method java/io/ByteArrayInputStream."<init>":([B)V
+     119: invokestatic  #17                 // Method javax/imageio/ImageIO.read:(Ljava/io/InputStream;)Ljava/awt/image/BufferedImage;
+     122: astore_2
+     123: aload_2
+     124: new           #6                  // class java/lang/StringBuilder
+     127: dup
+     128: invokespecial #7                  // Method java/lang/StringBuilder."<init>":()V
+     131: ldc           #28                 // String C:\\Users\\admin\\Desktop\\read mob\\x
+     133: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     136: iload_0
+     137: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     140: invokevirtual #11                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+     143: new           #6                  // class java/lang/StringBuilder
+     146: dup
+     147: invokespecial #7                  // Method java/lang/StringBuilder."<init>":()V
+     150: iload_1
+     151: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     154: ldc           #29                 // String
+     156: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     159: invokevirtual #11                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+     162: invokestatic  #30                 // Method saveImage:(Ljava/awt/image/BufferedImage;Ljava/lang/String;Ljava/lang/String;)V
+     165: iload         5
+     167: ifeq          207
+     170: getstatic     #31                 // Field java/lang/System.out:Ljava/io/PrintStream;
+     173: new           #6                  // class java/lang/StringBuilder
+     176: dup
+     177: invokespecial #7                  // Method java/lang/StringBuilder."<init>":()V
+     180: ldc           #32                 // String boss:
+     182: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     185: iload_1
+     186: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     189: invokevirtual #11                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+     192: invokevirtual #33                 // Method java/io/PrintStream.println:(Ljava/lang/String;)V
+     195: aload_3
+     196: iload         5
+     198: aload_2
+     199: iload_0
+     200: iload_1
+     201: invokestatic  #34                 // Method readDataNewBoss:([BILjava/awt/image/BufferedImage;II)V
+     204: goto          214
+     207: aload_3
+     208: aload_2
+     209: iload_0
+     210: iload_1
+     211: invokestatic  #35                 // Method readDataMob:([BLjava/awt/image/BufferedImage;II)V
+     214: aload         4
+     216: invokevirtual #25                 // Method java/io/DataInputStream.readByte:()B
+     219: istore        7
+     221: iload         7
+     223: iconst_1
+     224: if_icmpeq     233
+     227: iload         7
+     229: iconst_2
+     230: if_icmpne     238
+     233: aload         4
+     235: invokestatic  #36                 // Method readFrameBoss:(Ljava/io/DataInputStream;)V
+     238: goto          243
+     241: astore        4
+     243: return
+    Exception table:
+       from    to  target type
+           4   238   241   Class java/lang/Exception
+
+  public static void readFrameBoss(java.io.DataInputStream);
+    Code:
+       0: return
+
+  public static void readDataNewBoss(byte[], int, java.awt.image.BufferedImage, int, int);
+    Code:
+       0: aconst_null
+       1: astore        5
+       3: new           #15                 // class java/io/ByteArrayInputStream
+       6: dup
+       7: aload_0
+       8: invokespecial #16                 // Method java/io/ByteArrayInputStream."<init>":([B)V
+      11: astore        6
+      13: new           #19                 // class java/io/DataInputStream
+      16: dup
+      17: aload         6
+      19: invokespecial #24                 // Method java/io/DataInputStream."<init>":(Ljava/io/InputStream;)V
+      22: astore        7
+      24: aload         7
+      26: invokevirtual #25                 // Method java/io/DataInputStream.readByte:()B
+      29: istore        8
+      31: iload         8
+      33: anewarray     #37                 // class java/awt/image/BufferedImage
+      36: astore        5
+      38: iconst_0
+      39: istore        9
+      41: iload         9
+      43: iload         8
+      45: if_icmpge     228
+      48: aload         7
+      50: invokevirtual #25                 // Method java/io/DataInputStream.readByte:()B
+      53: istore        10
+      55: iload_1
+      56: iconst_1
+      57: if_icmpne     68
+      60: aload         7
+      62: invokevirtual #38                 // Method java/io/DataInputStream.readUnsignedByte:()I
+      65: goto          73
+      68: aload         7
+      70: invokevirtual #39                 // Method java/io/DataInputStream.readShort:()S
+      73: istore        11
+      75: iload_1
+      76: iconst_1
+      77: if_icmpne     88
+      80: aload         7
+      82: invokevirtual #38                 // Method java/io/DataInputStream.readUnsignedByte:()I
+      85: goto          93
+      88: aload         7
+      90: invokevirtual #39                 // Method java/io/DataInputStream.readShort:()S
+      93: istore        12
+      95: aload         7
+      97: invokevirtual #38                 // Method java/io/DataInputStream.readUnsignedByte:()I
+     100: istore        13
+     102: aload         7
+     104: invokevirtual #38                 // Method java/io/DataInputStream.readUnsignedByte:()I
+     107: istore        14
+     109: iload         11
+     111: iload_3
+     112: imul
+     113: istore        11
+     115: iload         12
+     117: iload_3
+     118: imul
+     119: istore        12
+     121: iload         13
+     123: iload_3
+     124: imul
+     125: istore        13
+     127: iload         14
+     129: iload_3
+     130: imul
+     131: istore        14
+     133: aload         5
+     135: iload         9
+     137: aload_2
+     138: iload         11
+     140: iload         12
+     142: iload         13
+     144: iload         14
+     146: invokevirtual #40                 // Method java/awt/image/BufferedImage.getSubimage:(IIII)Ljava/awt/image/BufferedImage;
+     149: aastore
+     150: goto          160
+     153: astore        15
+     155: aload         15
+     157: invokevirtual #41                 // Method java/lang/Exception.printStackTrace:()V
+     160: aload         5
+     162: iload         9
+     164: aaload
+     165: new           #6                  // class java/lang/StringBuilder
+     168: dup
+     169: invokespecial #7                  // Method java/lang/StringBuilder."<init>":()V
+     172: ldc           #42                 // String C:\\Users\\admin\\Desktop\\read mob\\imginfo\\x
+     174: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     177: iload_3
+     178: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     181: ldc           #43                 // String \\
+     183: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     186: iload         4
+     188: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     191: invokevirtual #11                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+     194: new           #6                  // class java/lang/StringBuilder
+     197: dup
+     198: invokespecial #7                  // Method java/lang/StringBuilder."<init>":()V
+     201: iload         4
+     203: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     206: ldc           #44                 // String _
+     208: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     211: iload         10
+     213: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     216: invokevirtual #11                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+     219: invokestatic  #30                 // Method saveImage:(Ljava/awt/image/BufferedImage;Ljava/lang/String;Ljava/lang/String;)V
+     222: iinc          9, 1
+     225: goto          41
+     228: aload         7
+     230: invokevirtual #39                 // Method java/io/DataInputStream.readShort:()S
+     233: istore        9
+     235: iload         9
+     237: anewarray     #37                 // class java/awt/image/BufferedImage
+     240: astore        10
+     242: iconst_0
+     243: istore        11
+     245: iload         11
+     247: iload         9
+     249: if_icmpge     422
+     252: new           #37                 // class java/awt/image/BufferedImage
+     255: dup
+     256: sipush        1000
+     259: sipush        1000
+     262: iconst_2
+     263: invokespecial #45                 // Method java/awt/image/BufferedImage."<init>":(III)V
+     266: astore        12
+     268: aload         12
+     270: invokevirtual #46                 // Method java/awt/image/BufferedImage.createGraphics:()Ljava/awt/Graphics2D;
+     273: astore        13
+     275: aload         7
+     277: invokevirtual #25                 // Method java/io/DataInputStream.readByte:()B
+     280: istore        14
+     282: iconst_0
+     283: istore        15
+     285: iload         15
+     287: iload         14
+     289: if_icmpge     347
+     292: aload         7
+     294: invokevirtual #39                 // Method java/io/DataInputStream.readShort:()S
+     297: iload_3
+     298: imul
+     299: istore        16
+     301: aload         7
+     303: invokevirtual #39                 // Method java/io/DataInputStream.readShort:()S
+     306: iload_3
+     307: imul
+     308: istore        17
+     310: aload         7
+     312: invokevirtual #25                 // Method java/io/DataInputStream.readByte:()B
+     315: istore        18
+     317: aload         13
+     319: aload         5
+     321: iload         18
+     323: aaload
+     324: sipush        500
+     327: iload         16
+     329: iadd
+     330: sipush        500
+     333: iload         17
+     335: iadd
+     336: aconst_null
+     337: invokevirtual #47                 // Method java/awt/Graphics2D.drawImage:(Ljava/awt/Image;IILjava/awt/image/ImageObserver;)Z
+     340: pop
+     341: iinc          15, 1
+     344: goto          285
+     347: aload         10
+     349: iload         11
+     351: aload         12
+     353: aastore
+     354: aload         12
+     356: invokestatic  #48                 // Method trimImage:(Ljava/awt/image/BufferedImage;)Ljava/awt/image/BufferedImage;
+     359: new           #6                  // class java/lang/StringBuilder
+     362: dup
+     363: invokespecial #7                  // Method java/lang/StringBuilder."<init>":()V
+     366: ldc           #49                 // String C:\\Users\\admin\\Desktop\\read mob\\frame\\x
+     368: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     371: iload_3
+     372: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     375: ldc           #43                 // String \\
+     377: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     380: iload         4
+     382: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     385: invokevirtual #11                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+     388: new           #6                  // class java/lang/StringBuilder
+     391: dup
+     392: invokespecial #7                  // Method java/lang/StringBuilder."<init>":()V
+     395: iload         4
+     397: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     400: ldc           #44                 // String _
+     402: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     405: iload         11
+     407: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     410: invokevirtual #11                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+     413: invokestatic  #30                 // Method saveImage:(Ljava/awt/image/BufferedImage;Ljava/lang/String;Ljava/lang/String;)V
+     416: iinc          11, 1
+     419: goto          245
+     422: goto          432
+     425: astore        5
+     427: aload         5
+     429: invokevirtual #41                 // Method java/lang/Exception.printStackTrace:()V
+     432: return
+    Exception table:
+       from    to  target type
+         133   150   153   Class java/lang/Exception
+           0   422   425   Class java/lang/Exception
+
+  public static void readDataMob(byte[], java.awt.image.BufferedImage, int, int);
+    Code:
+       0: aconst_null
+       1: astore        4
+       3: new           #15                 // class java/io/ByteArrayInputStream
+       6: dup
+       7: aload_0
+       8: invokespecial #16                 // Method java/io/ByteArrayInputStream."<init>":([B)V
+      11: astore        5
+      13: new           #19                 // class java/io/DataInputStream
+      16: dup
+      17: aload         5
+      19: invokespecial #24                 // Method java/io/DataInputStream."<init>":(Ljava/io/InputStream;)V
+      22: astore        6
+      24: aload         6
+      26: invokevirtual #25                 // Method java/io/DataInputStream.readByte:()B
+      29: istore        7
+      31: iload         7
+      33: anewarray     #37                 // class java/awt/image/BufferedImage
+      36: astore        4
+      38: iconst_0
+      39: istore        8
+      41: iload         8
+      43: iload         7
+      45: if_icmpge     260
+      48: aload         6
+      50: invokevirtual #25                 // Method java/io/DataInputStream.readByte:()B
+      53: istore        9
+      55: aload         6
+      57: invokevirtual #38                 // Method java/io/DataInputStream.readUnsignedByte:()I
+      60: iload_2
+      61: imul
+      62: istore        10
+      64: aload         6
+      66: invokevirtual #38                 // Method java/io/DataInputStream.readUnsignedByte:()I
+      69: iload_2
+      70: imul
+      71: istore        11
+      73: aload         6
+      75: invokevirtual #38                 // Method java/io/DataInputStream.readUnsignedByte:()I
+      78: iload_2
+      79: imul
+      80: istore        12
+      82: aload         6
+      84: invokevirtual #38                 // Method java/io/DataInputStream.readUnsignedByte:()I
+      87: iload_2
+      88: imul
+      89: istore        13
+      91: aload         4
+      93: iload         9
+      95: aload_1
+      96: iload         10
+      98: iload         11
+     100: iload         12
+     102: iload         13
+     104: invokevirtual #40                 // Method java/awt/image/BufferedImage.getSubimage:(IIII)Ljava/awt/image/BufferedImage;
+     107: aastore
+     108: goto          194
+     111: astore        14
+     113: getstatic     #31                 // Field java/lang/System.out:Ljava/io/PrintStream;
+     116: new           #6                  // class java/lang/StringBuilder
+     119: dup
+     120: invokespecial #7                  // Method java/lang/StringBuilder."<init>":()V
+     123: iload         10
+     125: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     128: ldc           #50                 // String  -
+     130: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     133: iload         11
+     135: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     138: ldc           #50                 // String  -
+     140: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     143: iload         12
+     145: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     148: ldc           #50                 // String  -
+     150: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     153: iload         13
+     155: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     158: invokevirtual #11                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+     161: invokevirtual #33                 // Method java/io/PrintStream.println:(Ljava/lang/String;)V
+     164: getstatic     #31                 // Field java/lang/System.out:Ljava/io/PrintStream;
+     167: new           #6                  // class java/lang/StringBuilder
+     170: dup
+     171: invokespecial #7                  // Method java/lang/StringBuilder."<init>":()V
+     174: ldc           #51                 // String loi doc mob:
+     176: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     179: iload_3
+     180: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     183: invokevirtual #11                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+     186: invokevirtual #33                 // Method java/io/PrintStream.println:(Ljava/lang/String;)V
+     189: aload         14
+     191: invokevirtual #41                 // Method java/lang/Exception.printStackTrace:()V
+     194: aload         4
+     196: iload         8
+     198: aaload
+     199: new           #6                  // class java/lang/StringBuilder
+     202: dup
+     203: invokespecial #7                  // Method java/lang/StringBuilder."<init>":()V
+     206: ldc           #42                 // String C:\\Users\\admin\\Desktop\\read mob\\imginfo\\x
+     208: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     211: iload_2
+     212: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     215: ldc           #43                 // String \\
+     217: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     220: iload_3
+     221: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     224: invokevirtual #11                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+     227: new           #6                  // class java/lang/StringBuilder
+     230: dup
+     231: invokespecial #7                  // Method java/lang/StringBuilder."<init>":()V
+     234: iload_3
+     235: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     238: ldc           #44                 // String _
+     240: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     243: iload         9
+     245: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     248: invokevirtual #11                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+     251: invokestatic  #30                 // Method saveImage:(Ljava/awt/image/BufferedImage;Ljava/lang/String;Ljava/lang/String;)V
+     254: iinc          8, 1
+     257: goto          41
+     260: aload         6
+     262: invokevirtual #39                 // Method java/io/DataInputStream.readShort:()S
+     265: istore        8
+     267: iload         8
+     269: anewarray     #37                 // class java/awt/image/BufferedImage
+     272: astore        9
+     274: iconst_0
+     275: istore        10
+     277: iload         10
+     279: iload         8
+     281: if_icmpge     450
+     284: new           #37                 // class java/awt/image/BufferedImage
+     287: dup
+     288: sipush        400
+     291: sipush        400
+     294: iconst_2
+     295: invokespecial #45                 // Method java/awt/image/BufferedImage."<init>":(III)V
+     298: astore        11
+     300: aload         11
+     302: invokevirtual #46                 // Method java/awt/image/BufferedImage.createGraphics:()Ljava/awt/Graphics2D;
+     305: astore        12
+     307: aload         6
+     309: invokevirtual #25                 // Method java/io/DataInputStream.readByte:()B
+     312: istore        13
+     314: iconst_0
+     315: istore        14
+     317: iload         14
+     319: iload         13
+     321: if_icmpge     377
+     324: aload         6
+     326: invokevirtual #39                 // Method java/io/DataInputStream.readShort:()S
+     329: iload_2
+     330: imul
+     331: istore        15
+     333: aload         6
+     335: invokevirtual #39                 // Method java/io/DataInputStream.readShort:()S
+     338: iload_2
+     339: imul
+     340: istore        16
+     342: aload         6
+     344: invokevirtual #25                 // Method java/io/DataInputStream.readByte:()B
+     347: istore        17
+     349: aload         12
+     351: aload         4
+     353: iload         17
+     355: aaload
+     356: bipush        100
+     358: iload         15
+     360: iadd
+     361: bipush        100
+     363: iload         16
+     365: iadd
+     366: aconst_null
+     367: invokevirtual #47                 // Method java/awt/Graphics2D.drawImage:(Ljava/awt/Image;IILjava/awt/image/ImageObserver;)Z
+     370: pop
+     371: iinc          14, 1
+     374: goto          317
+     377: aload         9
+     379: iload         10
+     381: aload         11
+     383: aastore
+     384: aload         11
+     386: invokestatic  #48                 // Method trimImage:(Ljava/awt/image/BufferedImage;)Ljava/awt/image/BufferedImage;
+     389: new           #6                  // class java/lang/StringBuilder
+     392: dup
+     393: invokespecial #7                  // Method java/lang/StringBuilder."<init>":()V
+     396: ldc           #49                 // String C:\\Users\\admin\\Desktop\\read mob\\frame\\x
+     398: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     401: iload_2
+     402: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     405: ldc           #43                 // String \\
+     407: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     410: iload_3
+     411: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     414: invokevirtual #11                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+     417: new           #6                  // class java/lang/StringBuilder
+     420: dup
+     421: invokespecial #7                  // Method java/lang/StringBuilder."<init>":()V
+     424: iload_3
+     425: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     428: ldc           #44                 // String _
+     430: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     433: iload         10
+     435: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     438: invokevirtual #11                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+     441: invokestatic  #30                 // Method saveImage:(Ljava/awt/image/BufferedImage;Ljava/lang/String;Ljava/lang/String;)V
+     444: iinc          10, 1
+     447: goto          277
+     450: aload         6
+     452: invokevirtual #39                 // Method java/io/DataInputStream.readShort:()S
+     455: istore        10
+     457: iconst_0
+     458: istore        11
+     460: iload         11
+     462: iload         10
+     464: if_icmpge     480
+     467: aload         6
+     469: invokevirtual #39                 // Method java/io/DataInputStream.readShort:()S
+     472: istore        12
+     474: iinc          11, 1
+     477: goto          460
+     480: new           #52                 // class javax/imageio/stream/FileImageOutputStream
+     483: dup
+     484: new           #2                  // class java/io/File
+     487: dup
+     488: new           #6                  // class java/lang/StringBuilder
+     491: dup
+     492: invokespecial #7                  // Method java/lang/StringBuilder."<init>":()V
+     495: ldc           #53                 // String C:\\Users\\admin\\Desktop\\read mob\\framegif\\
+     497: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     500: iload_3
+     501: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     504: ldc           #54                 // String .gif
+     506: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     509: invokevirtual #11                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+     512: invokespecial #3                  // Method java/io/File."<init>":(Ljava/lang/String;)V
+     515: invokespecial #55                 // Method javax/imageio/stream/FileImageOutputStream."<init>":(Ljava/io/File;)V
+     518: astore        11
+     520: new           #56                 // class com/girlkun/utils/GifSequenceWriter
+     523: dup
+     524: aload         11
+     526: aload         9
+     528: iconst_0
+     529: aaload
+     530: invokevirtual #57                 // Method java/awt/image/BufferedImage.getType:()I
+     533: sipush        300
+     536: iconst_1
+     537: invokespecial #58                 // Method com/girlkun/utils/GifSequenceWriter."<init>":(Ljavax/imageio/stream/ImageOutputStream;IIZ)V
+     540: astore        12
+     542: aload         12
+     544: aload         9
+     546: iconst_0
+     547: aaload
+     548: invokevirtual #59                 // Method com/girlkun/utils/GifSequenceWriter.writeToSequence:(Ljava/awt/image/RenderedImage;)V
+     551: iconst_1
+     552: istore        13
+     554: iload         13
+     556: aload         9
+     558: arraylength
+     559: iconst_1
+     560: isub
+     561: if_icmpge     580
+     564: aload         12
+     566: aload         9
+     568: iload         13
+     570: aaload
+     571: invokevirtual #59                 // Method com/girlkun/utils/GifSequenceWriter.writeToSequence:(Ljava/awt/image/RenderedImage;)V
+     574: iinc          13, 1
+     577: goto          554
+     580: aload         12
+     582: invokevirtual #60                 // Method com/girlkun/utils/GifSequenceWriter.close:()V
+     585: aload         11
+     587: invokeinterface #61,  1           // InterfaceMethod javax/imageio/stream/ImageOutputStream.close:()V
+     592: goto          602
+     595: astore        4
+     597: aload         4
+     599: invokevirtual #41                 // Method java/lang/Exception.printStackTrace:()V
+     602: return
+    Exception table:
+       from    to  target type
+          91   108   111   Class java/lang/Exception
+           0   592   595   Class java/lang/Exception
+
+  private static java.awt.image.BufferedImage trimImage(java.awt.image.BufferedImage);
+    Code:
+       0: aload_0
+       1: invokevirtual #62                 // Method java/awt/image/BufferedImage.getAlphaRaster:()Ljava/awt/image/WritableRaster;
+       4: astore_1
+       5: aload_1
+       6: invokevirtual #63                 // Method java/awt/image/WritableRaster.getWidth:()I
+       9: istore_2
+      10: aload_1
+      11: invokevirtual #64                 // Method java/awt/image/WritableRaster.getHeight:()I
+      14: istore_3
+      15: iconst_0
+      16: istore        4
+      18: iconst_0
+      19: istore        5
+      21: iload_2
+      22: iconst_1
+      23: isub
+      24: istore        6
+      26: iload_3
+      27: iconst_1
+      28: isub
+      29: istore        7
+      31: iload_2
+      32: iconst_1
+      33: isub
+      34: istore        8
+      36: iload_3
+      37: iconst_1
+      38: isub
+      39: istore        9
+      41: iload         5
+      43: iload         7
+      45: if_icmpgt     92
+      48: iconst_0
+      49: istore        10
+      51: iload         10
+      53: iload_2
+      54: if_icmpge     86
+      57: aload_1
+      58: iload         10
+      60: iload         5
+      62: iconst_0
+      63: invokevirtual #65                 // Method java/awt/image/WritableRaster.getSample:(III)I
+      66: ifeq          80
+      69: iload         10
+      71: istore        8
+      73: iload         5
+      75: istore        9
+      77: goto          92
+      80: iinc          10, 1
+      83: goto          51
+      86: iinc          5, 1
+      89: goto          41
+      92: iload         4
+      94: iload         8
+      96: if_icmpge     142
+      99: iload_3
+     100: iconst_1
+     101: isub
+     102: istore        10
+     104: iload         10
+     106: iload         5
+     108: if_icmple     136
+     111: aload_1
+     112: iload         4
+     114: iload         10
+     116: iconst_0
+     117: invokevirtual #65                 // Method java/awt/image/WritableRaster.getSample:(III)I
+     120: ifeq          130
+     123: iload         10
+     125: istore        9
+     127: goto          142
+     130: iinc          10, -1
+     133: goto          104
+     136: iinc          4, 1
+     139: goto          92
+     142: iload         7
+     144: iload         9
+     146: if_icmple     192
+     149: iload_2
+     150: iconst_1
+     151: isub
+     152: istore        10
+     154: iload         10
+     156: iload         4
+     158: if_icmplt     186
+     161: aload_1
+     162: iload         10
+     164: iload         7
+     166: iconst_0
+     167: invokevirtual #65                 // Method java/awt/image/WritableRaster.getSample:(III)I
+     170: ifeq          180
+     173: iload         10
+     175: istore        8
+     177: goto          192
+     180: iinc          10, -1
+     183: goto          154
+     186: iinc          7, -1
+     189: goto          142
+     192: iload         6
+     194: iload         8
+     196: if_icmple     237
+     199: iload         7
+     201: istore        10
+     203: iload         10
+     205: iload         5
+     207: if_icmplt     231
+     210: aload_1
+     211: iload         6
+     213: iload         10
+     215: iconst_0
+     216: invokevirtual #65                 // Method java/awt/image/WritableRaster.getSample:(III)I
+     219: ifeq          225
+     222: goto          237
+     225: iinc          10, -1
+     228: goto          203
+     231: iinc          6, -1
+     234: goto          192
+     237: aload_0
+     238: iload         4
+     240: iload         5
+     242: iload         6
+     244: iload         4
+     246: isub
+     247: iconst_1
+     248: iadd
+     249: iload         7
+     251: iload         5
+     253: isub
+     254: iconst_1
+     255: iadd
+     256: invokevirtual #40                 // Method java/awt/image/BufferedImage.getSubimage:(IIII)Ljava/awt/image/BufferedImage;
+     259: areturn
+     260: astore        10
+     262: aload_0
+     263: areturn
+    Exception table:
+       from    to  target type
+         237   259   260   Class java/lang/Exception
+
+  public static void readEff(int, int);
+    Code:
+       0: new           #19                 // class java/io/DataInputStream
+       3: dup
+       4: new           #20                 // class java/io/FileInputStream
+       7: dup
+       8: new           #6                  // class java/lang/StringBuilder
+      11: dup
+      12: invokespecial #7                  // Method java/lang/StringBuilder."<init>":()V
+      15: ldc           #66                 // String data/girlkun/effdata/x
+      17: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+      20: iload_1
+      21: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+      24: ldc           #9                  // String /
+      26: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+      29: iload_0
+      30: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+      33: invokevirtual #11                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+      36: invokespecial #23                 // Method java/io/FileInputStream."<init>":(Ljava/lang/String;)V
+      39: invokespecial #24                 // Method java/io/DataInputStream."<init>":(Ljava/io/InputStream;)V
+      42: astore_2
+      43: getstatic     #31                 // Field java/lang/System.out:Ljava/io/PrintStream;
+      46: aload_2
+      47: invokevirtual #39                 // Method java/io/DataInputStream.readShort:()S
+      50: invokevirtual #67                 // Method java/io/PrintStream.println:(I)V
+      53: aload_2
+      54: invokevirtual #26                 // Method java/io/DataInputStream.readInt:()I
+      57: newarray       byte
+      59: astore_3
+      60: aload_2
+      61: aload_3
+      62: invokevirtual #27                 // Method java/io/DataInputStream.read:([B)I
+      65: pop
+      66: aload_2
+      67: invokevirtual #26                 // Method java/io/DataInputStream.readInt:()I
+      70: newarray       byte
+      72: astore        4
+      74: aload_2
+      75: aload         4
+      77: invokevirtual #27                 // Method java/io/DataInputStream.read:([B)I
+      80: pop
+      81: new           #15                 // class java/io/ByteArrayInputStream
+      84: dup
+      85: aload         4
+      87: invokespecial #16                 // Method java/io/ByteArrayInputStream."<init>":([B)V
+      90: astore        5
+      92: aload         5
+      94: invokestatic  #17                 // Method javax/imageio/ImageIO.read:(Ljava/io/InputStream;)Ljava/awt/image/BufferedImage;
+      97: astore        6
+      99: aload_3
+     100: iload_0
+     101: iload_1
+     102: aload         6
+     104: invokestatic  #68                 // Method readDataEffect:([BIILjava/awt/image/BufferedImage;)V
+     107: goto          115
+     110: astore_2
+     111: aload_2
+     112: invokevirtual #41                 // Method java/lang/Exception.printStackTrace:()V
+     115: return
+    Exception table:
+       from    to  target type
+           0   107   110   Class java/lang/Exception
+
+  private static void readDataEffect(byte[], int, int, java.awt.image.BufferedImage);
+    Code:
+       0: new           #15                 // class java/io/ByteArrayInputStream
+       3: dup
+       4: aload_0
+       5: invokespecial #16                 // Method java/io/ByteArrayInputStream."<init>":([B)V
+       8: astore        4
+      10: new           #19                 // class java/io/DataInputStream
+      13: dup
+      14: aload         4
+      16: invokespecial #24                 // Method java/io/DataInputStream."<init>":(Ljava/io/InputStream;)V
+      19: astore        5
+      21: aload         5
+      23: invokevirtual #25                 // Method java/io/DataInputStream.readByte:()B
+      26: istore        6
+      28: iload         6
+      30: anewarray     #37                 // class java/awt/image/BufferedImage
+      33: astore        7
+      35: iconst_0
+      36: istore        8
+      38: iload         8
+      40: iload         6
+      42: if_icmpge     111
+      45: aload         5
+      47: invokevirtual #25                 // Method java/io/DataInputStream.readByte:()B
+      50: istore        9
+      52: aload         5
+      54: invokevirtual #25                 // Method java/io/DataInputStream.readByte:()B
+      57: iload_2
+      58: imul
+      59: istore        10
+      61: aload         5
+      63: invokevirtual #25                 // Method java/io/DataInputStream.readByte:()B
+      66: iload_2
+      67: imul
+      68: istore        11
+      70: aload         5
+      72: invokevirtual #25                 // Method java/io/DataInputStream.readByte:()B
+      75: iload_2
+      76: imul
+      77: istore        12
+      79: aload         5
+      81: invokevirtual #25                 // Method java/io/DataInputStream.readByte:()B
+      84: iload_2
+      85: imul
+      86: istore        13
+      88: aload         7
+      90: iload         8
+      92: aload_3
+      93: iload         10
+      95: iload         11
+      97: iload         12
+      99: iload         13
+     101: invokevirtual #40                 // Method java/awt/image/BufferedImage.getSubimage:(IIII)Ljava/awt/image/BufferedImage;
+     104: aastore
+     105: iinc          8, 1
+     108: goto          38
+     111: aload         5
+     113: invokevirtual #39                 // Method java/io/DataInputStream.readShort:()S
+     116: istore        8
+     118: iconst_0
+     119: istore        9
+     121: iload         9
+     123: iload         8
+     125: if_icmpge     290
+     128: new           #37                 // class java/awt/image/BufferedImage
+     131: dup
+     132: sipush        1000
+     135: sipush        1000
+     138: iconst_2
+     139: invokespecial #45                 // Method java/awt/image/BufferedImage."<init>":(III)V
+     142: astore        10
+     144: aload         10
+     146: invokevirtual #46                 // Method java/awt/image/BufferedImage.createGraphics:()Ljava/awt/Graphics2D;
+     149: astore        11
+     151: aload         5
+     153: invokevirtual #25                 // Method java/io/DataInputStream.readByte:()B
+     156: istore        12
+     158: iconst_0
+     159: istore        13
+     161: iload         13
+     163: iload         12
+     165: if_icmpge     223
+     168: aload         5
+     170: invokevirtual #39                 // Method java/io/DataInputStream.readShort:()S
+     173: iload_2
+     174: imul
+     175: istore        14
+     177: aload         5
+     179: invokevirtual #39                 // Method java/io/DataInputStream.readShort:()S
+     182: iload_2
+     183: imul
+     184: istore        15
+     186: aload         5
+     188: invokevirtual #25                 // Method java/io/DataInputStream.readByte:()B
+     191: istore        16
+     193: aload         11
+     195: aload         7
+     197: iload         16
+     199: aaload
+     200: sipush        500
+     203: iload         14
+     205: iadd
+     206: sipush        500
+     209: iload         15
+     211: iadd
+     212: aconst_null
+     213: invokevirtual #47                 // Method java/awt/Graphics2D.drawImage:(Ljava/awt/Image;IILjava/awt/image/ImageObserver;)Z
+     216: pop
+     217: iinc          13, 1
+     220: goto          161
+     223: aload         11
+     225: invokevirtual #69                 // Method java/awt/Graphics2D.dispose:()V
+     228: aload         10
+     230: invokestatic  #48                 // Method trimImage:(Ljava/awt/image/BufferedImage;)Ljava/awt/image/BufferedImage;
+     233: new           #6                  // class java/lang/StringBuilder
+     236: dup
+     237: invokespecial #7                  // Method java/lang/StringBuilder."<init>":()V
+     240: ldc           #70                 // String C:\\Users\\admin\\Desktop\\effect_\\x
+     242: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     245: iload_2
+     246: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     249: ldc           #43                 // String \\
+     251: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     254: iload_1
+     255: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     258: invokevirtual #11                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+     261: new           #6                  // class java/lang/StringBuilder
+     264: dup
+     265: invokespecial #7                  // Method java/lang/StringBuilder."<init>":()V
+     268: iload         9
+     270: invokevirtual #22                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     273: ldc           #29                 // String
+     275: invokevirtual #8                  // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     278: invokevirtual #11                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+     281: invokestatic  #30                 // Method saveImage:(Ljava/awt/image/BufferedImage;Ljava/lang/String;Ljava/lang/String;)V
+     284: iinc          9, 1
+     287: goto          121
+     290: aload         5
+     292: invokevirtual #39                 // Method java/io/DataInputStream.readShort:()S
+     295: istore        9
+     297: iconst_0
+     298: istore        10
+     300: iload         10
+     302: iload         9
+     304: if_icmpge     324
+     307: getstatic     #31                 // Field java/lang/System.out:Ljava/io/PrintStream;
+     310: aload         5
+     312: invokevirtual #39                 // Method java/io/DataInputStream.readShort:()S
+     315: invokevirtual #67                 // Method java/io/PrintStream.println:(I)V
+     318: iinc          10, 1
+     321: goto          300
+     324: goto          334
+     327: astore        4
+     329: aload         4
+     331: invokevirtual #41                 // Method java/lang/Exception.printStackTrace:()V
+     334: return
+    Exception table:
+       from    to  target type
+           0   324   327   Class java/lang/Exception
+}

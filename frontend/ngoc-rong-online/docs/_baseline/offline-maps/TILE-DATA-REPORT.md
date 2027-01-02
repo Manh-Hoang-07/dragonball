@@ -1,18 +1,18 @@
 ﻿# Tile data report (Dot 3)
 
-Ngay: 2027-01-01 22:25
+Ngay: 2027-01-02 01:15
 Nguon: D:\Projects\Sources\Nro-Offline_src\src\data\girlkun\map\tile_map_data + D:\Projects\Sources\dragonball\frontend\ngoc-rong-online\docs\_baseline\offline-maps\tile_sets.json
 Dich: D:\Projects\Sources\dragonball\frontend\ngoc-rong-online\assets\map\j2me
-Force: False
+Force: True
 
 ## Tong ket
 - Copy moi: 0
-- Khong doi (giong offline): 142
-- Giu nguyen vi khac offline: 1
+- Khong doi (giong offline): 143
+- Giu nguyen vi khac offline: 0
 - Ghi de (-Force): 0
 - Thieu grid: 6
 - tile_top_*.dat ghi: 0 / 31 set
-- MapTileIds.java: 149 map co tileId
+- MapTileIds.java: 143 map co tileId
 
 ## Chi tiet
 | id | name | tileId | trang thai | chi tiet |
@@ -153,7 +153,7 @@ Force: False
 | 144 | Hoang mạc | 12 | unchanged | w=50 h=20 maxTile=2 extra=0 |
 | 145 | Võ Đài Siêu Cấp | - | missing |
 | 146 | Vùng Đất Hủy Diệt | 29 | unchanged | w=52 h=20 maxTile=35 extra=0 |
-| 147 | Thung Lũng Hủy Diệt | 29 | preserved-differs | w=52 h=20 maxTile=36 extra=0 |
+| 147 | Thung Lũng Hủy Diệt | 29 | unchanged | w=52 h=20 maxTile=36 extra=0 |
 | 148 | Ngọn Đồi Hủy Diệt | 29 | unchanged | w=40 h=26 maxTile=24 extra=0 |
 | 149 | Thành phố Santa | 11 | unchanged | w=64 h=20 maxTile=23 extra=1 |
 | 151 | Hành tinh bóng tối | 12 | unchanged | w=70 h=21 maxTile=34 extra=1 |
@@ -192,7 +192,6 @@ Force: False
 - map 128 (Bụng Mabư): file offline thua 1 byte o cuoi, da cat ve 602 byte
 - map 129 (Đại hội võ thuật): file offline thua 1 byte o cuoi, da cat ve 674 byte
 - map 145 (Võ Đài Siêu Cấp): khong co tile grid trong offline
-- map 147 (Thung Lũng Hủy Diệt): file .dat co san KHAC offline, giu nguyen (dung -Force de ghi de)
 - map 149 (Thành phố Santa): file offline thua 1 byte o cuoi, da cat ve 1282 byte
 - map 151 (Hành tinh bóng tối): file offline thua 1 byte o cuoi, da cat ve 1472 byte
 - map 152 (Vùng đất băng giá): file offline thua 1 byte o cuoi, da cat ve 1634 byte

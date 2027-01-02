@@ -58,9 +58,6 @@ public final class MapTileIds {
         m.put(36, 10);
         m.put(37, 12);
         m.put(38, 12);
-        m.put(39, 1);
-        m.put(40, 5);
-        m.put(41, 9);
         m.put(42, 1);
         m.put(43, 5);
         m.put(44, 9);
@@ -136,7 +133,6 @@ public final class MapTileIds {
         m.put(118, 13);
         m.put(119, 12);
         m.put(120, 12);
-        m.put(126, 11);
         m.put(127, 12);
         m.put(128, 12);
         m.put(129, 23);
@@ -153,13 +149,13 @@ public final class MapTileIds {
         m.put(142, 14);
         m.put(143, 14);
         m.put(144, 12);
-        m.put(145, 13);
         m.put(146, 29);
         m.put(147, 29);
         m.put(148, 29);
         m.put(149, 11);
         m.put(151, 12);
         m.put(152, 25);
+        m.put(153, 1);
         m.put(154, 29);
         m.put(155, 30);
         m.put(160, 31);
@@ -167,7 +163,7 @@ public final class MapTileIds {
         m.put(162, 31);
         m.put(163, 31);
         m.put(164, 25);
-        m.put(173, 28);
+        m.put(200, 29);
         return Collections.unmodifiableMap(m);
     }
 

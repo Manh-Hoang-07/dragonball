@@ -3070,7 +3070,7 @@ public class GameplayHUD {
 
     public String layTenMap() {
         if (mapHienTai instanceof MapTileChung) {
-            return "Map " + mapHienTai.getMapId();
+            return dragonball.game.map.MapIdHelper.layTenMap(mapHienTai.getMapId());
         }
         return null;
     }

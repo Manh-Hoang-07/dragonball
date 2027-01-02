@@ -47,7 +47,9 @@ class TileGridTest {
     void tileIdMappingCoversOfflineMaps() {
         assertEquals(1, MapTileIds.tileIdFor(0));   // Lang Aru
         assertEquals(29, MapTileIds.tileIdFor(147)); // Thung Lung Huy Diet
-        assertEquals(0, MapTileIds.tileIdFor(153)); // khong co trong map_template
+        assertEquals(0, MapTileIds.tileIdFor(39));
+        assertEquals(0, MapTileIds.tileIdFor(41));
+        assertEquals(1, MapTileIds.tileIdFor(153));
         assertEquals(0, MapTileIds.tileIdFor(9999));
     }
 }

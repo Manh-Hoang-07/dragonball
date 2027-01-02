@@ -317,7 +317,7 @@ public class GoRealtimeTransport {
         String tenMap = SessionManager.getCurrentMap();
         if (tenMap == null) return;
         int mapId = MapIdHelper.layMapId(tenMap);
-        if (mapId == 0) return;
+        if (mapId < 0) return;
         if (tenMap.equals(lastSyncMapId)) return;
         lastSyncMapId = tenMap;
         try {

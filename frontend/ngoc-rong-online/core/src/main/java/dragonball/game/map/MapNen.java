@@ -17,7 +17,7 @@ import java.util.Map;
  * Lo i map moi, thay the MapCoBan.
  *
  * MapCoBan cu dong thoi la: (1) chuoi hitbox tay cho map thuong,
- * (2) nap NPC legacy npc_bases/npc_spawns, (3) mac dinh cho MapTileJ2me.
+ * (2) nap NPC legacy npc_bases/npc_spawns, (3) renderer map cu.
  * No khong biet gi ve waypoint offline (map_waypoints) hay NPC offline
  * (map_npcs/map_npc_spawns, chi co head/body/leg/avatar, khong co loai
  * enum hay asset key), nen moi lan them loai du lieu map moi phai sua
@@ -68,18 +68,31 @@ public abstract class MapNen {
         if (this instanceof MapTileChung) {
             MapTileChung tileMap = (MapTileChung) this;
             if (tileMap.laMapOffline() && tileMap.getOffline() != null) {
-                return CHIEU_CAO_HE_DOI_MAP_1;
+                return tileMap.getOffline().chieuCao();
             }
         }
         return -1f;
     }
 
-    /** 19 hang * 24 px. Chi dung cho map 1 (xac minh bang tileTop). */
-    public static final float CHIEU_CAO_HE_DOI_MAP_1 = 456f;
-
     /** y tren (DB) -> y duoi (client): yClient = caoHeDoi - yDb. */
-    protected static float doiYTuDbSangClient(float yDb, float chieuCaoHeDoi) {
+    public static float doiYTuDbSangClient(float yDb, float chieuCaoHeDoi) {
         return chieuCaoHeDoi - yDb;
+    }
+
+    /** Chuyen toa do Y DB sang client theo chieu cao grid cua map offline. */
+    public static float doiYDbSangClientChoMap(int mapId, float yDb) {
+        if (MapTileIds.tileIdFor(mapId) <= 0) return yDb;
+        try {
+            com.badlogic.gdx.files.FileHandle file =
+                com.badlogic.gdx.Gdx.files.internal("map/j2me/map" + mapId + ".dat");
+            if (!file.exists()) return yDb;
+            byte[] data = file.readBytes();
+            if (data.length < 2) return yDb;
+            int soHang = data[1] & 0xFF;
+            return soHang * (float) MapTileChung.KICH_THUOC_O - yDb;
+        } catch (Exception ignored) {
+            return yDb;
+        }
     }
 
     /** Doi mot rect (minY,maxY tren DB) sang rect client (minYClient,maxYClient). */
@@ -182,11 +195,8 @@ public abstract class MapNen {
             }
             if (daCo) continue;
             // npc.y tu map_npc_spawns la toa do tren-trai (DB); client
-            // dung duoi-trai nen phai doi: yClient = caoHeDoi - yDb.
-            // Map 1: caoHeDoi = 456 (he DB), KHONG phai getChieuCaoMap()
-            // = 576 (file tile co 5 hang "khong gian" tren cung). Neu
-            // dung 576, NPC ve sai 120 px. Cac map chua co caoHeDoi
-            // thi giu nguyen npc.y.
+            // dung duoi-trai nen doi theo chieu cao grid cua map offline.
+            // Map strip/khong co grid giu nguyen toa do DB.
             float caoHeDoi = chieuCaoHeDoi();
             float yClient = caoHeDoi > 0f ? doiYTuDbSangClient(npc.y, caoHeDoi) : npc.y;
             danhSachNpc.add(new Npc(npc.ten_npc, loai, npc.x, yClient,
@@ -207,10 +217,8 @@ public abstract class MapNen {
                 // goc duoi-trai. Doi ngay tai day: sau nay
                 // getDanhSachWaypoint/waypointDienRa/veKhungQuaMap deu
                 // thay rect da chuyen doi, khong can tinh lai o tung noi.
-                // Chi map 1 (caoHeDoi == 456) moi doi he toa do; cac
-                // map khac chua ro cong thuc nen giu nguyen toa do DB
-                // (goY la spawn TUYET DOI, datNhanVatTrenMatDat se neo
-                // lai mat dat cho map den neu goY khong khop).
+                // Moi map offline co tile grid duoc doi theo cung mot cong
+                // thuc: yClient = chieuCaoGrid - yDb.
                 float caoHeDoi = chieuCaoHeDoi();
                 List<MapWaypoint> doi = new ArrayList<>();
                 if (danhSach != null) {

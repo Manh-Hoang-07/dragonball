@@ -25,7 +25,7 @@ func NewService(repo Repository, pay PayClient, redisDel RedisDel, log *slog.Log
 
 const (
 	defaultAvatar = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ_kwJh8vqmnSIbpOpY3sAGdIP4B7gEUnnYrQ&s"
-	defaultMap    = "Nhà Gôhan"
+	defaultMap    = "Làng Aru"
 )
 
 // Register mirror TS: đã tồn tại (existsByAuthId) → coi như thành công,
@@ -48,7 +48,7 @@ func (s *service) Register(ctx context.Context, authID int32, gameName string) e
 		WebGold: 0, WebGems: 0,
 		EnteredAccountFirstTime: false, HasDisciple: false,
 	}
-	pos := &Position{X: 100, Y: 175, CurrentMap: defaultMap}
+	pos := &Position{X: 780, Y: 144, CurrentMap: defaultMap}
 	u := &User{AuthID: authID, GameName: gameName, AvatarURL: defaultAvatar, Stats: stats, Position: pos}
 	if err := s.repo.Register(ctx, u, stats, pos); err != nil {
 		return err
