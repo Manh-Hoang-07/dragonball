@@ -118,20 +118,31 @@ class MapTileOfflineTest {
     }
 
     @Test
-    void itemBgNeoMatDatDauTienCuaCot() {
-        // Trang tri neo vao mat dat DAU TIEN cua cot (tileTop hang 2
-        // cua cot 1/2 -> y=48), khong dung f2. Toan bo 4043 entry tren
-        // 137 map: hang f2+5 chi la tileTop 1055 (26%), hang f2+2
-        // 589 (15%), con tileTop dau tien cua cot co 4030/4043 cot.
-        // Fallback tileTop cuoi cot cho y=24 tren map 0 (hang 23) nen
-        // trang tri roi xuong duoi mat dat; da xoa fallback do.
-        // Neu renderer dung f2 (vd f2=16 -> hang 16 la tile 0), phai
-        // doi sang mat dat dau tien cua cot, y=48.
+    void itemBgNeoDinhTaiF2x24() {
+        // f2 la toa do DINH cua asset (px, he duoi-trai), khong phai
+        // hang tile: tren toan bo 3330 entry co tileTop, f2*24 chi
+        // la mat dat dau tien cua cot o 97 entry. Render offline map
+        // 0: variant C (neo dinh) la duy nhat dung — cay/thap dung
+        // tren mat dat, khong lọt xuong duoi; neo day vao mat dat
+        // dau tien hoac neo day o f2*24 deu lam trang tri lọt/dui
+        // vao mat dat. Y ve = f2*24 - hAnh; x canh giua cot f1.
+        assertEquals(432f, MapItemBgRenderer.yVe(18, 0), 0.001f);
+        assertEquals(288f, MapItemBgRenderer.yVe(12, 0), 0.001f);
+        assertEquals(288f - 125f, MapItemBgRenderer.yVe(12, 125), 0.001f);
+        assertEquals(504f - 95f, MapItemBgRenderer.yVe(21, 95), 0.001f);
+        // x: f1*24 + 12 - w/2
+        assertEquals(42f * 24 + 12 - 121f / 2f, MapItemBgRenderer.xVe(42, 121), 0.001f);
+        assertEquals(1f * 24 + 12 - 72f / 2f, MapItemBgRenderer.xVe(1, 72), 0.001f);
+    }
+
+    @Test
+    void yMatDatTaiCotVanDungChoSpawnVaHitbox() {
+        // yMatDatTaiCot giu nguyen cho spawn/hitbox: cot 1/2 tileTop
+        // hang 2 -> y=48; cot bien qua cotKeBen cung cho 48.
         assertEquals(48f, MapTileOffline.tinhYMatDatTaiCot(
             gridBien(), 4, 4, topBien(), 1), 0.001f);
         assertEquals(48f, MapTileOffline.tinhYMatDatTaiCot(
             gridBien(), 4, 4, topBien(), 2), 0.001f);
-        // Cot bien qua cotKeBen cung cho mat dat cot ke ben (48).
         assertEquals(48f, MapTileOffline.tinhYMatDatTaiCot(
             gridBien(), 4, 4, topBien(), MapTileOffline.cotKeBen(0, 4)), 0.001f);
         assertEquals(48f, MapTileOffline.tinhYMatDatTaiCot(
