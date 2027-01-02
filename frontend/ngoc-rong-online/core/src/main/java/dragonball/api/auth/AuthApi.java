@@ -143,10 +143,13 @@ public final class AuthApi {
 
             int mapId = MapIdHelper.layMapId(user.mapHienTai);
             if ("admin".equalsIgnoreCase(user.gameName)) {
+                // Map 0 (Lang Aru) da thay bang du lieu NRO: mat dat o
+                // y=432 (tileTop hang 18 x 24) — dung y spawn cua qua/NPC
+                // trong maps.json. x=780 nam giua 3 qua template 0 (780/900/1020).
                 mapId = 0;
                 user.mapHienTai = "Làng Aru";
                 user.x = 780;
-                user.y = 144;
+                user.y = 432;
             }
             final int mapIdOffline = mapId;
             if (mapIdOffline >= 0) {

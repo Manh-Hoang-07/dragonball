@@ -129,9 +129,10 @@ public class MainMenuScreen implements Screen {
                     // Map khong tra duoc id thi ve map 1 (Nha Gohan).
                     int mapId = MapIdHelper.layMapId(user.mapHienTai);
                     if ("admin".equalsIgnoreCase(user.gameName)) {
+                        // Map 0 (Lang Aru) NRO: mat dat y=432 (tileTop hang 18).
                         mapId = 0;
                         user.x = 780;
-                        user.y = 144;
+                        user.y = 432;
                     }
                     if (mapId < 0) {
                         System.out.println("MapHienTai khong ho tro, quay ve Lang Aru: " + user.mapHienTai);
