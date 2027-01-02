@@ -95,6 +95,27 @@ public class Monster {
     private static final Map<String, TextureRegion[]> regionCache = new HashMap<>();
     private static Texture pixel;
 
+    // Sprite NRO theo mob_template (Dot 3): quai/nro/<id>/frames.png sinh tu
+    // data/girlkun/mob/x1. Null = template chua co asset (vd 70 Hirudegarn
+    // dung dinh dang text SMALLIMAGES) -> fallback pool theo TYPE nhu cu.
+    private NroMobSprite nroSprite;
+    private boolean nroFly;
+    private static final java.util.Set<Integer> nroWarned =
+        java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+
+    /** Load sprite NRO; loi thi warn 1 lan theo template va tra null (fallback). */
+    private static NroMobSprite loadNro(int mobTemplate) {
+        try {
+            return NroMobSprite.load(mobTemplate);
+        } catch (Exception e) {
+            if (nroWarned.add(mobTemplate)) {
+                System.err.println("[Monster] Thieu sprite NRO cho template "
+                    + mobTemplate + " (" + e.getMessage() + ") - fallback pool theo TYPE.");
+            }
+            return null;
+        }
+    }
+
     public static Monster fromJson(JSONObject obj) {
         Monster q = new Monster();
         q.apply(obj);
@@ -102,12 +123,12 @@ public class Monster {
     }
 
     /**
-     * Dot E: tao qua offline tu MapMobSpawn (map_mob_spawns). Sprite gan
-     * theo TYPE cua mob_template trong mad.sql (0 dung yen, 1 di bo, 4 bay)
-     * va giong theo mobTemplate (round-robin trong pool co san) — chua co
-     * bang anh dung cho tung template nen KHONG doan 1-1. Qua offline chi
-     * hien thi + neo mat dat; HP/dame van do server realtime khi co snapshot
-     * (onSnapshot se thay the het map).
+     * Dot E + Dot 3: tao qua offline tu MapMobSpawn (map_mob_spawns).
+     * Sprite uu tien asset NRO theo mob_template (quai/nro/<id>) sinh tu
+     * data/girlkun/mob/x1. Template chua co asset (70 Hirudegarn) thi
+     * fallback pool theo TYPE cua mob_template (0 dung yen, 1 di bo, 4 bay),
+     * log warning 1 lan. Qua offline chi hien thi + neo mat dat; HP/dame van
+     * do server realtime khi co snapshot (onSnapshot se thay the het map).
      */
     public static Monster fromOfflineSpawn(MapMobSpawn spawn) {
         Monster q = new Monster();
@@ -122,7 +143,11 @@ public class Monster {
         q.maxHp = spawn.hp;
         q.level = spawn.level;
         q.alive = true;
-        q.sprite = "quai/" + spriteTheoTemplate(spawn.type, spawn.mobTemplate);
+        q.nroSprite = loadNro(spawn.mobTemplate);
+        q.nroFly = spawn.type == 4;
+        q.sprite = q.nroSprite != null
+            ? "nro:" + spawn.mobTemplate
+            : "quai/" + spriteTheoTemplate(spawn.type, spawn.mobTemplate);
         q.name = tenTheoTemplate(spawn.mobTemplate);
         // Server chi gui snapshot (onSnapshot) khi realtime co qua cho
         // map nay. Offline khong co WS update nen Monster.x/y khong bao
@@ -407,6 +432,41 @@ public class Monster {
                 MonsterSpriteDef groundSprite = key == null ? null : MonsterSpriteDef.of(key);
                 renderY = surfaceY + (groundSprite != null && groundSprite.fly ? 36f : 0f);
             }
+        }
+
+        // Dot 3: sprite NRO theo template (quai/nro/<id>). 1 sheet tat ca
+        // frame, offsetX/offsetY trong frames.txt la min toan cuc nen ve
+        // theo renderX+offsetX / renderY+offsetY cho dung pivot moi frame.
+        // Quai bay (TYPE=4) neo tren mat dat 36px nhu nhom fly cu.
+        if (nroSprite != null) {
+            if (groundProfile != null) {
+                int column = (int) (renderX / MapTileChung.KICH_THUOC_O);
+                float surfaceY = groundProfile.yMatDatTaiCot(column);
+                if (surfaceY >= 0f) {
+                    renderY = surfaceY + (nroFly ? 36f : 0f);
+                }
+            }
+            thoiGianAnim += Gdx.graphics.getDeltaTime();
+            int frame = (int) (thoiGianAnim * nroSprite.frameRate) % nroSprite.frameCount;
+            float scale = isBoss ? 1.25f : 1.0f;
+            float w = nroSprite.frameWidth * scale;
+            float h = nroSprite.frameHeight * scale;
+            float drawX = renderX + nroSprite.offsetX * scale;
+            float drawY = renderY + nroSprite.offsetY * scale;
+            if (hitT > 0f) {
+                drawX += flipX ? 4f : -4f;
+                batch.setColor(1.6f, 0.5f, 0.5f, 1f);
+            }
+            batch.draw(nroSprite.frame(frame), drawX, drawY, flipX ? -w : w, h);
+            batch.setColor(1f, 1f, 1f, 1f);
+            drawHpTen(batch, font, renderX, drawY + h + 10, Math.max(w, 36f));
+            drawFloaters(batch, font);
+            if (!alive && respawnLeft > 0 && font != null) {
+                font.setColor(1f, 0.6f, 0.3f, 1f);
+                font.draw(batch, "Hồi sinh: " + respawnLeft + "s", spawnX - 30, spawnY + 42);
+                font.setColor(1f, 1f, 1f, 1f);
+            }
+            return;
         }
 
         // Chết: hiện anim death 1 lần rồi mờ dần, rồi mới đếm ngược hồi sinh.

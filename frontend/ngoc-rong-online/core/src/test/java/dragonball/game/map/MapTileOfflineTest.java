@@ -13,11 +13,20 @@ class MapTileOfflineTest {
 
     @Test
     void map0SourceHeaderMatchesTargetGrid() throws Exception {
+        // Dot 1: assets/map/j2me giu NGUYEN byte tu Nro-Offline
+        // (src/data/girlkun/map/tile_map_data). NRO ghi thua 1 byte o cuoi
+        // map 0 (1251 thay vi 1250): parser doc h*w byte dau va bo phan
+        // thua, nen grid van dung. Test khang dinh header + grid du, va
+        // chi cho phep 0..1 byte thua (khong dung ban da chuan hoa).
         byte[] target = Files.readAllBytes(Paths.get(
             "..", "assets", "map", "j2me", "map0.dat"));
         assertEquals(52, target[0] & 0xFF);
         assertEquals(24, target[1] & 0xFF);
-        assertEquals(2 + 52 * 24, target.length);
+        int expectedGridBytes = 2 + 52 * 24;
+        assertTrue(target.length >= expectedGridBytes
+            && target.length <= expectedGridBytes + 1,
+            "map0.dat phai co du header+grid, chi duoc thua toi da 1 byte nhu NRO: "
+                + target.length);
     }
 
     // Grid 4x3 (hang 0 = tren cung): hang dat = [1, 2, 0, 3]

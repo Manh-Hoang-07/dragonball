@@ -1,0 +1,7 @@
+frameCount=12
+frameWidth=69
+frameHeight=43
+offsetX=-18
+offsetY=-2
+columns=12
+frameRate=3

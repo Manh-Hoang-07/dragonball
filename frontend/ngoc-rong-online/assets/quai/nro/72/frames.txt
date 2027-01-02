@@ -1,0 +1,7 @@
+frameCount=13
+frameWidth=130
+frameHeight=93
+offsetX=-41
+offsetY=-2
+columns=13
+frameRate=3

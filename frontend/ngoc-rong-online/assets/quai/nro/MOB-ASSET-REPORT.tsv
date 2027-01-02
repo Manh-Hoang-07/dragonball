@@ -1,0 +1,83 @@
+template_id	source_asset_id	frames	frame_width	frame_height	status	details
+0	0	12	33	33	CONVERTED	
+1	1	12	56	27	CONVERTED	
+2	2	12	48	27	CONVERTED	
+3	3	12	53	27	CONVERTED	
+4	4	12	74	41	CONVERTED	
+5	5	12	68	39	CONVERTED	part 7 out of atlas bounds: 0,255 33x28; pose 2 references missing part 7; pose 5 references missing part 7; pose 10 references missing part 7
+6	6	12	75	42	CONVERTED	
+7	7	12	48	38	CONVERTED	
+8	8	12	54	39	CONVERTED	
+9	9	12	57	36	CONVERTED	
+10	10	12	58	48	CONVERTED	
+11	11	12	64	56	CONVERTED	
+12	12	12	67	44	CONVERTED	
+13	13	12	43	25	CONVERTED	
+14	14	12	48	28	CONVERTED	
+15	15	12	71	43	CONVERTED	
+16	16	12	69	43	CONVERTED	
+17	17	12	65	44	CONVERTED	
+18	18	12	54	26	CONVERTED	
+19	19	12	89	61	CONVERTED	
+20	20	12	71	43	CONVERTED	
+21	21	13	62	57	CONVERTED	
+22	22	12	77	41	CONVERTED	
+23	23	12	77	41	CONVERTED	
+24	24	12	73	41	CONVERTED	
+25	25	12	70	64	CONVERTED	
+26	26	12	74	39	CONVERTED	
+27	27	12	68	57	CONVERTED	
+28	7	12	48	38	CONVERTED	
+29	8	12	54	39	CONVERTED	
+30	9	12	57	36	CONVERTED	
+31	31	12	78	55	CONVERTED	
+32	32	12	57	45	CONVERTED	
+33	33	12	70	59	CONVERTED	
+34	34	12	89	39	CONVERTED	
+35	35	12	71	35	CONVERTED	
+36	36	12	77	48	CONVERTED	
+37	37	12	80	68	CONVERTED	
+38	38	12	88	72	CONVERTED	
+39	39	12	70	42	CONVERTED	
+40	40	12	74	41	CONVERTED	
+41	41	12	70	42	CONVERTED	
+42	42	12	74	41	CONVERTED	
+43	43	12	83	68	CONVERTED	
+44	44	12	70	44	CONVERTED	
+45	45	12	70	42	CONVERTED	
+46	46	12	70	42	CONVERTED	
+47	47	12	83	48	CONVERTED	
+48	48	12	100	51	CONVERTED	
+49	49	12	74	73	CONVERTED	
+50	50	12	87	77	CONVERTED	
+51	51	12	70	39	CONVERTED	
+52	52	12	99	44	CONVERTED	
+53	53	12	70	44	CONVERTED	
+54	54	12	63	52	CONVERTED	
+55	55	12	66	52	CONVERTED	part 2 out of atlas bounds: 89,40 1x1; part 3 out of atlas bounds: 90,39 1x1; part 10 out of atlas bounds: 90,40 1x1; part 14 out of atlas bounds: 89,38 1x1; part 15 out of atlas bounds: 90,38 1x1; part 19 out of atlas bounds: 89,39 1x1; pose 0 references missing part 2; pose 0 references missing part 3; pose 1 references missing part 2; pose 1 references missing part 3; pose 2 references missing part 3; pose 2 references missing part 2; pose 3 references missing part 2; pose 3 references missing part 3; pose 4 references missing part 2; pose 4 references missing part 3; pose 5 references missing part 2; pose 5 references missing part 3; pose 5 references missing part 14; pose 6 references missing part 3; pose 6 references missing part 2; pose 6 references missing part 10; pose 7 references missing part 3; pose 7 references missing part 2; pose 7 references missing part 10; pose 8 references missing part 15; pose 8 references missing part 2; pose 8 references missing part 3; pose 9 references missing part 15; pose 9 references missing part 2; pose 9 references missing part 3; pose 10 references missing part 2; pose 10 references missing part 3; pose 11 references missing part 2; pose 11 references missing part 3
+56	56	12	88	58	CONVERTED	
+57	57	12	86	58	CONVERTED	part 16 out of atlas bounds: 88,6 13x30; pose 1 references missing part 16; pose 5 references missing part 16; pose 9 references missing part 16
+58	58	16	114	44	CONVERTED	
+59	59	16	84	45	CONVERTED	
+60	60	16	114	44	CONVERTED	
+61	61	16	84	45	CONVERTED	
+62	62	16	84	45	CONVERTED	
+63	63	16	123	34	CONVERTED	
+64	64	16	123	34	CONVERTED	
+65	65	16	114	44	CONVERTED	
+66	66	12	70	43	CONVERTED	
+67	67	16	77	48	CONVERTED	
+68	68	16	77	48	CONVERTED	
+69	69	12	79	62	CONVERTED	
+70	70	0	0	0	UNSUPPORTED	unsupported text metadata (SMALLIMAGES/FRAMES/SEQUENCE); requires the source client decoder
+71	71	12	137	74	CONVERTED	part 13 out of atlas bounds: 111,255 44x16; pose 6 references missing part 13
+72	72	13	130	93	CONVERTED	
+73	73	12	72	49	CONVERTED	part 4 out of atlas bounds: 109,255 16x23; pose 0 references missing part 4; pose 1 references missing part 4; pose 10 references missing part 4
+74	74	12	71	46	CONVERTED	
+75	75	12	67	64	CONVERTED	
+76	76	12	153	102	CONVERTED	
+77	77	54	520	307	CONVERTED	part 28 out of atlas bounds: 348,316 58x101
+78	78	12	86	58	CONVERTED	part 16 out of atlas bounds: 88,6 13x30; pose 1 references missing part 16; pose 5 references missing part 16; pose 9 references missing part 16
+79	79	12	70	64	CONVERTED	
+80	80	15	68	51	CONVERTED	
+81	81	15	60	42	CONVERTED	
