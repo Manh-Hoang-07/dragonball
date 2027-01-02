@@ -101,10 +101,15 @@ public class CameraManager {
      */
     private static float khemCam(float viTri, float kichThuocMap, float nuaViewport, float vuotKeo) {
         if (kichThuocMap <= 2f * nuaViewport) {
-            // Map nho hon (hoac bang) viewport: canh giua map, cho
-            // phep vuot keo ra ngoai trong gioi han vuotKeo.
+            // Map nho hon (hoac bang) viewport: camera BAM THEO viTri
+            // (nhan vat) thay vi keo ve giua map. Keo ve giua lam nhan
+            // vat o mep (x=60 / x=rong-60) bi khung khong thay duoc khi
+            // xac nhan qua map; chi gioi han camera nam trong map
+            // (giua +/- 1/2 viewport - kichThuocMap/2) de map khong
+            // bi keo ngoai khung.
             float giua = kichThuocMap / 2f;
-            float du = Math.max(0f, vuotKeo);
+            float gioiHan = Math.max(0f, nuaViewport - giua);
+            float du = Math.max(gioiHan, Math.max(0f, vuotKeo));
             return Math.max(giua - du, Math.min(giua + du, viTri));
         }
         return Math.max(nuaViewport - vuotKeo, Math.min(viTri, kichThuocMap - nuaViewport));

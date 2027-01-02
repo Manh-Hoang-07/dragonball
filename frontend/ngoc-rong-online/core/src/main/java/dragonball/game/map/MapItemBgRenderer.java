@@ -11,8 +11,14 @@ import java.util.Map;
 /**
  * Render trang tri offline tu item_bg_map_data/<id> (Dot C).
  *
- * Nghia 3 field: f0=id asset, f1=x tile, f2=y tile theo toa do J2ME.
- * X = f1*24 + 12 - wAnh/2; Y = f2*24 - anh.height (neo day anh).
+ * Nghia 3 field (da xac thuc tren map 1: 6/6 entry hang f2+5 cua cot
+ * f1 la tileTop): f0 = id asset trong item_bg_temp/x1/<f0>.png,
+ * f1 = cot tile, f2 = hang tile trong he DB cua item_bg. File
+ * tile_map_data co them 5 hang "khong gian" tren cung nen hang file
+ * = f2 + 5. Day asset nam o day tileTop cua hang do
+ * (MapTileOffline.yDayTileTopTaiHang); neu hang f2+5 khong phai
+ * tileTop thi fallback ve tileTop cuoi cung cua cot
+ * (yMatDatCuoiCuaCot). x canh giua cot: x = f1*24 + 12 - wAnh/2.
  */
 public final class MapItemBgRenderer {
     // Cache global theo f0: null = da kiem tra, thieu asset.
@@ -66,9 +72,13 @@ public final class MapItemBgRenderer {
         for (MapEffectData.BgEntry e : entries) {
             Texture anh = layAnh(e.f0);
             if (anh == null) continue;
-            // Tọa độ J2ME: f1/f2 là tọa độ tile theo hệ gốc dưới-trái.
-            // Neo đáy ảnh tại f2*24; không dùng hieu chieuCao-grid.
-            float yMatDat = e.f2 * (float) MapTileChung.KICH_THUOC_O;
+            // Neo day vao day tileTop cua hang f2+5 (xac thuc 6/6 tren
+            // map 1); hang khong phai tileTop thi fallback tileTop cuoi
+            // cua cot. Cot 0/soCot-1 (cot bien toan tileTop) khong dung
+            // lam neo: yDayTileTopTaiHang/yMatDatCuoiCuaCot loai cot bien.
+            float yMatDat = offline.yDayTileTopTaiHang(e.f1, MapTileOffline.hangFileTuF2(e.f2));
+            if (yMatDat < 0f) yMatDat = offline.yMatDatCuoiCuaCot(e.f1);
+            if (yMatDat < 0f) continue;
             float x = e.f1 * (float) MapTileChung.KICH_THUOC_O + MapTileChung.KICH_THUOC_O / 2f
                 - anh.getWidth() / 2f;
             batch.draw(anh, x, yMatDat - anh.getHeight(), anh.getWidth(), anh.getHeight());

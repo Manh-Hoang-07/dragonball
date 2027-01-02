@@ -72,6 +72,82 @@ class MapTileOfflineTest {
         assertEquals(0, MapTileIds.tileIdFor(999));
     }
 
+    // Grid mo phong map 0: cot 0 va cot 3 la cot bien toan tileTop 39
+    // (tu hang 0 den hang 3), cot giua co tileTop o hang 2 (tile 1).
+    // soCot=4, soHang=4. tileTop = {1, 39}.
+    private static int[] gridBien() {
+        return new int[]{
+            39, 0, 0, 39,
+            39, 0, 0, 39,
+            39, 1, 1, 39,
+            39, 0, 0, 39
+        };
+    }
+
+    private static boolean[] topBien() {
+        return TileGrid.tileTopSet(new int[]{1, 39});
+    }
+
+    @Test
+    void cotKeBenLoaiCotBienToanTileTop() {
+        // Cot bien doi sang cot ke ben; cot giua khong doi.
+        assertEquals(1, MapTileOffline.cotKeBen(0, 4));
+        assertEquals(2, MapTileOffline.cotKeBen(3, 4));
+        assertEquals(1, MapTileOffline.cotKeBen(1, 4));
+        assertEquals(2, MapTileOffline.cotKeBen(2, 4));
+        assertEquals(0, MapTileOffline.cotKeBen(0, 1));
+        assertEquals(-1, MapTileOffline.cotKeBen(-1, 4));
+    }
+
+    @Test
+    void yMatDatTaiCotKhongLayTranCotBien() {
+        // Cot 0/3 toan tileTop tu hang 0: neu lay cot that thi y=96
+        // (tran map). Qua cotKeBen, cot 0 -> cot 1 (tileTop hang 2)
+        // nen y = (4-2)*24 = 48. Cung gia tri voi cot 1/2.
+        assertEquals(48f, MapTileOffline.tinhYMatDatTaiCot(
+            gridBien(), 4, 4, topBien(), MapTileOffline.cotKeBen(0, 4)), 0.001f);
+        assertEquals(48f, MapTileOffline.tinhYMatDatTaiCot(
+            gridBien(), 4, 4, topBien(), MapTileOffline.cotKeBen(3, 4)), 0.001f);
+        assertEquals(48f, MapTileOffline.tinhYMatDatTaiCot(
+            gridBien(), 4, 4, topBien(), 1), 0.001f);
+        // Cot khong hop le / grid null van tra -1.
+        assertEquals(-1f, MapTileOffline.tinhYMatDatTaiCot(
+            gridBien(), 4, 4, topBien(), 9), 0.001f);
+        assertEquals(-1f, MapTileOffline.tinhYMatDatTaiCot(
+            null, 4, 4, topBien(), 1), 0.001f);
+    }
+
+    @Test
+    void yMatDatCuoiCuaCotKhongLayCotBien() {
+        // Cot ke ben cua 0 la cot 1: tileTop cuoi cung o hang 2 -> y=48.
+        // Neu lay cot 0 that, tileTop hang 3 (cuoi) cho y=24 (day map).
+        assertEquals(48f, MapTileOffline.tinhYMatDatCuoiCuaCot(
+            gridBien(), 4, 4, topBien(), MapTileOffline.cotKeBen(0, 4)), 0.001f);
+        assertEquals(48f, MapTileOffline.tinhYMatDatCuoiCuaCot(
+            gridBien(), 4, 4, topBien(), MapTileOffline.cotKeBen(3, 4)), 0.001f);
+        assertEquals(-1f, MapTileOffline.tinhYMatDatCuoiCuaCot(
+            gridBien(), 4, 4, topBien(), -1), 0.001f);
+    }
+
+    @Test
+    void neoItemBgHangFileTuF2Cong5() {
+        // f2 = 2 (map 1: f1=33, f2=2 -> hang file 7 la tileTop).
+        assertEquals(7, MapTileOffline.hangFileTuF2(2));
+        assertEquals(5, MapTileOffline.hangFileTuF2(0));
+        // Hang 2 cua gridBien la tileTop (tile 1): day = (4-2)*24 = 48.
+        assertEquals(48f, MapTileOffline.tinhYDayTileTopTaiHang(
+            gridBien(), 4, 4, topBien(), 1, 2), 0.001f);
+        // Hang 1 cot 1 la tile 0 (khong phai tileTop) -> -1, renderer
+        // fallback sang tileTop cuoi cot (y=48 nhu test tren).
+        assertEquals(-1f, MapTileOffline.tinhYDayTileTopTaiHang(
+            gridBien(), 4, 4, topBien(), 1, 1), 0.001f);
+        // Hang/cot ngoai gioi han -> -1.
+        assertEquals(-1f, MapTileOffline.tinhYDayTileTopTaiHang(
+            gridBien(), 4, 4, topBien(), 1, 4), 0.001f);
+        assertEquals(-1f, MapTileOffline.tinhYDayTileTopTaiHang(
+            gridBien(), 4, 4, topBien(), 9, 2), 0.001f);
+    }
+
     @Test
     void demTileTopBangSoPhanTuTrongSet() {
         // MapTileOffline demTileTop chi dung de log; kiem tra bang

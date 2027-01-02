@@ -28,13 +28,21 @@ import java.util.Map;
  * Don vi logic van la 24px/o nhu truoc (TileGrid, Monster, HUD,
  * MapTileScreen deu tinh cot theo KICH_THUOC_O=24); chi hinh anh
  * co do phan giai cao hon va duoc ve voi kich thuoc 24x24.
+ *
+ * Cot bien (cot 0 va cot soCot-1) thuong la cot "tuong" cua client
+ * (59/143 map co cot bien toan tileTop chay ca chieu cao, vi du map 0
+ * cot 0/51 toan tile 39). Cac ham tim mat dat doi cot bien sang cot
+ * ke ben (cotKeBen) thay vi lay tran/day cua cot tuong, va
+ * themHitboxDat bo qua cot bien de dau/cuoi map khong bit lai nhan
+ * vat nhu truoc. Tile bien 48x2 (1$40, 2$36, 4$20, 8$44, 12$35) duoc
+ * ve o vi tri day cua o thay vi bi bo.
  */
 public class MapTileOffline {
     public static final int KICH_THUOC_O = 24;
     public static final int TILE_IMAGE_SIZE = 48;
 
     // Cache global: (tileId, tileValue) -> region, null = da kiem tra, thieu.
-    private static final Map<Long, TextureRegion> CACHE = new HashMap<>();
+    private static final Map<Long, TileAnh> CACHE = new HashMap<>();
 
     private final int mapId;
     private final int tileId;
@@ -79,7 +87,16 @@ public class MapTileOffline {
         return n;
     }
 
-    private TextureRegion layTile(int tile) {
+    /** Cache tile: region co kich thuoc texture that de ve dung tile mep 48x2. */
+    private static final class TileAnh {
+        final TextureRegion region;
+        final int w, h;
+        TileAnh(TextureRegion region, int w, int h) {
+            this.region = region; this.w = w; this.h = h;
+        }
+    }
+
+    private TileAnh layTile(int tile) {
         if (tile <= 0 || tileId <= 0) return null;
         long key = ((long) tileId << 8) | (tile & 0xFF);
         if (CACHE.containsKey(key)) return CACHE.get(key);
@@ -90,16 +107,17 @@ public class MapTileOffline {
         }
         try {
             Texture tex = new Texture(h);
-            if (tex.getWidth() != TILE_IMAGE_SIZE || tex.getHeight() != TILE_IMAGE_SIZE) {
-                // Tile mep 48x2 (1$40, 2$36, 4$20, 8$44, 12$35): khong
-                // phai tile ca o; khong ve, van dung hitbox qua tileTop.
+            int w = tex.getWidth();
+            int hh = tex.getHeight();
+            if (w != TILE_IMAGE_SIZE || (hh != TILE_IMAGE_SIZE && hh != 2)) {
+                // Kich thuoc ngoai 48x48/48x2 khong thuoc he tile; bo.
                 tex.dispose();
                 CACHE.put(key, null);
                 return null;
             }
-            TextureRegion r = new TextureRegion(tex, 0, 0, TILE_IMAGE_SIZE, TILE_IMAGE_SIZE);
-            CACHE.put(key, r);
-            return r;
+            TileAnh a = new TileAnh(new TextureRegion(tex, 0, 0, w, hh), w, hh);
+            CACHE.put(key, a);
+            return a;
         } catch (Exception e) {
             Gdx.app.error("MapTileOffline", "Khong nap duoc tile " + tileId + "$" + tile, e);
             CACHE.put(key, null);
@@ -113,11 +131,18 @@ public class MapTileOffline {
             for (int c = 0; c < soCot; c++) {
                 int tile = grid[r * soCot + c];
                 if (tile == 0) continue;
-                TextureRegion region = layTile(tile);
-                if (region == null) continue;
-                float y = (soHang - 1 - r) * (float) KICH_THUOC_O;
-                batch.draw(region, c * (float) KICH_THUOC_O, y,
-                    KICH_THUOC_O, KICH_THUOC_O);
+                TileAnh anh = layTile(tile);
+                if (anh == null) continue;
+                float yDay = (soHang - 1 - r) * (float) KICH_THUOC_O;
+                if (anh.h == TILE_IMAGE_SIZE) {
+                    batch.draw(anh.region, c * (float) KICH_THUOC_O, yDay,
+                        KICH_THUOC_O, KICH_THUOC_O);
+                } else {
+                    // Tile mep 48x2: dai ngang o, cao 1px logic; neo
+                    // day o day cua o de khong lam mat day bien.
+                    batch.draw(anh.region, c * (float) KICH_THUOC_O,
+                        yDay + KICH_THUOC_O - 1f, KICH_THUOC_O, 1f);
+                }
             }
         }
     }
@@ -125,7 +150,11 @@ public class MapTileOffline {
     public void themHitboxDat(MapCoBan map) {
         if (grid == null || soCot == 0 || soHang == 0) return;
         boolean[][] laBuc = napBucMotChieu(map);
-        for (int c = 0; c < soCot; c++) {
+        // Cot bien (0 va soCot-1) la "tuong" cua client: bo qua khi tao
+        // hitbox dat. Khong bo thi cot bien toan tileTop tro thanh tuong
+        // dat chieu cao = chieu cao map (map 0: cot 0/51), nhan vat
+        // khong the cham mep map.
+        for (int c = 1; c < soCot - 1; c++) {
             int r = 0;
             while (r < soHang) {
                 if (!laDat(r, c) || laBuc[r][c]) {
@@ -178,11 +207,34 @@ public class MapTileOffline {
     }
 
     /**
+     * Cot bien (0 / soCot-1) la "tuong" cua client: mac dinh toan bo
+     * cac hang deu la tileTop. Doi cot bien sang cot ke ben de cac
+     * ham tim mat dat khong lay duoc tran/day cua cot tuong lam
+     * mat dat. Cot 0 -> 1, cot soCot-1 -> soCot-2; soCot <= 1 tra
+     * nguyen cot (map 1 cot khong co cot ke ben).
+     */
+    static int cotKeBen(int cot, int soCot) {
+        if (soCot <= 1 || cot < 0 || cot >= soCot) return cot;
+        if (cot == 0) return 1;
+        if (cot == soCot - 1) return soCot - 2;
+        return cot;
+    }
+
+    /**
      * Toa do Y (the gioi, goc duoi-trai) cua mat dat tren cung cua cot:
      * o tileTop dau tien theo cot (tu tren xuong), fallback o != 0.
      * Cot khong co dat thi tra -1.
      */
     public float yMatDatTaiCot(int cot) {
+        if (grid == null) return -1f;
+        cot = cotKeBen(cot, soCot);
+        if (cot < 0 || cot >= soCot) return -1f;
+        return tinhYMatDatTaiCot(grid, soCot, soHang, tileTopSet, cot);
+    }
+
+    /** Logic tinh yMatDat (thuần Java, de test khong can Gdx). */
+    static float tinhYMatDatTaiCot(int[] grid, int soCot, int soHang,
+                                   boolean[] tileTopSet, int cot) {
         if (grid == null || cot < 0 || cot >= soCot) return -1f;
         for (int r = 0; r < soHang; r++) {
             int tile = grid[r * soCot + cot];
@@ -206,6 +258,13 @@ public class MapTileOffline {
      * dau tien hay cuoi cung cua cot.
      */
     public float yDayTileTopTaiHang(int cot, int hang) {
+        if (grid == null) return -1f;
+        return tinhYDayTileTopTaiHang(grid, soCot, soHang, tileTopSet, cot, hang);
+    }
+
+    /** Logic tinh yDayTileTopTaiHang (thuần Java, de test khong can Gdx). */
+    static float tinhYDayTileTopTaiHang(int[] grid, int soCot, int soHang,
+                                        boolean[] tileTopSet, int cot, int hang) {
         if (grid == null || cot < 0 || cot >= soCot || hang < 0 || hang >= soHang) {
             return -1f;
         }
@@ -219,6 +278,15 @@ public class MapTileOffline {
      * lam fallback khi f2 khong tro vao tileTop tai hang f2+5.
      */
     public float yMatDatCuoiCuaCot(int cot) {
+        if (grid == null) return -1f;
+        cot = cotKeBen(cot, soCot);
+        if (cot < 0 || cot >= soCot) return -1f;
+        return tinhYMatDatCuoiCuaCot(grid, soCot, soHang, tileTopSet, cot);
+    }
+
+    /** Logic tinh yMatDatCuoiCuaCot (thuần Java, de test khong can Gdx). */
+    static float tinhYMatDatCuoiCuaCot(int[] grid, int soCot, int soHang,
+                                       boolean[] tileTopSet, int cot) {
         if (grid == null || cot < 0 || cot >= soCot) return -1f;
         for (int r = soHang - 1; r >= 0; r--) {
             int tile = grid[r * soCot + cot];
@@ -227,6 +295,11 @@ public class MapTileOffline {
             }
         }
         return -1f;
+    }
+
+    /** Hang file (0-indexed tu tren) tu f2 cua item_bg: f2 + 5. */
+    static int hangFileTuF2(int f2) {
+        return f2 + 5;
     }
 
     public float chieuRong() {
@@ -249,8 +322,8 @@ public class MapTileOffline {
     }
 
     public static void giaiPhongCache() {
-        for (TextureRegion r : CACHE.values()) {
-            if (r != null) r.getTexture().dispose();
+        for (TileAnh a : CACHE.values()) {
+            if (a != null) a.region.getTexture().dispose();
         }
         CACHE.clear();
     }
